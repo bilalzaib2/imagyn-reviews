@@ -10,6 +10,37 @@
   display: block;
 }
 
+/* The "rating" and "onForest" tones. The custom properties are set on the row and read by
+   both star states, so a tone is one class rather than four selectors. */
+.toneRating {
+  --star-fill: var(--color-star);
+  --star-outline: var(--color-star-empty);
+}
+
+.toneOnForest {
+  --star-fill: var(--color-star-on-forest);
+  --star-outline: var(--art-mint);
+}
+
+.starFilled {
+  display: block;
+  fill: var(--star-fill);
+  stroke: var(--star-fill);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* Outlined, not faded: an unfilled star has to be distinguishable from a filled one without
+   relying on colour or opacity. The stroke is drawn inside the same 24px box as the fill, so
+   the row does not change width between a 2-star and a 5-star rating. */
+.starEmpty {
+  display: block;
+  fill: none;
+  stroke: var(--star-outline);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
 .starButton {
   display: inline-flex;
   padding: 2px;

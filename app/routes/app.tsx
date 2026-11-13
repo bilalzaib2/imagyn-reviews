@@ -106,7 +106,7 @@ export default function App() {
   };
 
   return (
-    <AppProvider embedded apiKey={apiKey}>
+    <AppProvider apiKey={apiKey}>
       <NavMenu>
         {navItems.map((item) => (
           <a key={item.path} href={`${item.path}${appContextQuery}`} onClick={(event) => handleNavClick(event, item.path)}>

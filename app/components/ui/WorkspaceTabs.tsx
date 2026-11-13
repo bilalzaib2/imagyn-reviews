@@ -44,6 +44,10 @@ interface WorkspaceTabsProps {
   search?: string;
   /** Right-aligned actions that belong to the workspace rather than to one tab. */
   actions?: ReactNode;
+  /** Names the landmark for assistive technology. Defaults to the Reviews workspace, the only
+   *  caller until Requests and Widgets gained tabs of their own; each workspace passes its own
+   *  so two tab sets are never announced under the same name. */
+  ariaLabel?: string;
 }
 
 /** Matches the tab whose route is the current page, preferring the longest match so
@@ -52,9 +56,15 @@ function isActive(tabPath: string, currentPath: string): boolean {
   return currentPath === tabPath || currentPath.startsWith(`${tabPath}/`);
 }
 
-export function WorkspaceTabs({ tabs, currentPath, search = "", actions }: WorkspaceTabsProps) {
+export function WorkspaceTabs({
+  tabs,
+  currentPath,
+  search = "",
+  actions,
+  ariaLabel = "Reviews workspace",
+}: WorkspaceTabsProps) {
   return (
-    <nav className={styles.tabs} aria-label="Reviews workspace">
+    <nav className={styles.tabs} aria-label={ariaLabel}>
       <ul className={styles.list}>
         {tabs.map((tab) => {
           const active = isActive(tab.to, currentPath);

@@ -1,0 +1,343 @@
+/* Widget showcase artwork.
+
+   The ONLY stylesheet that may use the --art-* palette. Every colour in a composition comes
+   from a class in this file, never from a fill attribute or a hex literal in the TSX, so the
+   whole set can be retuned here and a stray colour has nowhere to hide. */
+
+.frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-sans);
+}
+
+/* ------------------------------------------------------------------ Grounds */
+
+.groundFog {
+  background: var(--art-fog);
+  --glow-inner: rgba(255, 255, 255, 0.9);
+  --glow-outer: rgba(255, 255, 255, 0);
+}
+
+.groundPale {
+  background: var(--art-pale-green);
+  --glow-inner: rgba(255, 255, 255, 0.85);
+  --glow-outer: rgba(255, 255, 255, 0);
+}
+
+/* The forest ground glows in teal, not white: a white glow on a dark green reads as a
+   spotlight, and the reference this takes its cue from is lit from within. */
+.groundForest {
+  background: var(--art-forest);
+  --glow-inner: var(--art-teal);
+  --glow-outer: rgba(36, 82, 71, 0);
+}
+
+.glowInner {
+  stop-color: var(--glow-inner);
+}
+
+.glowOuter {
+  stop-color: var(--glow-outer);
+}
+
+/* ------------------------------------------------------------------ Paper objects */
+
+/* The subject of a composition: a card lifted off the ground. One shadow, tinted forest so
+   it belongs to the palette instead of greying the ground beneath it. */
+.paper {
+  fill: var(--color-surface);
+  filter: drop-shadow(0 10px 14px rgba(30, 61, 53, 0.16));
+}
+
+.paperOnForest {
+  fill: var(--art-ivory);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.28));
+}
+
+/* A card that is present but not the subject — cropped at the edge, sitting further back. */
+.paperBack {
+  fill: var(--art-ivory);
+  opacity: 0.86;
+}
+
+.paperBackOnForest {
+  fill: var(--art-ivory);
+  opacity: 0.16;
+}
+
+/* A flat panel inside a paper object: an image well, a button ground, a divider. */
+.well {
+  fill: var(--art-fog);
+}
+
+.rule {
+  fill: var(--art-fog);
+}
+
+/* ------------------------------------------------------------------ Type
+
+   Sizes are set per element in stage units, never below 12. Weight and colour carry the
+   hierarchy, as they do in the product. */
+
+.textStrong {
+  fill: var(--art-forest);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.textBody {
+  fill: var(--art-forest);
+  opacity: 0.82;
+}
+
+.textQuiet {
+  fill: var(--art-teal);
+  opacity: 0.78;
+}
+
+.textOnForest {
+  fill: var(--art-ivory);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.textOnForestSoft {
+  fill: var(--art-mint);
+}
+
+.textOnButton {
+  fill: var(--art-ivory);
+  font-weight: 600;
+}
+
+.numeral {
+  fill: var(--art-forest);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ Shapes on paper */
+
+.inkStrong {
+  fill: var(--art-forest);
+}
+
+.inkSoft {
+  fill: var(--art-sage);
+  opacity: 0.6;
+}
+
+.inkFaint {
+  fill: var(--art-sage);
+  opacity: 0.32;
+}
+
+.tileMint {
+  fill: var(--art-mint);
+}
+
+.tilePale {
+  fill: var(--art-pale-green);
+}
+
+.tileTeal {
+  fill: var(--art-teal);
+}
+
+.tileSage {
+  fill: var(--art-sage);
+}
+
+.tileFreshMint {
+  fill: var(--art-fresh-mint);
+}
+
+.tileIvory {
+  fill: var(--art-ivory);
+}
+
+/* A ring drawn around the one element a composition is about. */
+.halo {
+  fill: var(--art-mint);
+  opacity: 0.55;
+}
+
+.haloRing {
+  fill: none;
+  stroke: var(--art-fresh-mint);
+  stroke-width: 1.5;
+}
+
+.strokeForest {
+  fill: none;
+  stroke: var(--art-forest);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strokeIvory {
+  fill: none;
+  stroke: var(--art-ivory);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strokeSoft {
+  fill: none;
+  stroke: var(--art-sage);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------------------ Verified mark */
+
+.verified {
+  fill: var(--art-teal);
+}
+
+.verifiedTick {
+  fill: none;
+  stroke: var(--art-ivory);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.verifiedOnForest {
+  fill: var(--art-fresh-mint);
+}
+
+.verifiedTickOnForest {
+  fill: none;
+  stroke: var(--art-forest);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------ Stars */
+
+/* Forest stars on paper: the gold cannot be seen on a light card (1.8:1), and a green star
+   keeps the piece inside its own palette. Gold is for stars on the forest ground. */
+.starsOnPaper {
+  --art-star: var(--art-forest);
+}
+
+.starsOnPaperBack {
+  --art-star: var(--art-teal);
+  opacity: 0.6;
+}
+
+.starsOnForest {
+  --art-star: var(--art-gold);
+}
+
+.starFilled {
+  fill: var(--art-star);
+}
+
+.starFaint {
+  fill: var(--art-star);
+  opacity: 0.3;
+}
+
+.starOutline {
+  fill: none;
+  stroke: var(--art-star);
+  stroke-width: 2;
+}
+
+/* ------------------------------------------------------------------ Carousel furniture */
+
+.dot {
+  fill: var(--art-sage);
+  opacity: 0.45;
+}
+
+.dotActive {
+  fill: var(--art-forest);
+}
+
+.dotOnForest {
+  fill: var(--art-mint);
+  opacity: 0.35;
+}
+
+.dotActiveOnForest {
+  fill: var(--art-fresh-mint);
+}
+
+/* Scrim under the caption on a video frame, so ivory text holds over any still. */
+.scrim {
+  fill: var(--art-forest);
+  opacity: 0.72;
+}
+
+/* ------------------------------------------------------------------ Photo still-lifes */
+
+.photoMint {
+  fill: var(--art-mint);
+}
+
+.photoPale {
+  fill: var(--art-pale-green);
+}
+
+.photoFog {
+  fill: var(--art-fog);
+}
+
+.photoIvory {
+  fill: var(--art-ivory);
+}
+
+.photoSage {
+  fill: var(--art-sage);
+}
+
+.photoTeal {
+  fill: var(--art-teal);
+}
+
+.photoForest {
+  fill: var(--art-forest);
+}
+
+.photoFreshMint {
+  fill: var(--art-fresh-mint);
+}
+
+.photoGold {
+  fill: var(--art-gold);
+}
+
+.photoShadow {
+  fill: var(--art-forest);
+  opacity: 0.16;
+}
+
+.photoStrokeForest {
+  fill: none;
+  stroke: var(--art-forest);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.photoStrapForest {
+  fill: none;
+  stroke: var(--art-forest);
+  stroke-width: 2;
+  stroke-linecap: round;
+}

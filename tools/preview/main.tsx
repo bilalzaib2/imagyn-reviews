@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { AppProvider as PolarisAppProvider } from "@shopify/polaris";
@@ -60,6 +60,7 @@ import {
 // exactly how the real route receives its data — so useLoaderData, useSearchParams and
 // useNavigation all behave normally.
 import CarouselCustomizePage from "../../app/routes/app.widgets_.carousel";
+import DesignFoundations from "./DesignFoundations";
 import { DEFAULT_CAROUSEL_SETTINGS, applyCarouselPreset } from "../../app/services/carouselSettings.shared";
 
 /** The loader shape app.widgets.carousel.tsx returns. Sample reviews cover the awkward cases:
@@ -77,7 +78,14 @@ function carouselLoaderData(presetId?: string) {
   };
 }
 
-const SCREENS: Record<string, { label: string; path: string; element: JSX.Element; data: unknown }> = {
+const SCREENS: Record<string, { label: string; path: string; element: ReactElement; data: unknown }> = {
+  // Not a product screen: the tokens, shared components and widget artwork on one sheet.
+  foundations: {
+    label: "Design foundations",
+    path: "/app/design-foundations",
+    element: <DesignFoundations />,
+    data: {},
+  },
   dashboard: { label: "Dashboard", path: "/app", element: <DashboardPage />, data: dashboardLoaderData() },
   "carousel-customize": {
     label: "Widgets → Review Carousel → Customize",
@@ -370,6 +378,9 @@ const router = createMemoryRouter(
 );
 
 document.title = `${screen.label} — Imagyn design review`;
+// Published for the browser tests (tools/preview/e2e), so they cover every screen registered
+// above without keeping a second list in step with this one.
+document.documentElement.dataset.screens = Object.keys(SCREENS).join(",");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

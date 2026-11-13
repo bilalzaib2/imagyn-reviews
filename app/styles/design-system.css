@@ -1,81 +1,98 @@
 :root {
   color-scheme: light;
-  /* Neutral grayscale base (2026-09-25 refinement — replaced the previous warm beige/cream
-     family, whose surfaces ran #faf9f4/#fffefb/#f4f2ea/#ece8dc with matching warm borders and
-     an olive-cast near-black text color). The ladder below is deliberately ONE family, not
-     independent grays, so the app still reads as a single considered palette:
+  /* Warm neutral base (2026-11-14 — the approved IMAGYN product palette, replacing the
+     cool-cast grayscale ladder). One family, each step a job:
        white          #ffffff  primary surfaces and cards
-       light gray     #f6f6f8  the page/background surface everything sits on
-       light gray     #f1f1f4  muted surfaces — hover fills, inset panels, quiet chips
-       mid gray       #e6e6ea  strong surfaces — pressed/selected fills, disabled chrome
-       mid gray       #e5e5e9 / #cecdd4  hairline dividers, then real borders
-       soft gray      #6e6e77  secondary text
-       charcoal       #18181b  primary text
-     Every value carries a barely-there cool cast (hue 240, under 4% saturation) rather than
-     being mathematically pure gray: dead-neutral grays read flat and clinical on a screen,
-     while a trace of blue is what makes a grayscale interface feel calm and considered. It is
-     far below the threshold where anyone would call it "blue."
-     Deliberately NOT pure #000 on pure #fff: charcoal text on an off-white page is the whole
-     difference between premium and harsh. Contrast is still comfortably past WCAG AA —
-     charcoal on white measures 17.7:1, and the secondary gray clears AA on all three neutral
-     surfaces it is ever used on (5.3:1 on white, 4.9:1 on the page background, 4.7:1 on the
-     muted surface). That last case is why the secondary gray is #6a6a73 and not a step
-     lighter: at #6e6e77 it measured 4.48:1 on the muted surface, marginally under AA, which
-     is exactly the combination used for help text inside an inset panel. */
-  --color-background: #f6f6f8;
+       warm paper     #f6f5f2  the page/background surface everything sits on
+       subtle         #f1f0ec  muted surfaces — hover fills, inset panels, quiet chips
+       strong         #e9e7e1  pressed/selected fills, disabled chrome
+       hairline       #e4e1da / #cfcbc1  dividers, then real borders
+       secondary      #666b63  secondary text
+       ink            #1e1f1c  primary text
+     The warmth is a trace, not a tint: next to forest green a dead-neutral gray reads blue
+     and cold, and this ladder is what lets the green feel like part of the surface rather
+     than a colour dropped onto it.
+     Contrast, measured: ink on white is 16.6:1. The secondary gray clears WCAG AA on every
+     neutral it is used on — 5.5:1 on white, 5.0:1 on the page background and 4.8:1 on the
+     subtle surface. tokens.contrast.test.ts holds these numbers, so a future edit to any
+     value here fails a test instead of quietly dropping below AA. */
+  --color-background: #f6f5f2;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f1f4;
-  --color-surface-strong: #e6e6ea;
-  --color-text: #18181b;
-  --color-text-muted: #6a6a73;
-  --color-border: #e5e5e9;
-  --color-border-strong: #cecdd4;
+  --color-surface-muted: #f1f0ec;
+  --color-surface-strong: #e9e7e1;
+  --color-text: #1e1f1c;
+  --color-text-muted: #666b63;
+  --color-border: #e4e1da;
+  --color-border-strong: #cfcbc1;
 
-  /* Structural brand color — primary buttons, focus rings, "selected" states. Stays
-     near-black on purpose (see docs/DESIGN_SYSTEM.md's 2026-09-10 note): black is IMAGYN's
-     one strong, confident brand color, not a stand-in for "no real color system." Now the
-     same neutral charcoal as --color-text rather than the old olive-cast near-black, so a
-     primary button and body copy are the same ink. */
-  --color-accent: #18181b;
-  --color-accent-soft: #ededf0;
+  /* Structural ink — the house primary button, focus rings, "selected" states. Stays the
+     same near-black as --color-text and is deliberately NOT forest green: controls belong to
+     the platform layer. Polaris web components render their own buttons and cannot be
+     recoloured, so a forest house button would stop matching the Shopify button next to it
+     the moment a screen migrates. Forest is for branded surfaces; see below. */
+  --color-accent: #1e1f1c;
+  --color-accent-soft: #eceae5;
 
-  /* ---------------------------------------------------------------- Brand green
-     IMAGYN's one restrained accent — used deliberately for genuine emphasis (a real status,
-     a key metric, a filled progress bar, an earned badge), never as a default card treatment
-     and never as the primary button color. The primary button stays charcoal: see
-     --color-accent above.
+  /* ---------------------------------------------------------------- Forest green
+     IMAGYN's identity colour in the product UI. It lives on things the app owns — the
+     active workspace tab, a selected row, a chart's primary series, a filled progress bar,
+     the setup guide, plan and trust cards — and never on a form control.
 
-     2026-11-06: replaced the previous chartreuse family (#97a819 / #6f7a13 / #eafbb2), which
-     read as a highlighter-yellow rather than a brand. #5C9754 is the locked Imagyn green —
-     a muted sage, deliberately desaturated so it reads as considered rather than loud.
+     2026-11-14: replaced the muted sage family (#5c9754 / #3d6b36 / #e8f1e6). Sage could
+     not be used for text (3.49:1) and so needed a second, darker value for every label;
+     forest is dark enough to be both.
 
-     THREE VALUES, THREE JOBS, and they are not interchangeable:
+       --color-brand         #1f3a34  Fills, marks AND text. 12.3:1 on white.
+       --color-brand-strong  #173029  Hover/pressed for a forest fill, and text on the soft
+                                      tint (12.1:1 on #e6f0ec).
+       --color-brand-soft    #e6f0ec  A pale tint used as a filled background.
+       --color-brand-border  #c5dacf  A hairline on a tinted surface, where the neutral
+                                      --color-border disappears.
 
-       --color-brand         #5c9754  FILLS and NON-TEXT marks only. Measures 3.49:1 on
-                                      white, which clears WCAG AA's 3:1 bar for UI
-                                      components and graphical objects but NOT the 4.5:1
-                                      bar for body text. Never set this as a text color.
-       --color-brand-strong  #3d6b36  TEXT and icons. 6.26:1 on white, 5.79:1 on the page
-                                      background, and 6.1:1 on the 16%-tint chip background
-                                      that is the only other surface it is used on — so it
-                                      clears AA everywhere it actually appears.
-       --color-brand-soft    #e8f1e6  A pale tint used as a filled background with
-                                      --color-text on top.
-       --color-brand-border  #c3dcbd  A hairline on a brand-tinted surface, where the
-                                      neutral --color-border disappears.
-
-     The --color-highlight* names below are retained as aliases because 19 existing
-     declarations across seven route stylesheets already reference them; they resolve to the
-     same three values, so the brand swap reached every one of those surfaces without
-     touching them. New code should use the --color-brand* names. */
-  --color-brand: #5c9754;
-  --color-brand-strong: #3d6b36;
-  --color-brand-soft: #e8f1e6;
-  --color-brand-border: #c3dcbd;
+     The --color-highlight* names below are retained as aliases because existing
+     declarations across the route stylesheets already reference them. New code should use
+     the --color-brand* names. */
+  --color-brand: #1f3a34;
+  --color-brand-strong: #173029;
+  --color-brand-soft: #e6f0ec;
+  --color-brand-border: #c5dacf;
 
   --color-highlight: var(--color-brand);
   --color-highlight-strong: var(--color-brand-strong);
   --color-highlight-soft: var(--color-brand-soft);
+
+  /* ---------------------------------------------------------------- Star ratings
+     A rating is read constantly and must survive on every light surface. The palette's
+     muted gold (#d7be6a) measures 1.9:1 on white, so it is reserved for forest grounds and
+     a darker gold does the work everywhere else:
+
+       --color-star            #9a7620  filled star on white (4.2:1), the page background
+                                        (3.9:1) and the subtle surface (3.7:1) — past the
+                                        3:1 WCAG asks of a graphical object on all three.
+       --color-star-empty      #666b63  the OUTLINE of an unfilled star. Filled and empty
+                                        differ by shape, never by colour or opacity alone.
+       --color-star-on-forest  #d7be6a  filled star on a forest ground (6.7:1). */
+  --color-star: #9a7620;
+  --color-star-empty: #666b63;
+  --color-star-on-forest: #d7be6a;
+
+  /* ---------------------------------------------------------------- Artwork palette
+     The expressive tier. Widget showcase artwork, illustrations and brand-specific
+     surfaces ONLY — never an operational screen, a table, a form or a status. Kept under
+     its own --art-* prefix so that reaching for one of these in a route stylesheet is
+     visibly a mistake.
+
+     Three of these are too light to carry meaning on a light ground and are fills only:
+     sage (2.8:1 on white), fresh mint and muted gold. On forest they are all legible. */
+  --art-forest: #1e3d35;
+  --art-teal: #245247;
+  --art-sage: #7fa489;
+  --art-mint: #bfe6cb;
+  --art-fresh-mint: #91d7a8;
+  --art-pale-green: #e6f3ec;
+  --art-fog: #eef1ee;
+  --art-ivory: #faf8f3;
+  --art-gold: #d7be6a;
 
   /* Real, distinct functional hues — previously too desaturated/brownish to read as actual
      green/amber/red at a glance. Deliberately UNTOUCHED by the 2026-09-25 grayscale pass: a
@@ -166,12 +183,11 @@
   --radius-xl: 1.25rem;
   --radius-full: 999px;
 
-  /* Same depth as before (identical blur/offset/opacity) — only the ink was retinted from the
-     old warm near-black to the neutral charcoal above, so a card's shadow belongs to the same
-     grayscale family as its border instead of casting a faint warm halo onto the page. */
-  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
-  --shadow-md: 0 4px 16px rgba(24, 24, 27, 0.05);
-  --shadow-lg: 0 8px 24px rgba(24, 24, 27, 0.06);
+  /* Shadow ink is --color-text's own rgb, so a card's shadow belongs to the same warm family
+     as its border instead of casting a cool halo onto the page. */
+  --shadow-sm: 0 1px 2px rgba(30, 31, 28, 0.04);
+  --shadow-md: 0 4px 16px rgba(30, 31, 28, 0.05);
+  --shadow-lg: 0 8px 24px rgba(30, 31, 28, 0.06);
 
   --container-width: 1120px;
   --container-padding: 2rem;
@@ -188,16 +204,16 @@
      decoration a sighted user navigates past — and wrong for the edge of a text input,
      which is the only thing telling someone where to type.
 
-     #8a8a93 measures 3.42:1 on white. It is deliberately the same lightness as Polaris's
+     #8a8c84 measures 3.4:1 on white. It is deliberately the same lightness as Polaris's
      own input border (#8a8a8a), which was chosen for exactly this reason, just moved into
-     the cool-grey family the rest of this palette uses. */
-  --color-border-control: #8a8a93;
-  --color-border-control-hover: #6a6a73;
+     the warm family the rest of this palette uses. */
+  --color-border-control: #8a8c84;
+  --color-border-control-hover: #666b63;
 
-  /* Pressed/hover state for a charcoal primary button. A touch darker than --color-accent
+  /* Pressed/hover state for the ink primary button. A touch darker than --color-accent
      rather than pure black, so a press reads as a state change and not as a different
      colour. */
-  --color-accent-hover: #0f0f11;
+  --color-accent-hover: #121310;
 
   /* ---------------------------------------------------------------- Polaris alignment
 
@@ -216,12 +232,13 @@
 
      Every value below is either an exact Imagyn token or, where contrast demands it, a
      measured equivalent. Nothing here lowers a contrast ratio: the focus ring goes from
-     Shopify blue (4.6:1 on white) to charcoal (17.7:1), body text from #303030 (12.6:1) to
-     #18181b (17.7:1), and the input border holds at 3.4:1. */
+     Shopify blue (4.6:1 on white) to ink (16.6:1), body text from #303030 (12.6:1) to
+     #1e1f1c (16.6:1), and the input border holds at 3.4:1. */
 
-  /* Surfaces. Polaris's default page background is a light grey and its input surface is
-     #fdfdfd; both become the app's real white. */
-  --p-color-bg: var(--color-surface);
+  /* Surfaces. Polaris paints html/body from --p-color-bg, so this is what actually decides
+     the page canvas: the warm paper, with white reserved for the cards and inputs that sit
+     on it. (It pointed at white until 2026-11-14, which left --color-background unused.) */
+  --p-color-bg: var(--color-background);
   --p-color-bg-surface: var(--color-surface);
   --p-color-input-bg-surface: var(--color-surface);
   --p-color-bg-surface-selected: var(--color-surface-muted);
@@ -232,7 +249,7 @@
   --p-color-text: var(--color-text);
   --p-color-text-secondary: var(--color-text-muted);
 
-  /* Borders. Polaris's neutrals are warm (#e3e3e3/#ebebeb); these are the cool-cast
+  /* Borders. Polaris's neutrals are #e3e3e3/#ebebeb; these are the app's own warm
      equivalents, so a Polaris card edge and an Imagyn card edge are the same line. */
   --p-color-border: var(--color-border);
   --p-color-border-secondary: var(--color-border);
@@ -243,12 +260,12 @@
 
   /* Focus. This is the one that matters most for coherence: Polaris rings its inputs in
      Shopify blue, which is the only blue anywhere in this interface and reads as a
-     different product. Charcoal matches the single :focus-visible treatment defined below,
+     different product. Ink matches the single :focus-visible treatment defined below,
      so every focusable thing in the app — house or Polaris — rings the same way. */
   --p-color-border-focus: var(--color-accent);
 
   /* "Brand" in Polaris means its primary action fill, which it sets to #303030. The app's
-     primary button is charcoal; see --color-accent's note on why black rather than green. */
+     primary button is ink; see --color-accent's note on why not forest green. */
   --p-color-bg-fill-brand: var(--color-accent);
   --p-color-bg-fill-brand-hover: var(--color-accent-hover);
   --p-color-bg-fill-brand-active: var(--color-accent-hover);

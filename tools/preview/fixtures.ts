@@ -55,7 +55,12 @@ function review(index: number) {
     createdAt: new Date(2026, 10, 1 + (index % 7)).toISOString(),
     updatedAt: new Date(2026, 10, 1 + (index % 7)).toISOString(),
     product: { id: `prod_${index % PRODUCTS.length}`, name: PRODUCTS[index % PRODUCTS.length] },
-    media: index % 3 === 0 ? [{ id: `m_${index}`, type: "IMAGE", url: "", thumbnailUrl: "" }] : [],
+    // A real file, not "": a stored ReviewMedia row always has a url, and React 19 reports an
+    // empty src as an error because the browser would refetch the page for it.
+    media:
+      index % 3 === 0
+        ? [{ id: `m_${index}`, type: "IMAGE", url: "/preview-media/one.svg", thumbnailUrl: "/preview-media/one.svg" }]
+        : [],
     reward: null,
   };
 }
