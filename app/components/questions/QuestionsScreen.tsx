@@ -217,23 +217,23 @@ export function QuestionsScreen() {
       {/* Polaris's slots are passed as `slot`-attributed children in React, not as props: the
           React JSX types deliberately omit the prop forms that the Preact ones carry. */}
       <s-page heading="Customer questions">
+        <s-paragraph color="subdued">
+          Answer what shoppers ask, and publish the answers to your product pages.
+        </s-paragraph>
         {inlineResult ? (
-          <s-banner slot="supplemental-start" tone={inlineResult.ok ? "success" : "critical"}>
+          <s-banner tone={inlineResult.ok ? "success" : "critical"}>
             {inlineResult.ok ? (inlineResult.message ?? "Done.") : (inlineResult.error ?? "Something went wrong.")}
           </s-banner>
         ) : null}
 
-        {/* Workspace navigation and the screen's own description sit on the page, above the
-            card: they belong to the workspace, not to the table inside it. */}
+        {/* Workspace navigation sits on the page, above the card: it belongs to the workspace,
+            not to the table inside it. */}
         <WorkspaceTabs
           tabs={REVIEW_WORKSPACE_TABS}
           currentPath={location.pathname}
           search={location.search}
           ariaLabel="Reviews workspace"
         />
-        <s-paragraph color="subdued">
-          Answer what shoppers ask, and publish the answers to your product pages.
-        </s-paragraph>
 
         <s-section>
           <div className={styles.toolbar}>
@@ -289,21 +289,12 @@ export function QuestionsScreen() {
       {/* Both overlays stay mounted and are opened imperatively — see ui/useOverlay.ts. Their
           contents follow the row the merchant chose, which is why they cannot be declarative
           `commandFor` triggers. */}
+      {/* Actions last, in an app-owned row. s-modal in the polaris-2.js build this app loads
+          renders only a default slot — the primaryAction/secondaryActions slots its types
+          describe are not there, so a slotted button lands in the body wherever it appears in
+          source order. Placing the row last makes the footer deterministic rather than
+          accidental. See docs/REDESIGN_ROLLOUT.md. */}
       <s-modal id={ANSWER_MODAL} heading="Answer question" onHide={() => setAnswering(null)}>
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          {...(isBusy ? { loading: true } : {})}
-          onClick={() => {
-            if (answering) submit({ _intent: "answer", questionId: answering.id, answer: answerDraft });
-          }}
-        >
-          Save and publish
-        </s-button>
-        <s-button slot="secondary-actions" onClick={() => answerModal.hide()}>
-          Cancel
-        </s-button>
-
         {answering ? <p className={styles.modalQuestion}>{answering.body}</p> : null}
         <s-text-area
           label="Your answer"
@@ -314,23 +305,22 @@ export function QuestionsScreen() {
           details="Saving publishes the question and your answer to the product page. Clearing the answer unpublishes it again."
           onChange={(event) => setAnswerDraft((event.target as HTMLTextAreaElement).value)}
         />
+
+        <div className={styles.modalActions}>
+          <s-button onClick={() => answerModal.hide()}>Cancel</s-button>
+          <s-button
+            variant="primary"
+            {...(isBusy ? { loading: true } : {})}
+            onClick={() => {
+              if (answering) submit({ _intent: "answer", questionId: answering.id, answer: answerDraft });
+            }}
+          >
+            Save and publish
+          </s-button>
+        </div>
       </s-modal>
 
       <s-modal id={HIDE_MODAL} heading="Hide question" onHide={() => setHiding(null)}>
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          tone="critical"
-          onClick={() => {
-            if (hiding) submit({ _intent: "hide", questionId: hiding, hideReason });
-          }}
-        >
-          Hide question
-        </s-button>
-        <s-button slot="secondary-actions" onClick={() => hideModal.hide()}>
-          Cancel
-        </s-button>
-
         <s-select
           label="Reason for hiding"
           name="hideReason"
@@ -344,6 +334,19 @@ export function QuestionsScreen() {
             </s-option>
           ))}
         </s-select>
+
+        <div className={styles.modalActions}>
+          <s-button onClick={() => hideModal.hide()}>Cancel</s-button>
+          <s-button
+            variant="primary"
+            tone="critical"
+            onClick={() => {
+              if (hiding) submit({ _intent: "hide", questionId: hiding, hideReason });
+            }}
+          >
+            Hide question
+          </s-button>
+        </div>
       </s-modal>
     </>
   );

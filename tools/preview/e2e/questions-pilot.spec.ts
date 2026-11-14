@@ -88,7 +88,9 @@ test.describe("Customer questions — redesign pilot", () => {
     await page.goto("/?screen=questions-next-empty");
 
     await expect(page.getByText("No questions yet")).toBeVisible();
-    await expect(page.locator("tbody tr")).toHaveCount(0);
+    // Scoped by table name: Playwright pierces shadow DOM, so a bare `tbody tr` can match rows
+    // inside a Polaris component's own markup.
+    await expect(page.getByRole("table", { name: "Customer questions" }).locator("tbody tr")).toHaveCount(0);
   });
 
   test.describe("responsive", () => {

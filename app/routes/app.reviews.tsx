@@ -42,6 +42,7 @@ import {
   bulkSetReviewArchived,
   rejectReview,
   replyToReview,
+  updateReview,
   type ReviewWithProduct,
 } from "../services/review.server";
 import { deleteReviewMedia } from "../services/reviewMedia.server";
@@ -59,6 +60,8 @@ import { REVIEW_HIDE_REASONS, ReviewStatus, reviewHideReasonLabel, type ReviewHi
 import { IMPORT_SOURCES, type ImportSource } from "../services/importers/types";
 import { importReviews, type ImportResult } from "../services/reviewImportExport.server";
 import { getOrCreateStore } from "../services/store.server";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
+import { ReviewsScreen } from "../components/reviews/ReviewsScreen";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import {
   historyForNextPage,
@@ -300,6 +303,30 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
       return { ok: true, intent, message: intent === "approve" ? "Review approved." : "Review rejected." };
     }
 
+    // Featuring is curation, not moderation: it decides which approved reviews lead the
+    // storefront carousel (see getFeaturedReviews), and it changes nothing a search engine
+    // reads — `featured` is absent from the JSON-LD builders — so there is no structured-data
+    // resync here, unlike approve/reject/archive.
+    //
+    // Calls the same store-scoped updateReview the Edit Review form already uses, which is
+    // why this adds a route to an existing capability rather than a new one. Only the
+    // rebuilt workspace submits it; the screen that shipped still sends merchants to the
+    // edit form for this.
+    if (intent === "feature" || intent === "unfeature") {
+      const reviewId = String(formData.get("reviewId") || "");
+
+      if (!reviewId) {
+        return { ok: false, error: "Missing review id." };
+      }
+
+      await updateReview(store.id, reviewId, { featured: intent === "feature" });
+      return {
+        ok: true,
+        intent,
+        message: intent === "feature" ? "Review featured." : "Review no longer featured.",
+      };
+    }
+
     if (intent === "delete") {
       const reviewId = String(formData.get("reviewId") || "");
 
@@ -489,7 +516,14 @@ function FeaturedIcon() {
   );
 }
 
+// One loader, one action, two renderings — see docs/REDESIGN_ROLLOUT.md. The rebuilt
+// workspace is off for every store until REDESIGN_SHOPS names one; the screen below is exactly
+// what shipped, and is deleted when the flag retires.
 export default function ReviewsPage() {
+  return useRedesignEnabled() ? <ReviewsScreen /> : <LegacyReviewsPage />;
+}
+
+function LegacyReviewsPage() {
   const loaderData = useLoaderData<typeof loader>();
   const {
     search: initialSearch,

@@ -80,7 +80,15 @@ function carouselLoaderData(presetId?: string) {
 
 const SCREENS: Record<
   string,
-  { label: string; path: string; element: ReactElement; data: unknown; redesign?: boolean }
+  {
+    label: string;
+    path: string;
+    element: ReactElement;
+    data: unknown;
+    redesign?: boolean;
+    /** Milliseconds to hold the loader open, so a loading state can be looked at and tested. */
+    loaderDelayMs?: number;
+  }
 > = {
   // Not a product screen: the tokens, shared components and widget artwork on one sheet.
   foundations: {
@@ -114,6 +122,38 @@ const SCREENS: Record<
     path: "/app/reviews",
     element: <ReviewsPage />,
     data: reviewsLoaderData({ empty: true }),
+  },
+  // The Stage 2 rebuild, reached through the route's own flag dispatch.
+  "reviews-next": {
+    label: "Reviews workspace — redesign",
+    path: "/app/reviews",
+    element: <ReviewsPage />,
+    data: reviewsLoaderData(),
+    redesign: true,
+  },
+  // Holds the loader open long enough to see and test the skeleton. The delay applies to
+  // every navigation within the screen, which is what a filter change triggers.
+  "reviews-next-slow": {
+    label: "Reviews workspace — redesign, loading",
+    path: "/app/reviews",
+    element: <ReviewsPage />,
+    data: reviewsLoaderData(),
+    redesign: true,
+    loaderDelayMs: 1500,
+  },
+  "reviews-next-error": {
+    label: "Reviews workspace — redesign, load failed",
+    path: "/app/reviews",
+    element: <ReviewsPage />,
+    data: reviewsLoaderData({ error: true }),
+    redesign: true,
+  },
+  "reviews-next-empty": {
+    label: "Reviews workspace — redesign, empty",
+    path: "/app/reviews",
+    element: <ReviewsPage />,
+    data: reviewsLoaderData({ empty: true }),
+    redesign: true,
   },
   appearance: {
     label: "Brand Studio — fresh install",
@@ -385,7 +425,17 @@ const router = createMemoryRouter(
       path: "/",
       loader: () => ({ apiKey: "", storeName: "Verve Outdoor", redesign: screen.redesign === true }),
       children: [
-        { path: screen.path, element: screen.element, loader: () => screen.data, action: async () => ({ ok: true }) },
+        {
+          path: screen.path,
+          element: screen.element,
+          loader: async () => {
+            if (screen.loaderDelayMs) {
+              await new Promise((resolve) => setTimeout(resolve, screen.loaderDelayMs));
+            }
+            return screen.data;
+          },
+          action: async () => ({ ok: true }),
+        },
         // Several screens load data from a RESOURCE route through a fetcher — app.requests.tsx's
         // "Send Request" reaches /app/requests/orders, for instance. Those routes render no UI, so
         // they are not screens and have no SCREENS entry, but without a route to match them
@@ -405,6 +455,25 @@ const router = createMemoryRouter(
     },
   ],
   { initialEntries: [screen.path] },
+);
+
+// In-app links do nothing here.
+//
+// The screens render real <a href="/app/..."> anchors, which is correct: inside Shopify Admin
+// App Bridge turns those into route changes. The harness has no App Bridge, so a click is a
+// full document navigation that lands on /app/whatever with no `?screen=`, and the harness
+// boots on its default screen instead. That is what made a browser test fail with a page it
+// had never asked for, and it cost an hour to find.
+//
+// Swallowing the click keeps the screen under test on screen. Navigating between screens is
+// what the `?screen=` parameter is for.
+document.addEventListener(
+  "click",
+  (event) => {
+    const anchor = (event.target as HTMLElement | null)?.closest?.("a[href^='/app']");
+    if (anchor) event.preventDefault();
+  },
+  true,
 );
 
 document.title = `${screen.label} — Imagyn design review`;

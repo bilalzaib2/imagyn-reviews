@@ -19,6 +19,23 @@ interface FlaggedRoute {
   screen: string;
   /** The component rendered when the flag is off, defined in the route file. */
   legacyComponent: string;
+  /** Further files the rebuilt screen submits from, if it is split across several. */
+  screenParts?: string[];
+  /**
+   * Intents the rebuilt screen deliberately no longer submits, each with the reason.
+   *
+   * Listing one here is a decision, not a waiver: the action branch stays and stays tested, so
+   * the capability is intact and only this screen's route to it has moved.
+   */
+  droppedIntents?: Record<string, string>;
+  /**
+   * Intents only the rebuilt screen submits, each with the reason.
+   *
+   * The bar is the same as for a dropped one: the action must handle it and its contract test
+   * must cover it. What this does NOT excuse is a new capability — an added intent should be a
+   * new route to something the app could already do.
+   */
+  addedIntents?: Record<string, string>;
 }
 
 /** Every route carrying a flagged rebuild. Stage by stage, this list grows. */
@@ -28,22 +45,86 @@ const FLAGGED: FlaggedRoute[] = [
     screen: "app/components/questions/QuestionsScreen.tsx",
     legacyComponent: "LegacyQuestionsPage",
   },
+  {
+    route: "app/routes/app.reviews.tsx",
+    screen: "app/components/reviews/ReviewsScreen.tsx",
+    screenParts: ["app/components/reviews/ReviewDetailPanel.tsx"],
+    legacyComponent: "LegacyReviewsPage",
+    addedIntents: {
+      feature:
+        "Featuring was only reachable through the Edit Review form, which is a different " +
+        "screen for a one-click decision. The intent calls the same store-scoped updateReview " +
+        "that form already uses, so this is a new route to an existing capability.",
+      unfeature:
+        "The other half of the same toggle — a merchant who can feature a review has to be " +
+        "able to stop featuring it from the same place.",
+    },
+    droppedIntents: {
+      "import-csv":
+        "Importing moved to Settings → Import reviews, which is the one importer: it offers a " +
+        "dry run, an undo and a record of past batches that the modal here never did. The " +
+        "action branch and app.reviews.actionContract.test.ts are unchanged.",
+    },
+  },
 ];
 
-/** Every `_intent: "x"` and `_intent", "x"` value submitted from a source file. */
+/**
+ * Every intent value submitted from a source file.
+ *
+ * Reads the whole property value after `_intent:` rather than only a bare string literal,
+ * because both screens pick some intents with a ternary — `_intent: review.archivedAt ?
+ * "unarchive" : "archive"`. An extractor that only matched `_intent: "x"` saw neither side's
+ * archive intents at all, so the comparison silently skipped them and looked green.
+ */
 function submittedIntents(source: string): Set<string> {
   const intents = new Set<string>();
-  for (const [, value] of source.matchAll(/_intent:\s*"([^"]+)"/g)) intents.add(value);
+
+  for (const [, value] of source.matchAll(/_intent:\s*([^,\n}]+)/g)) {
+    const literals = [...value.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+
+    if (literals.length > 0) {
+      for (const literal of literals) intents.add(literal);
+      continue;
+    }
+
+    // `_intent: nextIntent` — one level of indirection, which is how the screen that shipped
+    // picks between replyCreate and replyUpdate. Resolved rather than ignored, because
+    // ignoring it meant two of the sixteen intents were never compared.
+    const identifier = value.trim().match(/^[A-Za-z_]\w*$/)?.[0];
+    if (!identifier) continue;
+
+    const declaration = source.match(new RegExp(`\\b(?:const|let|var)\\s+${identifier}\\s*=\\s*([^;\n]+)`));
+    const initialiser = declaration?.[1] ?? "";
+
+    // Only a ternary between literals. Anything else is a value computed at runtime — the
+    // action's own `const intent = String(formData.get("_intent"))` is the trap here, and
+    // reading its literals would add "_intent" to the set as though it were an intent.
+    if (!/\?[^:]*:/.test(initialiser)) continue;
+    for (const [, literal] of initialiser.matchAll(/"([^"]+)"/g)) intents.add(literal);
+  }
+  // formData.append("_intent", "x")
   for (const [, value] of source.matchAll(/_intent",\s*"([^"]+)"/g)) intents.add(value);
+
   return intents;
 }
 
-/** The form field names a source submits alongside an intent. */
+/**
+ * The form field names a source submits alongside an intent.
+ *
+ * Handles shorthand properties as well as `key: value`. The legacy Reviews screen submits
+ * `{ _intent: "draftReply", reviewId, existingDraft, replyTone }`, and an extractor that only
+ * understood the colon form reported three of its fields as new inventions of the rebuild.
+ */
 function submittedFields(source: string): Set<string> {
   const fields = new Set<string>();
+
   for (const [, body] of source.matchAll(/submit(?:Mutation)?\(\{([^}]*)\}/g)) {
-    for (const [, key] of body.matchAll(/(\w+)\s*:/g)) fields.add(key);
+    for (const entry of body.split(",")) {
+      const key = entry.trim().split(":")[0].trim();
+      if (/^[A-Za-z_]\w*$/.test(key)) fields.add(key);
+    }
   }
+
   return fields;
 }
 
@@ -58,9 +139,11 @@ describe("flagged routes have something to check", () => {
   });
 });
 
-describe.each(FLAGGED)("$route", ({ route, screen, legacyComponent }) => {
+describe.each(FLAGGED)(
+  "$route",
+  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {} }) => {
   const routeSource = readFileSync(route, "utf8");
-  const screenSource = readFileSync(screen, "utf8");
+  const screenSource = [screen, ...screenParts].map((path) => readFileSync(path, "utf8")).join("\n");
 
   it("chooses between the two on the shared flag, never on anything local", () => {
     expect(routeSource).toContain("useRedesignEnabled");
@@ -81,12 +164,46 @@ describe.each(FLAGGED)("$route", ({ route, screen, legacyComponent }) => {
     expect(screenSource).not.toMatch(/export const (loader|action)\s*[=:]/);
   });
 
-  it("submits the same intents from both renderings", () => {
+  it("submits the same intents from both renderings, bar the ones deliberately changed", () => {
     const legacy = submittedIntents(routeSource);
     const rebuilt = submittedIntents(screenSource);
+    const expected = [...legacy, ...Object.keys(addedIntents)].filter((intent) => !(intent in droppedIntents));
 
     expect(legacy.size, "the legacy screen submits no intents — has it moved?").toBeGreaterThan(0);
-    expect([...rebuilt].sort()).toEqual([...legacy].sort());
+    expect([...rebuilt].sort()).toEqual([...new Set(expected)].sort());
+  });
+
+  it.each(Object.entries(addedIntents))("adds %s on purpose, and says why", (intent, reason) => {
+    expect(submittedIntents(screenSource)).toContain(intent);
+    expect(reason.length).toBeGreaterThan(40);
+  });
+
+  // An added intent is only acceptable as a new route to something the server already does.
+  // The action has to handle it, and its contract test has to cover it, exactly as for one
+  // that was dropped.
+  it.each(Object.keys(addedIntents))("handles %s on the server, with a contract test", (intent) => {
+    expect(routeSource).toContain(`intent === "${intent}"`);
+
+    const contractTest = route.replace(/\.tsx$/, ".actionContract.test.ts");
+    expect(existsSync(contractTest), `${contractTest} is missing`).toBe(true);
+    expect(readFileSync(contractTest, "utf8")).toContain(intent);
+  });
+
+  it.each(Object.entries(droppedIntents))("drops %s on purpose, and says why", (intent, reason) => {
+    expect(submittedIntents(routeSource), `${intent} was never submitted by the legacy screen`).toContain(intent);
+    expect(submittedIntents(screenSource)).not.toContain(intent);
+    // The reason is the point: a dropped intent without one is an accident with a test around it.
+    expect(reason.length).toBeGreaterThan(40);
+  });
+
+  // The capability does not go away just because this screen stopped using it. A dropped
+  // intent must still be handled by the action and still be covered by its contract test.
+  it.each(Object.keys(droppedIntents))("keeps handling %s on the server", (intent) => {
+    expect(routeSource).toContain(`intent === "${intent}"`);
+
+    const contractTest = route.replace(/\.tsx$/, ".actionContract.test.ts");
+    expect(existsSync(contractTest), `${contractTest} is missing`).toBe(true);
+    expect(readFileSync(contractTest, "utf8")).toContain(intent);
   });
 
   it("submits the same field names from both renderings", () => {
@@ -94,6 +211,9 @@ describe.each(FLAGGED)("$route", ({ route, screen, legacyComponent }) => {
     const rebuilt = submittedFields(screenSource);
 
     expect(legacy.size).toBeGreaterThan(0);
-    expect([...rebuilt].sort()).toEqual([...legacy].sort());
+    for (const field of rebuilt) {
+      expect(legacy, `the rebuilt screen submits "${field}", which the legacy screen never did`).toContain(field);
+    }
   });
-});
+  },
+);

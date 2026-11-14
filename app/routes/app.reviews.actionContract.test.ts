@@ -23,6 +23,7 @@ vi.mock("../services/store.server", () => ({
 }));
 
 const review = {
+  updateReview: vi.fn(async () => ({ productId: "prod_1", featured: true })),
   approveReview: vi.fn(async () => ({ productId: "prod_1" })),
   rejectReview: vi.fn(async () => ({ productId: "prod_1" })),
   deleteReview: vi.fn(async () => ({ productId: "prod_1" })),
@@ -118,7 +119,19 @@ describe("app.reviews action — single-review moderation", () => {
     expect(result).toEqual({ ok: true, intent, message });
   });
 
-  it.each(["approve", "reject", "delete", "archive", "unarchive", "replyCreate", "replyUpdate", "replyDelete", "draftReply"])(
+  it.each([
+    "approve",
+    "reject",
+    "delete",
+    "archive",
+    "unarchive",
+    "feature",
+    "unfeature",
+    "replyCreate",
+    "replyUpdate",
+    "replyDelete",
+    "draftReply",
+  ])(
     "%s: refuses a request with no reviewId and calls nothing",
     async (intent) => {
       const result = await post({ _intent: intent });
@@ -128,6 +141,45 @@ describe("app.reviews action — single-review moderation", () => {
       expect(draftReplyForReview).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("app.reviews action — featuring", () => {
+  it.each([
+    ["feature", true, "Review featured."],
+    ["unfeature", false, "Review no longer featured."],
+  ] as const)("%s: sets featured=%s through the same store-scoped update the edit form uses", async (intent, featured, message) => {
+    const result = await post({ _intent: intent, reviewId: "rev_1" });
+
+    expect(review.updateReview).toHaveBeenCalledWith("store_1", "rev_1", { featured });
+    expect(result).toEqual({ ok: true, intent, message });
+  });
+
+  // `featured` is absent from the JSON-LD builders, so nothing a search engine reads changes.
+  // Resyncing here would be a write per click for no benefit.
+  it.each(["feature", "unfeature"])("%s: does not resync structured data", async (intent) => {
+    await post({ _intent: intent, reviewId: "rev_1" });
+
+    expect(syncProductStructuredData).not.toHaveBeenCalled();
+  });
+
+  it.each(["feature", "unfeature"])("%s: refuses a request with no reviewId", async (intent) => {
+    expect(await post({ _intent: intent })).toMatchObject({ ok: false, error: "Missing review id." });
+    expect(review.updateReview).not.toHaveBeenCalled();
+  });
+
+  // The service is the tenant boundary. A cross-store id makes it throw, and the route has to
+  // surface that rather than report success.
+  it("surfaces the service's refusal for a review this store does not own", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    review.updateReview.mockRejectedValueOnce(new Error("Review not found."));
+
+    expect(await post({ _intent: "feature", reviewId: "rev_other" })).toEqual({
+      ok: false,
+      intent: "feature",
+      error: "Review not found.",
+    });
+    consoleError.mockRestore();
+  });
 });
 
 describe("app.reviews action — replies", () => {

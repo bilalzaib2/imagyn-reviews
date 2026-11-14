@@ -65,8 +65,8 @@ function review(index: number) {
   };
 }
 
-export function reviewsLoaderData({ empty = false } = {}) {
-  const reviews = empty ? [] : Array.from({ length: 12 }, (_, index) => review(index));
+export function reviewsLoaderData({ empty = false, error = false } = {}) {
+  const reviews = empty || error ? [] : Array.from({ length: 12 }, (_, index) => review(index));
 
   return {
     reviews,
@@ -79,7 +79,7 @@ export function reviewsLoaderData({ empty = false } = {}) {
     hasMore: !empty,
     totalCount: empty ? 0 : 83,
     aiSummaries: {},
-    error: null,
+    error: error ? "The database did not respond in time." : null,
     search: "",
     status: "",
     rating: "",

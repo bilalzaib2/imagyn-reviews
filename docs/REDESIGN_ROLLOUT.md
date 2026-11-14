@@ -81,7 +81,34 @@ What is **not** verified, and cannot be outside a real admin:
 Until a real admin says otherwise, the rebuilt navigation is a plausible implementation of a
 documented API, not a working feature.
 
-## Risk 3 — Polaris web components now load for every merchant
+## Risk 3 — the Polaris build does not match its own types, and it moves
+
+Found by reading the live shadow roots of `polaris-2.js` rather than trusting the types. Three
+things that cost time, recorded so the next screen does not rediscover them:
+
+1. **Named slots are not props.** `@shopify/polaris-types` models `primaryAction`,
+   `secondaryActions` and `supplementalStart` as React props and then `Omit`s every one of
+   them from the JSX element type. The working form is a `slot` attribute on a child.
+2. **Several of those slots do not exist in the shipped build.** `s-page` renders only
+   `accessory`, `supplementalStart`, `aside` and a default slot — no action slots and no
+   `subheading`. `s-section` and `s-modal` render only a default slot. A child carrying a slot
+   name that does not exist lands silently in the body, which looks almost right and is not.
+   So page and modal actions are placed in app-owned rows instead, which is deterministic.
+3. **The slot names are camelCase at runtime**, while the types constrain `slot` to
+   `Lowercase<string>` — so the name that compiles is the one that does not match.
+
+**The CDN URL is not pinned.** `AppProvider` loads `https://cdn.shopify.com/shopifycloud/polaris-2.js`,
+which tracks the latest stable 2.x. Slot behaviour visibly differed between two readings in a
+single session. Shopify documents `polaris-2.0.js` for pinning, set via `polarisUrl` on both
+`AppProvider` and `shopifyApp`. Pinning is probably right for a production app and is a
+deploy-affecting decision, so it is recorded here rather than taken.
+
+Consequence for review: **what the harness shows of `s-page`'s own chrome is not what the admin
+will show.** The heading renders at 13px there because Admin Next expects the admin frame to
+supply the page title. Judge the table, filters, detail panel and modals from the harness; the
+page header is on this document's unverified list alongside the navigation.
+
+## Risk 4 — Polaris web components now load for every merchant
 
 `AppProvider` from `@shopify/shopify-app-react-router@4` renders the `polaris-2.js` script
 unconditionally, for flagged and unflagged stores alike. Legacy screens use no `s-*` elements,
@@ -89,7 +116,7 @@ so nothing should change for them — but "should" is doing the work until it is
 admin. Polaris 2 also follows the merchant's admin theme, including dark mode, which no
 app-owned stylesheet currently accounts for.
 
-## Risk 4 — the harness is not the admin
+## Risk 5 — the harness is not the admin
 
 `tools/preview` mounts real route components with real stylesheets against fixtures. It cannot
 exercise loaders, actions, App Bridge, the save bar, session tokens or anything Shopify renders
