@@ -9,10 +9,15 @@
 // the blast radius of that throw is most of the app's configuration surface. Found by
 // rendering Brand Studio in the preview harness, where App Bridge is genuinely absent: the
 // page showed nothing but a stack trace.
+//
+// The readiness check moved to ui/appBridge.ts when the toast and loading adapters needed the
+// same guard; these assertions follow it there rather than being deleted, because what they
+// protect is unchanged.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const SOURCE = readFileSync("app/components/ui/ContextualSaveBar.tsx", "utf8");
+const READINESS = readFileSync("app/components/ui/appBridge.ts", "utf8");
 
 /** The component bodies, split at the inner one that is allowed to use the hook. */
 function exportedComponentBody(): string {
@@ -33,7 +38,7 @@ describe("App Bridge is checked before it is used", () => {
   });
 
   it("checks the real global rather than assuming", () => {
-    expect(SOURCE).toMatch(/window as \{ shopify\?: unknown \}\)\.shopify/);
+    expect(READINESS).toMatch(/window as \{ shopify\?: unknown \}\)\.shopify/);
   });
 
   it("confines the hook to a component that only mounts once App Bridge is present", () => {
@@ -44,22 +49,22 @@ describe("App Bridge is checked before it is used", () => {
 
 describe("the readiness check cannot leak or spin forever", () => {
   it("clears its interval on unmount", () => {
-    expect(SOURCE).toMatch(/return \(\) => window\.clearInterval\(timer\)/);
+    expect(READINESS).toMatch(/return \(\) => window\.clearInterval\(timer\)/);
   });
 
   it("gives up rather than polling for the life of the session", () => {
-    expect(SOURCE).toMatch(/attempts > \d+/);
+    expect(READINESS).toMatch(/attempts > \d+/);
   });
 
   it("stops polling as soon as App Bridge appears", () => {
-    expect(SOURCE).toMatch(/setReady\(true\);[\s\S]{0,80}window\.clearInterval\(timer\)/);
+    expect(READINESS).toMatch(/setReady\(true\);[\s\S]{0,80}window\.clearInterval\(timer\)/);
   });
 
   it("does not poll at all when the global is already there", () => {
     // The effect checks the global synchronously and returns before setting up any interval,
     // so an App Bridge that is already present costs one tick, not a polling cycle.
-    expect(SOURCE).toMatch(/shopify\) \{[\s\S]{0,60}setReady\(true\);[\s\S]{0,40}return;/);
-    expect(SOURCE).toMatch(/if \(ready \|\| typeof window === "undefined"\) return;/);
+    expect(READINESS).toMatch(/shopify\) \{[\s\S]{0,60}setReady\(true\);[\s\S]{0,40}return;/);
+    expect(READINESS).toMatch(/if \(ready \|\| typeof window === "undefined"\) return;/);
   });
 
   // Regression guard. Seeding the initial state from `window.shopify` made the first client
@@ -69,8 +74,8 @@ describe("the readiness check cannot leak or spin forever", () => {
   // serves all dev CSS as one critical-CSS node that a from-scratch re-render discards —
   // measured on verveonline, Email Studio and Brand Studio each came back at 0 CSS rules.
   it("never seeds its initial state from the browser, which would break hydration", () => {
-    expect(SOURCE).toMatch(/const \[ready, setReady\] = useState\(false\)/);
-    expect(SOURCE).not.toMatch(/useState\(\s*\(\) => typeof window/);
+    expect(READINESS).toMatch(/const \[ready, setReady\] = useState\(false\)/);
+    expect(READINESS).not.toMatch(/useState\(\s*\(\) => typeof window/);
   });
 });
 

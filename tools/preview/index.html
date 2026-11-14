@@ -4,6 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Imagyn design review</title>
+    <!--
+      Polaris web components, from the same CDN the real app loads them from (AppProvider in
+      app/routes/app.tsx renders this exact script). Without it the `s-*` elements in rebuilt
+      screens are unknown tags: present in the DOM, invisible on the page.
+
+      App Bridge is deliberately NOT loaded here. It needs a real API key and an admin iframe
+      to attach to, and the screens are built to degrade when it is missing — showToast returns
+      false and the caller falls back to an inline banner. The harness is where that fallback
+      gets exercised.
+    -->
+    <script src="https://cdn.shopify.com/shopifycloud/polaris-2.js"></script>
   </head>
   <body>
     <div id="root"></div>

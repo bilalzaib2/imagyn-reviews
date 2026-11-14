@@ -18,6 +18,8 @@ import { Container } from "../components/ui/Container";
 import { Section } from "../components/ui/Section";
 import { Banner } from "../components/ui/Banner";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
+import { QuestionsScreen } from "../components/questions/QuestionsScreen";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import { getOrCreateStore } from "../services/store.server";
 import {
@@ -101,7 +103,18 @@ function statusLabelFor(question: QuestionWithProduct) {
   return "Pending";
 }
 
+// One loader, one action, two renderings of them.
+//
+// The rebuilt screen is the pilot for the redesign and is off for every store until
+// REDESIGN_SHOPS names one; the legacy screen below stays exactly as it shipped. Keeping both
+// behind one route is what makes the switch a config change rather than a deploy, and what
+// lets the two be compared on the same data. The legacy branch is deleted once the flag is
+// retired — see docs/POLARIS_MIGRATION.md.
 export default function QuestionsPage() {
+  return useRedesignEnabled() ? <QuestionsScreen /> : <LegacyQuestionsPage />;
+}
+
+function LegacyQuestionsPage() {
   const { questions, counts, tab, search } = useLoaderData<typeof loader>();
   const location = useLocation();
   const navigation = useNavigation();

@@ -13,7 +13,6 @@ import {
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { AppProvider as PolarisAppProvider } from "@shopify/polaris";
-import { NavMenu } from "@shopify/app-bridge-react";
 import enTranslations from "@shopify/polaris/locales/en.json";
 
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
@@ -21,6 +20,8 @@ import { getOrCreateStore } from "../services/store.server";
 import { ensureDevelopmentStoreFlag, getBillingSnapshot } from "../services/billing/billing.server";
 import { ensureShopContactEmail } from "../services/shopContactEmail.server";
 import { ensureShopBrandLogo } from "../services/shopBrandLogo.server";
+import { isRedesignEnabledForShop } from "../services/redesignFlag.server";
+import { AppNav } from "../components/ui/AppNav";
 import { FloatingHelp } from "../components/ui/FloatingHelp";
 import styles from "../styles/app.shell.module.css";
 
@@ -71,32 +72,29 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // email resolves both server-side from the authenticated session (see app.support.tsx),
     // so there is no reason to ship them into the page.
     storeName: store.name,
+    // Resolved here, once, from an environment allow-list rather than per screen: the
+    // navigation and the screens it points at have to agree about which version of the app a
+    // merchant is in, and a flag read in two places is a flag that can disagree with itself.
+    // Off for every store unless REDESIGN_SHOPS names it.
+    redesign: isRedesignEnabledForShop(session.shop),
   };
 };
 
 export default function App() {
-  const { apiKey, storeName } = useLoaderData<typeof loader>();
+  const { apiKey, storeName, redesign } = useLoaderData<typeof loader>();
   const location = useLocation();
   const navigate = useNavigate();
   const navigation = useNavigation();
   const isNavigating = navigation.state !== "idle";
   const appContextQuery = location.search;
-  // Kept intentionally short — the day-to-day merchant workflows only. Everything else
-  // (Products, Requests, Email Studio, Widgets, Brand Studio, Billing) is real,
-  // unchanged, and still reachable at its existing URL — just relocated to the Settings
-  // workspace's own secondary navigation (app.settings.tsx) or, for Requests, a tab on the
-  // Reviews page itself — rather than permanently occupying primary nav.
-  const navItems = [
-    { label: "Dashboard", path: "/app" },
-    { label: "Reviews", path: "/app/reviews" },
-    { label: "Analytics", path: "/app/analytics" },
-    { label: "Settings", path: "/app/settings" },
-  ];
 
-  // NavMenu renders real <a> elements for Shopify Admin's own sidebar chrome. Left-clicking
-  // one should always resolve as a React Router SPA transition (so it carries a session-token
-  // header) rather than a full document request; modified clicks (new tab, etc.) still fall
-  // through to the browser's native anchor behavior via href.
+  // The legacy NavMenu renders real <a> elements for Shopify Admin's own sidebar chrome.
+  // Left-clicking one should always resolve as a React Router SPA transition (so it carries a
+  // session-token header) rather than a full document request; modified clicks (new tab, etc.)
+  // still fall through to the browser's native anchor behavior via href.
+  //
+  // The rebuilt nav needs none of this: `s-link` performs the transition itself. See
+  // components/ui/AppNav.tsx.
   const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, path: string) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
@@ -107,13 +105,10 @@ export default function App() {
 
   return (
     <AppProvider apiKey={apiKey}>
-      <NavMenu>
-        {navItems.map((item) => (
-          <a key={item.path} href={`${item.path}${appContextQuery}`} onClick={(event) => handleNavClick(event, item.path)}>
-            {item.label}
-          </a>
-        ))}
-      </NavMenu>
+      <AppNav search={appContextQuery} next={redesign} onLegacyNavClick={handleNavClick} />
+      {/* Polaris React is still mounted for every screen that has not been rebuilt yet. It and
+          the Polaris web components loaded by AppProvider coexist deliberately and
+          temporarily; docs/POLARIS_MIGRATION.md records how this provider comes out. */}
       <PolarisAppProvider i18n={enTranslations}>
         {isNavigating ? <div className={styles.navProgress} aria-hidden="true" /> : null}
         <Outlet />

@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useBlocker } from "react-router";
 import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
+
+import { useAppBridgeReady } from "./appBridge";
 
 interface ContextualSaveBarProps {
   /** Unique per save bar instance — required by the underlying `ui-save-bar` element. */
@@ -18,64 +20,14 @@ interface ContextualSaveBarProps {
 // the caller's own real dirty-state, so the bar only ever shows when there's an actual unsaved
 // change, and Save/Discard call straight into the caller's existing handlers (no parallel save
 // logic lives here).
-/**
- * True once App Bridge's CDN script has actually executed.
- *
- * useAppBridge() THROWS synchronously when the `shopify` global is missing, and a thrown
- * error in a component body takes the whole route to its error boundary. The script is a
- * CDN tag added by app.tsx's AppProvider, so on a slow network this app can hydrate before
- * it runs — and six screens mount this save bar (Brand Studio, Email Studio and four
- * Settings pages). AppReviewPrompt already reads `window.shopify` defensively for exactly
- * this reason; this is the same guard for a far bigger blast radius.
- */
-function useAppBridgeReady(): boolean {
-  // Always false for the first render, never seeded from `window.shopify`.
-  //
-  // Seeding it from the browser made the first CLIENT render disagree with the server, which
-  // rendered null because `window` is undefined there. When App Bridge's script had already
-  // run, hydration's very first pass emitted <ui-save-bar> against a server payload that had
-  // nothing at that position, and App Bridge then relocates that element to <body> anyway —
-  // so React reported "Expected server HTML to contain a matching <ui-save-bar> in <div>" and
-  // hydration failed outright.
-  //
-  // A failed hydration is not cosmetic here. React discards the server DOM and re-renders from
-  // scratch, and in development that drops React Router's single critical-CSS node, leaving the
-  // screen as unstyled HTML until a manual refresh. Measured on verveonline: Email Studio and
-  // Brand Studio — two of the six screens mounting this bar — each came back at 0 CSS rules.
-  //
-  // Deferring to an effect is the fix: the first client render matches the server exactly, and
-  // the bar appears a tick later. The effect checks synchronously before polling, so when App
-  // Bridge is already present there is no added delay beyond that one tick.
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    if (ready || typeof window === "undefined") return;
-
-    if ((window as { shopify?: unknown }).shopify) {
-      setReady(true);
-      return;
-    }
-
-    // Polled rather than awaited: App Bridge exposes no ready event, and the script
-    // typically lands within a frame or two of hydration. Gives up after ~5s, by which point
-    // it is not coming and the page is better off without a save bar than without a page.
-    let attempts = 0;
-    const timer = window.setInterval(() => {
-      attempts += 1;
-      if ((window as { shopify?: unknown }).shopify) {
-        setReady(true);
-        window.clearInterval(timer);
-      } else if (attempts > 50) {
-        window.clearInterval(timer);
-      }
-    }, 100);
-
-    return () => window.clearInterval(timer);
-  }, [ready]);
-
-  return ready;
-}
-
+// useAppBridge() THROWS synchronously when the `shopify` global is missing, and a thrown error
+// in a component body takes the whole route to its error boundary. The script is a CDN tag
+// added by app.tsx's AppProvider, so on a slow network this app can hydrate before it runs —
+// and six screens mount this save bar (Brand Studio, Email Studio and four Settings pages).
+//
+// The readiness check itself now lives in ui/appBridge.ts, because the toast and loading
+// adapters need exactly the same guard and a second copy of it would be a second thing to get
+// wrong. Its comments carry the hydration history that shaped it.
 export function ContextualSaveBar(props: ContextualSaveBarProps) {
   // Nothing renders until App Bridge exists. The cost is that a merchant briefly has no
   // unsaved-changes bar; the alternative was the entire screen failing to render.

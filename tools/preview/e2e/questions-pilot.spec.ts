@@ -1,0 +1,121 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+import { collectProblems } from "./support";
+
+// The redesign pilot: the first screen whose frame, buttons, badges, fields and modals are
+// Polaris web components. Almost nothing here can be checked without a browser — a custom
+// element that never upgrades renders as an invisible unknown tag, and `showOverlay()` on an
+// un-upgraded element is a TypeError. Both are invisible to the unit suite, which renders to
+// static markup and runs no scripts.
+const PILOT = "/?screen=questions-next";
+
+test.describe("Customer questions — redesign pilot", () => {
+  test("renders through the route's own flag dispatch, with Polaris upgraded", async ({ page }) => {
+    const problems = collectProblems(page);
+    await page.goto(PILOT);
+
+    // The heading comes from s-page. If Polaris never loaded, the element is inert and this
+    // text is still in the DOM but the page has no frame — so check the upgrade explicitly.
+    await expect(page.locator("s-page")).toHaveText(/Customer questions/);
+    expect(await page.evaluate(() => customElements.get("s-page") !== undefined)).toBe(true);
+
+    // The legacy screen is the other branch of the same route; it must not be what rendered.
+    await expect(page.locator("s-section")).toBeVisible();
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  test("the legacy screen is still what an unflagged store gets", async ({ page }) => {
+    const problems = collectProblems(page);
+    await page.goto("/?screen=questions");
+
+    await expect(page.locator("s-page")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Customer questions" })).toBeVisible();
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  test("the answer modal opens on a row action, carries that row's answer, and closes", async ({ page }) => {
+    const problems = collectProblems(page);
+    await page.goto(PILOT);
+
+    const modal = page.locator("#questions-answer-modal");
+    const answer = modal.getByLabel("Your answer");
+
+    await page.getByRole("button", { name: "Edit answer" }).first().click();
+    await expect(modal).toBeVisible();
+    // Pre-filled from the row, which is the whole reason this cannot be a declarative trigger.
+    await expect(answer).not.toHaveValue("");
+
+    await answer.fill("Yes — machine washable at 30 degrees.");
+    await expect(answer).toHaveValue("Yes — machine washable at 30 degrees.");
+
+    await modal.getByRole("button", { name: "Cancel" }).click();
+    await expect(modal).toBeHidden();
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  test("the hide modal offers the real moderation reasons", async ({ page }) => {
+    const problems = collectProblems(page);
+    await page.goto(PILOT);
+
+    const modal = page.locator("#questions-hide-modal");
+
+    await page.getByRole("button", { name: "Hide" }).first().click();
+    await expect(modal).toBeVisible();
+    await expect(modal.getByLabel("Reason for hiding")).toBeVisible();
+    await expect(modal.getByRole("button", { name: "Hide question" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  // App Bridge is deliberately absent from the harness, so showToast returns false and the
+  // screen must say what happened some other way. This is the fallback actually firing.
+  test("reports the result inline when App Bridge is not there to toast it", async ({ page }) => {
+    const problems = collectProblems(page);
+    await page.goto(PILOT);
+
+    await page.getByRole("button", { name: "Edit answer" }).first().click();
+    await page.locator("#questions-answer-modal").getByRole("button", { name: "Save and publish" }).click();
+
+    await expect(page.locator("s-banner")).toBeVisible();
+    await expect(page.locator("#questions-answer-modal")).toBeHidden();
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  test("has an empty state rather than an empty table", async ({ page }) => {
+    await page.goto("/?screen=questions-next-empty");
+
+    await expect(page.getByText("No questions yet")).toBeVisible();
+    await expect(page.locator("tbody tr")).toHaveCount(0);
+  });
+
+  test.describe("responsive", () => {
+    for (const width of [1440, 1040, 768, 390]) {
+      test(`fits ${width}px without a horizontal page scroll`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(PILOT);
+        await expect(page.locator("s-page")).toBeVisible();
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        // One pixel of slack for sub-pixel rounding at fractional device ratios.
+        expect(overflow, `${overflow}px of horizontal overflow`).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+
+  test("has no serious or critical accessibility violations", async ({ page }) => {
+    await page.goto(PILOT);
+    await expect(page.locator("s-page")).toBeVisible();
+
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const blocking = results.violations
+      .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
+      .map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length} node(s))`);
+
+    expect(blocking, blocking.join("\n")).toEqual([]);
+  });
+});

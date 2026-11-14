@@ -78,7 +78,10 @@ function carouselLoaderData(presetId?: string) {
   };
 }
 
-const SCREENS: Record<string, { label: string; path: string; element: ReactElement; data: unknown }> = {
+const SCREENS: Record<
+  string,
+  { label: string; path: string; element: ReactElement; data: unknown; redesign?: boolean }
+> = {
   // Not a product screen: the tokens, shared components and widget artwork on one sheet.
   foundations: {
     label: "Design foundations",
@@ -305,6 +308,22 @@ const SCREENS: Record<string, { label: string; path: string; element: ReactEleme
     data: settingsProductGroupsLoaderData(),
   },
   questions: { label: "Customer questions", path: "/app/questions", element: <QuestionsPage />, data: questionsLoaderData() },
+  // The redesign pilot, reached through the route's own flag dispatch rather than by mounting
+  // the new component directly — so what the harness shows is what a flagged-on store gets.
+  "questions-next": {
+    label: "Customer questions — redesign",
+    path: "/app/questions",
+    element: <QuestionsPage />,
+    data: questionsLoaderData(),
+    redesign: true,
+  },
+  "questions-next-empty": {
+    label: "Customer questions — redesign, empty",
+    path: "/app/questions",
+    element: <QuestionsPage />,
+    data: questionsLoaderData({ empty: true }),
+    redesign: true,
+  },
   "questions-empty": {
     label: "Customer questions — empty",
     path: "/app/questions",
@@ -357,21 +376,32 @@ const screen = SCREENS[key] ?? SCREENS.reviews;
 
 const router = createMemoryRouter(
   [
-    { path: screen.path, element: screen.element, loader: () => screen.data, action: async () => ({ ok: true }) },
-    // Several screens load data from a RESOURCE route through a fetcher — app.requests.tsx's
-    // "Send Request" reaches /app/requests/orders, for instance. Those routes render no UI, so
-    // they are not screens and have no SCREENS entry, but without a route to match them
-    // React Router answers the fetcher with a 404 and the DEFAULT ErrorBoundary replaces the
-    // whole page with "Unexpected Application Error!". That looked exactly like a crash in the
-    // Requests screen during the 2026-11-10 interaction sweep, and was not one.
-    //
-    // A catch-all under /app returning an empty payload keeps the router whole, so a fetcher
-    // resolves to "no results" — a state the UI is built to handle — and the sweep can carry
-    // on into the drawer the fetcher opens.
     {
-      path: "/app/*",
-      loader: () => ({ orders: [], products: [], results: [], hasMore: false, nextCursor: null, error: null }),
-      action: async () => ({ ok: true }),
+      // The shell route, by its real flat-routes id. Screens read the redesign flag from this
+      // route's data (components/ui/useRedesignEnabled.ts), so without it here every screen
+      // would render its legacy branch and the harness could never show a rebuilt one. No
+      // element: a route with children and none renders an Outlet.
+      id: "routes/app",
+      path: "/",
+      loader: () => ({ apiKey: "", storeName: "Verve Outdoor", redesign: screen.redesign === true }),
+      children: [
+        { path: screen.path, element: screen.element, loader: () => screen.data, action: async () => ({ ok: true }) },
+        // Several screens load data from a RESOURCE route through a fetcher — app.requests.tsx's
+        // "Send Request" reaches /app/requests/orders, for instance. Those routes render no UI, so
+        // they are not screens and have no SCREENS entry, but without a route to match them
+        // React Router answers the fetcher with a 404 and the DEFAULT ErrorBoundary replaces the
+        // whole page with "Unexpected Application Error!". That looked exactly like a crash in the
+        // Requests screen during the 2026-11-10 interaction sweep, and was not one.
+        //
+        // A catch-all under /app returning an empty payload keeps the router whole, so a fetcher
+        // resolves to "no results" — a state the UI is built to handle — and the sweep can carry
+        // on into the drawer the fetcher opens.
+        {
+          path: "/app/*",
+          loader: () => ({ orders: [], products: [], results: [], hasMore: false, nextCursor: null, error: null }),
+          action: async () => ({ ok: true }),
+        },
+      ],
     },
   ],
   { initialEntries: [screen.path] },
