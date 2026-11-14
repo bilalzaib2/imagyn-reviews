@@ -647,25 +647,128 @@ function reviewRequest(index: number) {
     createdAt: new Date(2026, 10, 1 + index).toISOString(),
     updatedAt: new Date(2026, 10, 4 + index).toISOString(),
     store: REQUEST_STORE,
+    // Most requests exist because of a product; a few are general. Both render differently,
+    // and the screen was drawing every row as "General request" while this was missing.
+    product:
+      index % 4 === 3
+        ? null
+        : { id: `prod_${index % PRODUCTS.length}`, name: PRODUCTS[index % PRODUCTS.length], featuredImage: null },
   };
 }
 
-export function requestsLoaderData({ empty = false, pro = true } = {}) {
-  const requests = empty ? [] : Array.from({ length: 10 }, (_, i) => reviewRequest(i));
+export function requestsLoaderData({ empty = false, pro = true, error = null as string | null } = {}) {
+  const requests = empty || error ? [] : Array.from({ length: 10 }, (_, i) => reviewRequest(i));
   return {
     requests,
     customers: empty ? [] : NAMES.map((name, i) => ({ name, email: `customer${i}@example.com` })),
     products: PRODUCTS.map((name, i) => ({ id: `prod_${i}`, name, storeId: "store_1" })),
-    totalCount: empty ? 0 : 42,
+    totalCount: empty || error ? 0 : 42,
     page: 1,
-    pageSize: 25,
+    // The loader's real page size. It was 25 here, which made the harness disagree with the
+    // screen about how many pages there are.
+    pageSize: 10,
     search: "",
     status: "",
     dateFilter: "all",
     sortBy: "createdAt",
     sortDir: "desc",
-    error: null,
+    error,
     canUseEmailReminders: pro,
+  };
+}
+
+/**
+ * What /app/requests/orders returns — real-shaped Shopify order rows for the send picker.
+ *
+ * Deliberately mixed: one line item that can be chosen, and one of each reason a line item
+ * cannot be, since those branches are the ones that render wrong.
+ */
+export function requestOrdersResponse() {
+  return {
+    ok: true as const,
+    orders: [
+      {
+        shopifyOrderId: "gid://shopify/Order/2001",
+        orderNumber: "#1091",
+        processedAt: new Date(2026, 10, 2).toISOString(),
+        customerName: "Amelia Hartley",
+        customerEmail: "amelia@example.com",
+        displayFulfillmentStatus: "FULFILLED",
+        lineItems: [
+          {
+            shopifyLineItemId: "gid://shopify/LineItem/1",
+            title: PRODUCTS[0],
+            quantity: 1,
+            shopifyProductId: "gid://shopify/Product/1",
+            localProductId: "prod_0",
+            localProductName: PRODUCTS[0],
+            localProductImage: null,
+            hasExistingReview: false,
+            hasPendingRequest: false,
+            hasSentRequest: false,
+          },
+          {
+            shopifyLineItemId: "gid://shopify/LineItem/2",
+            title: PRODUCTS[1],
+            quantity: 2,
+            shopifyProductId: "gid://shopify/Product/2",
+            localProductId: "prod_1",
+            localProductName: PRODUCTS[1],
+            localProductImage: null,
+            hasExistingReview: true,
+            hasPendingRequest: false,
+            hasSentRequest: false,
+          },
+        ],
+      },
+      {
+        shopifyOrderId: "gid://shopify/Order/2002",
+        orderNumber: "#1092",
+        processedAt: new Date(2026, 10, 4).toISOString(),
+        customerName: "Dan O.",
+        customerEmail: "dan@example.com",
+        displayFulfillmentStatus: "UNFULFILLED",
+        lineItems: [
+          {
+            shopifyLineItemId: "gid://shopify/LineItem/3",
+            title: PRODUCTS[2],
+            quantity: 1,
+            shopifyProductId: "gid://shopify/Product/3",
+            localProductId: "prod_2",
+            localProductName: PRODUCTS[2],
+            localProductImage: null,
+            hasExistingReview: false,
+            hasPendingRequest: true,
+            hasSentRequest: false,
+          },
+        ],
+      },
+      {
+        // No email on file, or Shopify withholding it — either way it cannot be chosen.
+        shopifyOrderId: "gid://shopify/Order/2003",
+        orderNumber: "#1093",
+        processedAt: new Date(2026, 10, 5).toISOString(),
+        customerName: null,
+        customerEmail: null,
+        displayFulfillmentStatus: "FULFILLED",
+        lineItems: [
+          {
+            shopifyLineItemId: "gid://shopify/LineItem/4",
+            title: PRODUCTS[3],
+            quantity: 1,
+            shopifyProductId: "gid://shopify/Product/4",
+            localProductId: "prod_3",
+            localProductName: PRODUCTS[3],
+            localProductImage: null,
+            hasExistingReview: false,
+            hasPendingRequest: false,
+            hasSentRequest: false,
+          },
+        ],
+      },
+    ],
+    hasNextPage: true,
+    endCursor: "cursor_2",
   };
 }
 

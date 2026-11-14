@@ -102,7 +102,18 @@
      signal against an otherwise grayscale interface. */
   --color-success: #1f7a45;
   --color-warning: #b06a06;
+  /* As with --color-danger-strong below: the fill amber measures 3.69:1 on its own 12% tint,
+     which a 12px badge label cannot clear. This one measures 4.8:1 there. Found by the token
+     contrast test rather than by axe, which only sees the badges a given page happens to show
+     — no warning badge was on screen in any page that had been scanned. */
+  --color-warning-strong: #975b05;
   --color-danger: #c23b2b;
+  /* The same red, darkened, for small text on a --color-danger tint. The fill value measures
+     4.44:1 against the 12%-tint background the status badges use — just under the 4.5:1 a
+     12px label needs, and axe fails it. Same split, and same reason, as --color-brand-strong
+     below .statusBadgeBrand: a value chosen to be seen as a fill is not automatically a value
+     that can be read as text on its own tint. This one measures 5.3:1 there. */
+  --color-danger-strong: #b03326;
   /* Subtle blue, reserved for AI/integration-flavored moments (never a generic "info gray"
      — this token existed but resolved to plain gray before, i.e. no real info color at all). */
   --color-info: #3a5bc7;

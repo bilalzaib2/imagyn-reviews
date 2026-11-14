@@ -96,6 +96,21 @@ things that cost time, recorded so the next screen does not rediscover them:
    So page and modal actions are placed in app-owned rows instead, which is deterministic.
 3. **The slot names are camelCase at runtime**, while the types constrain `slot` to
    `Lowercase<string>` — so the name that compiles is the one that does not match.
+4. **`s-menu` renders only its `s-button` children**, and its items never reach the
+   accessibility tree in a browser without the `commandFor` invoker API — it does not open at
+   all there. An `s-link` item disappeared silently, which is how Edit Review ended up with no
+   route in. Nothing a merchant needs goes behind one; `s-button href=` is a real
+   `<a role="link">` and is the working form for a menu-like action that navigates.
+5. **A prop whose name is also a known HTML attribute does not reach the element.** React 19
+   writes `size` as an attribute, and this build reads only the property, so `<s-modal
+   size="max">` ends up carrying `size="max"` while its dialog stays `size-base`. Setting the
+   property from a ref does not fix it either — the element has already upgraded with its
+   default. Treat `size`, `type`, `value`, `label` and friends as suspect on `s-*` elements and
+   check the rendered result rather than the prop.
+
+   Consequence: **the modal width is Shopify's and cannot be negotiated.** The Requests send
+   flow puts a list in it rather than the six-column table that did not fit, because widening
+   a Polaris control with app CSS is the thing DESIGN.md's two-layer rule forbids.
 
 **The CDN URL is not pinned.** `AppProvider` loads `https://cdn.shopify.com/shopifycloud/polaris-2.js`,
 which tracks the latest stable 2.x. Slot behaviour visibly differed between two readings in a
@@ -107,6 +122,16 @@ Consequence for review: **what the harness shows of `s-page`'s own chrome is not
 will show.** The heading renders at 13px there because Admin Next expects the admin frame to
 supply the page title. Judge the table, filters, detail panel and modals from the harness; the
 page header is on this document's unverified list alongside the navigation.
+
+## What the harness cannot tell you about the filters
+
+Both rebuilt workspaces drive their filters through the URL, which is what makes a filtered
+queue bookmarkable and the Back button work. The harness runs a **memory router**, so
+`page.url()` never changes there and no browser test can assert the address bar. What is
+covered is the half that makes a deep link work — the controls take their state from the
+loader, which takes it from the query string — plus the fact that a filter change is a real
+navigation rather than a silent table swap. The address bar itself goes on the embedded-QA
+checklist below.
 
 ## Risk 4 — Polaris web components now load for every merchant
 
@@ -136,9 +161,11 @@ Each item needs a real embedded admin, which needs approval that has not been gi
    and watch the network log for full document requests where a client transition was expected.
 4. Repeat at mobile width.
 5. Confirm an unflagged store still gets the four-item `ui-nav-menu`.
-6. Walk the rebuilt screen: every action, both modals, a real toast, an error path.
-7. Confirm legacy screens are visually unchanged now that `polaris-2.js` loads.
-8. Check both admin themes, light and dark.
+6. Walk each rebuilt screen: every action, every modal, a real toast, an error path.
+7. On Reviews and Requests, change a filter and confirm the admin's address bar updates, that
+   Back returns to the previous filter, and that reloading keeps it.
+8. Confirm legacy screens are visually unchanged now that `polaris-2.js` loads.
+9. Check both admin themes, light and dark.
 
 Only then is the flag a rollout tool rather than a way to ship something unobserved.
 

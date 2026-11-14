@@ -42,6 +42,7 @@ import {
   analyticsLoaderData,
   settingsIndexLoaderData,
   requestsLoaderData,
+  requestOrdersResponse,
   billingLoaderData,
   productsLoaderData,
   settingsImportLoaderData,
@@ -88,6 +89,13 @@ const SCREENS: Record<
     redesign?: boolean;
     /** Milliseconds to hold the loader open, so a loading state can be looked at and tested. */
     loaderDelayMs?: number;
+    /**
+     * A query string the screen starts at, for screens whose state comes from the URL.
+     *
+     * Separate from `path` because a route's `path` is a pathname — a "?" in it matches
+     * nothing, and the screen silently renders as a 404 instead.
+     */
+    query?: string;
   }
 > = {
   // Not a product screen: the tokens, shared components and widget artwork on one sheet.
@@ -287,6 +295,50 @@ const SCREENS: Record<
     element: <RequestsPage />,
     data: requestsLoaderData(),
   },
+  "requests-next": {
+    label: "Review requests — redesign",
+    path: "/app/requests",
+    element: <RequestsPage />,
+    data: requestsLoaderData(),
+    redesign: true,
+  },
+  "requests-next-empty": {
+    label: "Review requests — redesign, empty",
+    path: "/app/requests",
+    element: <RequestsPage />,
+    data: requestsLoaderData({ empty: true }),
+    redesign: true,
+  },
+  "requests-next-error": {
+    label: "Review requests — redesign, load failed",
+    path: "/app/requests",
+    element: <RequestsPage />,
+    data: requestsLoaderData({ error: "Shopify did not answer in time." }),
+    redesign: true,
+  },
+  "requests-next-filtered": {
+    label: "Review requests — redesign, filtered by URL",
+    path: "/app/requests",
+    query: "?status=failed&dateFilter=next7",
+    element: <RequestsPage />,
+    data: { ...requestsLoaderData(), status: "failed", dateFilter: "next7" },
+    redesign: true,
+  },
+  "requests-next-free": {
+    label: "Review requests — redesign, Free plan",
+    path: "/app/requests",
+    element: <RequestsPage />,
+    data: requestsLoaderData({ pro: false }),
+    redesign: true,
+  },
+  "requests-next-slow": {
+    label: "Review requests — redesign, loading",
+    path: "/app/requests",
+    element: <RequestsPage />,
+    data: requestsLoaderData(),
+    redesign: true,
+    loaderDelayMs: 1500,
+  },
   "requests-empty": {
     label: "Review requests — empty",
     path: "/app/requests",
@@ -411,6 +463,41 @@ const SCREENS: Record<
   },
 };
 
+/**
+ * Stands in for a route action.
+ *
+ * Mostly a flat success, which is all a screen needs to show that it submitted. The exception
+ * is a CSV import: its reply carries a per-row report the screen is supposed to render, and a
+ * bare `{ ok: true }` meant the part of the UI that reports unmatched products and unreadable
+ * rows could never be seen or tested at all.
+ */
+async function harnessAction({ request }: { request: Request }) {
+  const formData = await request.clone().formData();
+
+  if (String(formData.get("_intent")) === "create-from-csv") {
+    return {
+      ok: true,
+      intent: "create-from-csv",
+      message: "3 requests scheduled.",
+      csvResult: {
+        totalRows: 12,
+        created: 3,
+        skippedDuplicates: 1,
+        missingProducts: [
+          { row: 4, reason: 'No product matched "Ceramic Plate (large)"' },
+          { row: 7, reason: 'No product matched "trail-32l-backpak"' },
+        ],
+        errors: [
+          { row: 9, reason: "Email address is not valid" },
+          { row: 11, reason: "Missing email" },
+        ],
+      },
+    };
+  }
+
+  return { ok: true };
+}
+
 const key = new URLSearchParams(window.location.search).get("screen") ?? "reviews";
 const screen = SCREENS[key] ?? SCREENS.reviews;
 
@@ -434,7 +521,7 @@ const router = createMemoryRouter(
             }
             return screen.data;
           },
-          action: async () => ({ ok: true }),
+          action: harnessAction,
         },
         // Several screens load data from a RESOURCE route through a fetcher — app.requests.tsx's
         // "Send Request" reaches /app/requests/orders, for instance. Those routes render no UI, so
@@ -447,14 +534,21 @@ const router = createMemoryRouter(
         // resolves to "no results" — a state the UI is built to handle — and the sweep can carry
         // on into the drawer the fetcher opens.
         {
+          // The send picker's own resource route, with real-shaped order rows rather than the
+          // catch-all's empty payload — an empty picker cannot show that a line item already
+          // reviewed is offered as ineligible rather than hidden.
+          path: "/app/requests/orders",
+          loader: () => requestOrdersResponse(),
+        },
+        {
           path: "/app/*",
           loader: () => ({ orders: [], products: [], results: [], hasMore: false, nextCursor: null, error: null }),
-          action: async () => ({ ok: true }),
+          action: harnessAction,
         },
       ],
     },
   ],
-  { initialEntries: [screen.path] },
+  { initialEntries: [`${screen.path}${screen.query ?? ""}`] },
 );
 
 // In-app links do nothing here.

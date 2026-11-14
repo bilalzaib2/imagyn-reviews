@@ -39,23 +39,21 @@ import {
   type ReviewRequestStatus,
 } from "../services/review-request.server";
 import { importReviewRequestsFromCsv, type CsvRequestImportResult } from "../services/reviewRequestCsvImport.server";
+import { RequestsScreen } from "../components/requests/RequestsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
+// Facts both renderings of this route have to agree on. They live beside the rebuilt screen so
+// the two cannot drift into different status lists or a different idea of what a status allows.
+import {
+  DATE_FILTER_OPTIONS,
+  DELAY_OPTIONS,
+  SORT_OPTIONS,
+  STATUS_FILTER_OPTIONS,
+  formatOrderNumber,
+  getAvailableActions,
+  isEligibleForSend,
+} from "../components/requests/requestsScreen.shared";
 import shellStyles from "../styles/app.shell.module.css";
 import styles from "../styles/app.requests.module.css";
-
-/**
- * One leading "#", whatever the source supplied.
- *
- * Order numbers reach this table from two places and they do not agree. A merchant typing
- * one into the manual form writes "1040"; Shopify's fulfillment webhook stores
- * `fulfillment.name`, which already carries its own "#". The column prefixed unconditionally,
- * so every automatically-created request rendered "##1040" — and those are the majority of
- * requests once order automation is on.
- */
-function formatOrderNumber(orderNumber: string | null): string {
-  const trimmed = orderNumber?.trim();
-  if (!trimmed) return "—";
-  return `#${trimmed.replace(/^#+/, "")}`;
-}
 
 type CustomerOption = { name: string | null; email: string | null };
 type ProductOption = { id: string; name: string; storeId: string };
@@ -146,45 +144,6 @@ type ConfirmationState = {
   title: string;
   body: string;
 };
-
-const DELAY_OPTIONS = [
-  { label: "Immediately", value: "0" },
-  { label: "1 day", value: "1" },
-  { label: "3 days", value: "3" },
-  { label: "7 days", value: "7" },
-  { label: "14 days", value: "14" },
-];
-
-const DATE_FILTER_OPTIONS: Array<{ label: string; value: ReviewRequestDateFilter }> = [
-  { label: "All dates", value: "all" },
-  { label: "Today", value: "today" },
-  { label: "Next 7 days", value: "next7" },
-  { label: "Next 30 days", value: "next30" },
-  { label: "Past 30 days", value: "past30" },
-];
-
-const STATUS_FILTER_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "All statuses", value: "" },
-  { label: "Pending", value: "pending" },
-  { label: "Scheduled", value: "scheduled" },
-  { label: "Sending", value: "sending" },
-  { label: "Sent", value: "sent" },
-  { label: "Delivered", value: "delivered" },
-  { label: "Opened", value: "opened" },
-  { label: "Clicked", value: "clicked" },
-  { label: "Completed", value: "completed" },
-  { label: "Failed", value: "failed" },
-  { label: "Cancelled", value: "cancelled" },
-];
-
-const SORT_OPTIONS: Array<{ label: string; value: `${ReviewRequestSortBy}:${ReviewRequestSortDir}` }> = [
-  { label: "Newest first", value: "createdAt:desc" },
-  { label: "Oldest first", value: "createdAt:asc" },
-  { label: "Schedule date (soonest)", value: "scheduledFor:asc" },
-  { label: "Schedule date (latest)", value: "scheduledFor:desc" },
-  { label: "Customer name (A–Z)", value: "name:asc" },
-  { label: "Status", value: "status:asc" },
-];
 
 const emptyFormState: RequestFormState = {
   customer: "",
@@ -531,31 +490,6 @@ const formatDateTime = (value: Date | null) => {
 
 const buildCustomerValue = (name: string | null, email: string | null) => `${name ?? ""}||${email ?? ""}`;
 
-type RequestAction = "edit" | "reschedule" | "resend" | "cancel" | "delete";
-
-// Mirrors review-request.server.ts's own guards exactly (resendRequest/cancelRequest reject
-// an already-completed request; cancelRequest is a no-op on an already-cancelled one) — the
-// backend is still the real enforcement, this just keeps the UI from ever offering an action
-// it already knows will be rejected or is meaningless. See "..." menus below (row-level and
-// detail panel), the only two callers.
-function getAvailableActions(status: ReviewRequestStatus): RequestAction[] {
-  if (status === "completed") {
-    // Already has its review — nothing to edit, reschedule, resend, or cancel.
-    return ["delete"];
-  }
-  if (status === "cancelled") {
-    // "cancel" itself is redundant here; everything else (including reviving via resend) is
-    // still a legitimate action.
-    return ["edit", "reschedule", "resend", "delete"];
-  }
-  return ["edit", "reschedule", "resend", "cancel", "delete"];
-}
-
-// bulkSend (app.requests.tsx's action) is resendRequest(sendNow: true) under the hood — the
-// exact same guard as a single-row "Resend", which getAvailableActions already encodes via its
-// "resend" entry. Deriving eligibility from that (instead of a second hardcoded status list)
-// is what keeps the bulk toolbar from ever drifting out of sync with the real backend rule.
-const isEligibleForSend = (status: ReviewRequestStatus) => getAvailableActions(status).includes("resend");
 
 // Top-level (not nested in RequestsPage) on purpose — an inline function component gets a new
 // identity every parent render, which would remount this on every keystroke elsewhere in the
@@ -1130,7 +1064,22 @@ function ShopifyOrdersPicker({
   );
 }
 
+/**
+ * One route, two renderings, chosen per store by the redesign flag.
+ *
+ * The loader and the action above are shared by both, so the server cannot tell which screen a
+ * request came from — app/routes/redesignDispatch.test.ts compares what the two submit.
+ */
 export default function RequestsPage() {
+  // Both hooks run on every render, whichever branch is taken: a hook inside the ternary is a
+  // rules-of-hooks violation, and the order would change the moment the flag did.
+  const data = useLoaderData<typeof loader>();
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <RequestsScreen data={data} /> : <LegacyRequestsPage />;
+}
+
+function LegacyRequestsPage() {
   const initialData = useLoaderData<typeof loader>();
   const location = useLocation();
   const navigation = useNavigation();

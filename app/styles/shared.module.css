@@ -197,8 +197,9 @@
   background: color-mix(in srgb, var(--color-success) 12%, transparent);
 }
 
+/* --color-warning-strong, for the same reason .statusBadgeDanger below uses its own. */
 .statusBadgeWarning {
-  color: var(--color-warning);
+  color: var(--color-warning-strong);
   background: color-mix(in srgb, var(--color-warning) 12%, transparent);
 }
 
@@ -207,8 +208,10 @@
   background: var(--color-surface-strong);
 }
 
+/* --color-danger-strong rather than --color-danger: the fill value measures 4.44:1 on this
+   tint, under what a 12px label needs. Same split as .statusBadgeBrand below. */
 .statusBadgeDanger {
-  color: var(--color-danger);
+  color: var(--color-danger-strong);
   background: color-mix(in srgb, var(--color-danger) 12%, transparent);
 }
 

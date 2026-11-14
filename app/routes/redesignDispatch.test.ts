@@ -66,6 +66,15 @@ const FLAGGED: FlaggedRoute[] = [
         "action branch and app.reviews.actionContract.test.ts are unchanged.",
     },
   },
+  {
+    route: "app/routes/app.requests.tsx",
+    screen: "app/components/requests/RequestsScreen.tsx",
+    screenParts: [
+      "app/components/requests/RequestDetailPanel.tsx",
+      "app/components/requests/SendRequestModal.tsx",
+    ],
+    legacyComponent: "LegacyRequestsPage",
+  },
 ];
 
 /**
@@ -102,6 +111,18 @@ function submittedIntents(source: string): Set<string> {
     if (!/\?[^:]*:/.test(initialiser)) continue;
     for (const [, literal] of initialiser.matchAll(/"([^"]+)"/g)) intents.add(literal);
   }
+
+  // `_intent: confirmPrompt.intent` — a property whose type is a union of string literals,
+  // which is how both Requests screens submit cancel and delete. Resolved by finding that
+  // property's declared type, because the alternative was not comparing those two intents at
+  // all: the destructive pair, on both screens, excluded from the only guard that checks they
+  // still line up. The type is the authority here, not a guess — if it ever stops being a
+  // union of literals, nothing is added and the comparison fails loudly rather than quietly.
+  for (const [, property] of source.matchAll(/_intent:\s*\w+\.(\w+)\b/g)) {
+    const declaration = source.match(new RegExp(`\\b${property}:\\s*((?:"[^"]+"\\s*\\|\\s*)+"[^"]+")`));
+    if (!declaration) continue;
+    for (const [, literal] of declaration[1].matchAll(/"([^"]+)"/g)) intents.add(literal);
+  }
   // formData.append("_intent", "x")
   for (const [, value] of source.matchAll(/_intent",\s*"([^"]+)"/g)) intents.add(value);
 
@@ -118,7 +139,12 @@ function submittedIntents(source: string): Set<string> {
 function submittedFields(source: string): Set<string> {
   const fields = new Set<string>();
 
-  for (const [, body] of source.matchAll(/submit(?:Mutation)?\(\{([^}]*)\}/g)) {
+  // Any call whose name contains "submit", rather than the two exact names the Reviews
+  // screens happen to use. Both Requests screens call their helper `submitAction`, and the
+  // rebuilt one reaches it through an `onSubmit` prop from two child components — so a regex
+  // insisting on `submit` or `submitMutation` saw three of its ten fields and left the
+  // comparison all but vacuous.
+  for (const [, body] of source.matchAll(/\w*[Ss]ubmit\w*\(\{([^}]*)\}/g)) {
     for (const entry of body.split(",")) {
       const key = entry.trim().split(":")[0].trim();
       if (/^[A-Za-z_]\w*$/.test(key)) fields.add(key);
@@ -146,8 +172,19 @@ describe.each(FLAGGED)(
   const screenSource = [screen, ...screenParts].map((path) => readFileSync(path, "utf8")).join("\n");
 
   it("chooses between the two on the shared flag, never on anything local", () => {
-    expect(routeSource).toContain("useRedesignEnabled");
-    expect(routeSource).toMatch(/useRedesignEnabled\(\)\s*\?/);
+    expect(routeSource).toContain("useRedesignEnabled()");
+
+    // The flag's value has to be what the ternary branches on — either called inline, or
+    // assigned to a const first and that const used. The second form is not optional on every
+    // route: calling a hook inside one branch of the ternary is a rules-of-hooks violation,
+    // and this test used to insist on exactly the shape eslint rejects.
+    const inline = /useRedesignEnabled\(\)\s*\?/.test(routeSource);
+    const viaConst = (() => {
+      const binding = routeSource.match(/const\s+(\w+)\s*=\s*useRedesignEnabled\(\)/)?.[1];
+      return binding ? new RegExp(`\\b${binding}\\s*\\?`).test(routeSource) : false;
+    })();
+    expect(inline || viaConst, "the flag's value does not drive the choice of screen").toBe(true);
+
     // A second source of truth is how the navigation and the screen come to disagree.
     expect(routeSource).not.toContain("isRedesignEnabledForShop");
     expect(screenSource).not.toContain("useRedesignEnabled");
