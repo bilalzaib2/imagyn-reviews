@@ -1,7 +1,12 @@
 // Per-store switch for the rebuilt admin screens.
 //
-// NOT WIRED TO ANYTHING YET. No route reads this; it exists so that the first rebuilt screen
-// has a tested switch to stand behind instead of inventing one under pressure.
+// Resolved once per request in app/routes/app.tsx's loader and read by the screens through
+// components/ui/useRedesignEnabled.ts. Three routes dispatch on it today — app.reviews.tsx,
+// app.requests.tsx and app.questions.tsx — each rendering either its rebuilt screen or the one
+// that shipped. app/routes/redesignDispatch.test.ts checks the two renderings of each submit
+// the same requests.
+//
+// It is still off for every store: no shop has been added to the allow-list.
 //
 // The switch is an environment variable rather than a database column on purpose: turning a
 // screen on for one store must not need a migration, and turning it off again must be a
