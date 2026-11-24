@@ -118,6 +118,27 @@ const SCREENS: Record<
     element: <CarouselCustomizePage />,
     data: carouselLoaderData("editorial"),
   },
+  "dashboard-next": {
+    label: "Dashboard — redesign",
+    path: "/app",
+    element: <DashboardPage />,
+    data: dashboardLoaderData(),
+    redesign: true,
+  },
+  "dashboard-next-fresh": {
+    label: "Dashboard — redesign, fresh install",
+    path: "/app",
+    element: <DashboardPage />,
+    data: dashboardLoaderData({ fresh: true }),
+    redesign: true,
+  },
+  "dashboard-next-unpublished": {
+    label: "Dashboard — redesign, nothing published yet",
+    path: "/app",
+    element: <DashboardPage />,
+    data: dashboardLoaderData({ unpublished: true }),
+    redesign: true,
+  },
   "dashboard-fresh": {
     label: "Dashboard — fresh install",
     path: "/app",

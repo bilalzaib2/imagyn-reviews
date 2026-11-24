@@ -15,6 +15,8 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { Metric, MetricRow, type MetricTone } from "../components/ui/Metric";
 import { AppReviewPrompt } from "../components/ui/AppReviewPrompt";
 import { StarRating } from "../components/reviews/StarRating";
+import { DashboardScreen } from "../components/dashboard/DashboardScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import { PillarStatusIcon } from "../components/ui/PillarStatusIcon";
 import { getStoreReviewStats } from "../services/review.server";
 import { reviewRequestService } from "../services/review-request.server";
@@ -187,7 +189,21 @@ function dashboardSubtitle(
   return "You're all caught up — nothing needs your attention right now.";
 }
 
+/**
+ * One route, two renderings, chosen per store by the redesign flag.
+ *
+ * The loader and the `recheck-trust` action above are shared by both.
+ */
 export default function Index() {
+  // Both hooks run on every render, whichever branch is taken: a hook inside the ternary is a
+  // rules-of-hooks violation, and the order would change the moment the flag did.
+  const data = useLoaderData<typeof loader>();
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <DashboardScreen data={data as never} /> : <LegacyIndex />;
+}
+
+function LegacyIndex() {
   const {
     storeName,
     storeDomain,

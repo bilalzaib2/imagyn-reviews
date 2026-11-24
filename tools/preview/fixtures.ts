@@ -135,10 +135,25 @@ function pillar(status: string, percent: number, reason: string) {
   return { status, percent, reason };
 }
 
-export function dashboardLoaderData({ fresh = false } = {}) {
+export function dashboardLoaderData({ fresh = false, unpublished = false } = {}) {
   // `fresh` is the state that matters most and is hardest to see any other way: a merchant
   // who installed sixty seconds ago, with nothing done and nothing collected.
-  const stats = fresh
+  // A real state that neither of the other two cover: reviews have arrived but none are
+  // published yet, so every "share of published" figure has a zero denominator. This is where
+  // a dashboard is most tempted to print a confident 0%.
+  const stats = unpublished
+    ? {
+        totalReviews: 12,
+        publishedReviews: 0,
+        pendingReviews: 12,
+        averageRating: 0,
+        recentReviews: reviewsLoaderData().reviews.slice(0, 3),
+        autoPublishedToday: 0,
+        heldByRules: 0,
+        verifiedReviews: 0,
+        ratingCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+      }
+    : fresh
     ? {
         totalReviews: 0,
         publishedReviews: 0,
@@ -159,7 +174,10 @@ export function dashboardLoaderData({ fresh = false } = {}) {
         autoPublishedToday: 3,
         heldByRules: 2,
         verifiedReviews: 51,
-        ratingCounts: { 5: 48, 4: 19, 3: 9, 2: 5, 1: 2 },
+        // Sums to publishedReviews (64), as the real getStoreReviewStats guarantees —
+        // ratingCounts is scoped to APPROVED reviews. It summed to 83 here, which is
+        // totalReviews, and made the Dashboard's distribution add up to 130%.
+        ratingCounts: { 5: 38, 4: 14, 3: 7, 2: 3, 1: 2 },
       };
 
   return {
