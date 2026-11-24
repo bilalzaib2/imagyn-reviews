@@ -21,6 +21,8 @@ import {
   type RequestAnalytics,
 } from "../services/analytics.server";
 import { ANALYTICS_DATE_RANGES, isValidAnalyticsDateRange, type AnalyticsDateRange } from "../services/analytics.shared";
+import { AnalyticsScreen } from "../components/analytics/AnalyticsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import shellStyles from "../styles/app.shell.module.css";
 import styles from "../styles/app.analytics.module.css";
 
@@ -230,7 +232,21 @@ function TrendChart({ trend }: { trend: Array<{ date: string; count: number }> }
   );
 }
 
+/**
+ * One route, two renderings, chosen per store by the redesign flag.
+ *
+ * The loader above is shared. This route has no action, so the only thing the two renderings
+ * can disagree about is what they show.
+ */
 export default function AnalyticsPage() {
+  // Both hooks run on every render, whichever branch is taken.
+  const data = useLoaderData<typeof loader>();
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <AnalyticsScreen data={data as never} /> : <LegacyAnalyticsPage />;
+}
+
+function LegacyAnalyticsPage() {
   const loaderData = useLoaderData<typeof loader>();
   const dataFetcher = useFetcher<typeof loader>();
   const navigation = useNavigation();

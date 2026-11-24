@@ -504,12 +504,19 @@ export function widgetsLoaderData({ fresh = true, pro = true } = {}) {
 // -------------------------------------------------------------------- Analytics
 
 export function analyticsLoaderData({ empty = false, pro = true } = {}) {
-  const trend = empty
-    ? []
-    : Array.from({ length: 14 }, (_, i) => ({
-        date: new Date(2026, 9, 27 + i).toISOString().slice(0, 10),
-        count: [2, 5, 3, 8, 6, 4, 9, 7, 3, 5, 11, 6, 4, 8][i],
-      }));
+  const series = (counts: number[]) =>
+    empty
+      ? []
+      : counts.map((count, i) => ({
+          date: new Date(2026, 9, 27 + i).toISOString().slice(0, 10),
+          count,
+        }));
+
+  // Two distinct series. They were the same array, so both charts drew an identical shape —
+  // which is exactly what fabricated data looks like, and the point of this screen is that
+  // none of it is.
+  const reviewTrend = series([2, 5, 3, 8, 6, 4, 9, 7, 3, 5, 11, 6, 4, 8]);
+  const requestTrend = series([14, 9, 11, 18, 22, 7, 6, 19, 24, 16, 12, 9, 15, 20]);
 
   return {
     range: "30d",
@@ -521,7 +528,7 @@ export function analyticsLoaderData({ empty = false, pro = true } = {}) {
       statusCounts: empty
         ? { approved: 0, pending: 0, rejected: 0 }
         : { approved: 64, pending: 12, rejected: 7 },
-      trend,
+      trend: reviewTrend,
     },
     requestAnalytics: {
       range: "30d",
@@ -529,9 +536,13 @@ export function analyticsLoaderData({ empty = false, pro = true } = {}) {
       sent: empty ? 0 : 212,
       completed: empty ? 0 : 83,
       completionRate: empty ? 0 : 0.39,
-      trend,
+      trend: requestTrend,
     },
-    conversionInsights: {
+    // null when the plan does not include analytics, exactly as the loader does — it only
+    // calls getConversionInsights when permissions.canUseAnalytics is true. The fixture used
+    // to return the full object regardless, so a Free-plan screen could be built against data
+    // it would never actually receive.
+    conversionInsights: !pro ? null : {
       range: "30d",
       averageTimeToConversionHours: empty ? null : 41.5,
       bySource: empty
