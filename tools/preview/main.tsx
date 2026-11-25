@@ -336,6 +336,20 @@ const SCREENS: Record<
     element: <AnalyticsPage />,
     data: analyticsLoaderData({ pro: false }),
   },
+  "settings-next": {
+    label: "Settings — redesign",
+    path: "/app/settings",
+    element: <SettingsIndexPage />,
+    data: settingsIndexLoaderData(),
+    redesign: true,
+  },
+  "settings-next-free": {
+    label: "Settings — redesign, Free plan",
+    path: "/app/settings",
+    element: <SettingsIndexPage />,
+    data: settingsIndexLoaderData({ pro: false }),
+    redesign: true,
+  },
   "settings-index": {
     label: "Settings › overview",
     path: "/app/settings",

@@ -10,6 +10,8 @@ import { getPlan } from "../services/billing/plans";
 import { getStorePlanId } from "../services/billing/billing.server";
 import { ORDER_AUTOMATION_ENABLED, SHOPIFY_PROTECTED_CUSTOMER_DATA_APPROVED } from "../config/features";
 import styles from "../styles/app.settingsWorkspace.module.css";
+import { SettingsIndexScreen } from "../components/settings/SettingsIndexScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 
 // Settings workspace index — a real status summary of what's actually configured right now
 // (not decorative), with the primary entry points into the rest of the workspace. Every
@@ -52,7 +54,21 @@ function StatusRow({ label, state, tone }: { label: string; state: string; tone:
   );
 }
 
+/**
+ * One route, two renderings, chosen per store by the redesign flag.
+ *
+ * The loader is shared and this route has no action, so the only thing the two renderings can
+ * disagree about is what they show.
+ */
 export default function SettingsOverviewPage() {
+  // Both hooks run on every render, whichever branch is taken.
+  const data = useLoaderData<typeof loader>();
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <SettingsIndexScreen data={data as never} /> : <LegacySettingsOverviewPage />;
+}
+
+function LegacySettingsOverviewPage() {
   const {
     planName,
     autoRequestEnabled,

@@ -1,0 +1,147 @@
+/* The rebuilt Settings index.
+   -------------------------
+   Separate from app.settings.module.css: both screens exist at once behind the per-store
+   flag. Deleted with the legacy screen when the flag retires. */
+
+.pageIntro {
+  margin-bottom: var(--space-4);
+}
+
+.searchField {
+  max-width: 34rem;
+}
+
+.resultCount {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.resultCount:empty {
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ Groups */
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.groupDescription {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Rows */
+
+.entryList {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.entryItem + .entryItem {
+  border-top: 1px solid var(--color-border);
+}
+
+/* The row is the target, not a small button at the end of it. */
+.entryLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: inherit;
+  transition: background 120ms ease;
+}
+
+.entryLink:hover {
+  background: var(--color-surface-muted);
+}
+
+.entryLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entryLink {
+    transition: none;
+  }
+}
+
+.entryBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.entryTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.entryDescription {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.entryStatus {
+  flex: 0 0 auto;
+}
+
+.entryChevron {
+  flex: 0 0 auto;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Empty state */
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.emptyBody {
+  margin: 0;
+  max-width: 30rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 749px) {
+  .entryLink {
+    flex-wrap: wrap;
+  }
+
+  .entryChevron {
+    display: none;
+  }
+}
