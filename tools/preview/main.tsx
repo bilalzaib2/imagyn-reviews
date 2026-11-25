@@ -256,6 +256,27 @@ const SCREENS: Record<
     element: <WidgetsPage />,
     data: widgetsLoaderData(),
   },
+  "widgets-next": {
+    label: "Widgets — redesign",
+    path: "/app/widgets",
+    element: <WidgetsPage />,
+    data: widgetsLoaderData({ fresh: false }),
+    redesign: true,
+  },
+  "widgets-next-fresh": {
+    label: "Widgets — redesign, nothing installed",
+    path: "/app/widgets",
+    element: <WidgetsPage />,
+    data: widgetsLoaderData(),
+    redesign: true,
+  },
+  "widgets-next-free": {
+    label: "Widgets — redesign, Free plan",
+    path: "/app/widgets",
+    element: <WidgetsPage />,
+    data: widgetsLoaderData({ fresh: false, pro: false }),
+    redesign: true,
+  },
   "widgets-existing": {
     label: "Widgets — existing merchant",
     path: "/app/widgets",
