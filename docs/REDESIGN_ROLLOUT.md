@@ -6,6 +6,10 @@ turning the flag on for a real store is a decision made with the gaps in view.
 
 Current state: **off for every store.** No merchant has seen any rebuilt screen.
 
+Rebuilt and behind the flag as of 2026-11-25: **Reviews, Requests, Questions, Dashboard,
+Analytics, Widgets and the Settings index** — seven screens. Each renders the screen that
+shipped when the flag is off, and a browser test asserts that for every one of them.
+
 ## The flag
 
 `REDESIGN_SHOPS`, an environment allow-list of shop domains, read once per request by

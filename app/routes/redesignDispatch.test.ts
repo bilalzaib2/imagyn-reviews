@@ -154,6 +154,73 @@ function submittedFields(source: string): Set<string> {
   return fields;
 }
 
+/**
+ * Flagged routes whose action contract there is nothing to compare, because they have none.
+ *
+ * Four of the rebuilt screens are read-only. The intent/field comparison below is meaningless
+ * for them, but the rest of the dispatch contract is not: the choice must still come from the
+ * shared flag, the legacy component must still exist and still be what an unflagged store
+ * gets, and the loader must stay on the route rather than being duplicated into the screen.
+ * Without this list those four routes would have no guard at all.
+ */
+const FLAGGED_READ_ONLY: Array<{ route: string; screen: string; legacyComponent: string }> = [
+  {
+    route: "app/routes/app._index.tsx",
+    screen: "app/components/dashboard/DashboardScreen.tsx",
+    legacyComponent: "LegacyIndex",
+  },
+  {
+    route: "app/routes/app.analytics.tsx",
+    screen: "app/components/analytics/AnalyticsScreen.tsx",
+    legacyComponent: "LegacyAnalyticsPage",
+  },
+  {
+    route: "app/routes/app.widgets.tsx",
+    screen: "app/components/widgets/WidgetsScreen.tsx",
+    legacyComponent: "LegacyWidgetsPage",
+  },
+  {
+    route: "app/routes/app.settings._index.tsx",
+    screen: "app/components/settings/SettingsIndexScreen.tsx",
+    legacyComponent: "LegacySettingsOverviewPage",
+  },
+];
+
+describe.each(FLAGGED_READ_ONLY)("$route (read-only)", ({ route, screen, legacyComponent }) => {
+  const routeSource = readFileSync(route, "utf8");
+  const screenSource = readFileSync(screen, "utf8");
+
+  it("both files exist", () => {
+    expect(existsSync(route)).toBe(true);
+    expect(existsSync(screen)).toBe(true);
+  });
+
+  it("chooses between the two on the shared flag, never on anything local", () => {
+    expect(routeSource).toContain("useRedesignEnabled()");
+    expect(routeSource).not.toContain("isRedesignEnabledForShop");
+    // A second source of truth is how the navigation and the screen come to disagree.
+    expect(screenSource).not.toContain("useRedesignEnabled");
+  });
+
+  it("still renders the screen that shipped when the flag is off", () => {
+    expect(routeSource).toContain(`function ${legacyComponent}(`);
+    expect(routeSource).toMatch(new RegExp(`:\\s*<${legacyComponent}\\s*/>`));
+  });
+
+  it("keeps the loader on the route, shared by both renderings", () => {
+    expect(routeSource).toMatch(/export const loader\s*[=:]/);
+    expect(screenSource).not.toMatch(/export const (loader|action)\s*[=:]/);
+  });
+
+  // The flag's value has to drive the ternary. Calling the hook inside one branch is a
+  // rules-of-hooks violation, so every one of these assigns it to a const first.
+  it("drives the choice from the flag's value", () => {
+    const binding = routeSource.match(/const\s+(\w+)\s*=\s*useRedesignEnabled\(\)/)?.[1];
+    expect(binding, "useRedesignEnabled() result is not bound to a const").toBeTruthy();
+    expect(new RegExp(`\\b${binding}\\s*\\?`).test(routeSource)).toBe(true);
+  });
+});
+
 describe("flagged routes have something to check", () => {
   it("lists at least one, so this cannot go vacuous", () => {
     expect(FLAGGED.length).toBeGreaterThan(0);
