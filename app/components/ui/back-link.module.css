@@ -1,0 +1,32 @@
+/* The back action on a settings subpage. See BackLink.tsx for why it is app-owned. */
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* 24px minimum target, met by padding rather than a height, so the text still sits on the
+     baseline the heading below it expects. */
+  min-height: 24px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  margin-left: calc(var(--space-1) * -1);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+.chevron {
+  font-size: var(--text-lg);
+  line-height: 1;
+}

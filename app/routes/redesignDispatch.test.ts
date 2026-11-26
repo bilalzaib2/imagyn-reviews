@@ -72,6 +72,11 @@ const FLAGGED: FlaggedRoute[] = [
     legacyComponent: "LegacyProductsPage",
   },
   {
+    route: "app/routes/app.settings.import.tsx",
+    screen: "app/components/settings/ImportScreen.tsx",
+    legacyComponent: "LegacyImportReviewsPage",
+  },
+  {
     route: "app/routes/app.requests.tsx",
     screen: "app/components/requests/RequestsScreen.tsx",
     screenParts: [
@@ -155,6 +160,14 @@ function submittedFields(source: string): Set<string> {
       if (/^[A-Za-z_]\w*$/.test(key)) fields.add(key);
     }
   }
+
+  // `formData.append("fieldName", value)`.
+  //
+  // Both Import screens build their payload field by field this way rather than from an
+  // object literal, so without this the extractor found nothing on either side and the
+  // comparison asserted nothing at all. It also strengthens Requests, whose bulk ids are
+  // appended one at a time precisely because the action reads them with getAll.
+  for (const [, name] of source.matchAll(/\.append\(\s*"([^"]+)"/g)) fields.add(name);
 
   return fields;
 }

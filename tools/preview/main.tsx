@@ -50,6 +50,8 @@ import {
   settingsRewardsLoaderData,
   settingsReferralsLoaderData,
   emailStudioLoaderData,
+  importDetection,
+  importRunResult,
   reviewsLoaderData,
   questionsLoaderData,
   newReviewLoaderData,
@@ -494,6 +496,20 @@ const SCREENS: Record<
     data: productsLoaderData({ error: true }),
     redesign: true,
   },
+  "settings-import-next": {
+    label: "Settings › Import — redesign",
+    path: "/app/settings/import",
+    element: <SettingsImportPage />,
+    data: settingsImportLoaderData(),
+    redesign: true,
+  },
+  "settings-import-next-empty": {
+    label: "Settings › Import — redesign, no past imports",
+    path: "/app/settings/import",
+    element: <SettingsImportPage />,
+    data: settingsImportLoaderData({ empty: true }),
+    redesign: true,
+  },
   "settings-import": {
     label: "Settings › Import",
     path: "/app/settings/import",
@@ -606,6 +622,23 @@ async function harnessAction({ request }: { request: Request }) {
         ],
       },
     };
+  }
+
+  // The Import wizard: three of its four posts carry a payload the screen renders, so a flat
+  // success would leave the mapping step, the dry-run report and the completed-import state
+  // unreachable in the harness — and therefore untestable.
+  const intent = String(formData.get("_intent"));
+
+  if (intent === "detect") {
+    return { ok: true, intent: "detect", detection: importDetection(String(formData.get("fileContent") ?? "")) };
+  }
+
+  if (intent === "preview" || intent === "import") {
+    return { ok: true, intent, result: importRunResult({ dryRun: intent === "preview" }) };
+  }
+
+  if (intent === "undo") {
+    return { ok: true, intent: "undo", message: "Undone — 388 reviews removed." };
   }
 
   return { ok: true };

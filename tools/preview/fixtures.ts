@@ -1014,3 +1014,88 @@ export function settingsProductGroupsLoaderData({ empty = false } = {}) {
     })),
   };
 }
+
+// --------------------------------------------- Settings › Import: action replies
+//
+// The Import screen's three interesting states (detected columns, dry-run report, completed
+// import) all arrive from the action, not the loader, so the harness has to answer the posts
+// the screen makes. These stand in for app.settings.import.tsx's action.
+//
+// The detection below is deliberately crude — it reads the header line and maps two columns by
+// name. It is NOT a copy of detectImportColumns, and nothing it returns says anything about the
+// real detector: its job is to give the screen a detection to render so the screen's own
+// behaviour (which groups open, when Preview unlocks, what the missing-column banner says) can
+// be driven for real. The detector itself is tested in app/services/importers.
+
+/** A ColumnDetectionResult for whatever header line the uploaded file starts with. */
+export function importDetection(fileContent: string) {
+  const headers = (fileContent.split(/\r?\n/)[0] ?? "")
+    .split(",")
+    .map((header) => header.trim())
+    .filter(Boolean);
+
+  const find = (...candidates: string[]) =>
+    headers.find((header) => candidates.includes(header.toLowerCase().replace(/[\s_-]/g, "")));
+
+  const detected: Record<string, string> = {};
+  const map = (field: string, value: string | undefined) => {
+    if (value) detected[field] = value;
+  };
+
+  map("rating", find("rating", "stars", "score"));
+  map("content", find("content", "body", "review", "reviewbody"));
+  map("title", find("title", "reviewtitle"));
+  map("reviewerName", find("reviewername", "name", "author"));
+  map("product", find("product", "producttitle"));
+  map("productHandle", find("producthandle", "handle"));
+
+  const requiredFields = ["rating", "content"];
+
+  return {
+    headers,
+    detected,
+    requiredFields,
+    missingRequired: requiredFields.filter((field) => !detected[field]),
+  };
+}
+
+/** An ImportResult, as a dry run or as a completed import. */
+export function importRunResult({ dryRun = true, clean = false } = {}) {
+  const issues = clean
+    ? { missingProducts: [], ambiguousProducts: [], errors: [], warnings: [], skippedMedia: [] }
+    : {
+        missingProducts: [
+          { row: 14, reason: 'No product matched "Ceramic Plate (large)"' },
+          { row: 31, reason: 'No product matched "trail-32l-backpak"' },
+        ],
+        ambiguousProducts: [{ row: 52, reason: 'Two products are called "Cast Iron Skillet"' }],
+        errors: [{ row: 19, reason: "Rating was \"excellent\", which is not a number from 1 to 5" }],
+        warnings: [{ row: 7, reason: "Matched by title similarity — check it landed on the right product" }],
+        skippedMedia: [{ row: 22, reason: "Photo URL was not https" }],
+      };
+
+  const totalRows = 60;
+  const unmatchedRows = issues.missingProducts.length;
+  const ambiguousRows = issues.ambiguousProducts.length;
+  const invalidRows = issues.errors.length;
+  const duplicateRows = clean ? 0 : 4;
+  const expectedImportedCount = totalRows - unmatchedRows - ambiguousRows - invalidRows - duplicateRows;
+
+  return {
+    totalRows,
+    imported: expectedImportedCount,
+    heldForModeration: clean ? 0 : 6,
+    duplicates: duplicateRows,
+    titlesRepaired: 0,
+    ...issues,
+    importedMedia: clean ? 0 : 9,
+    dryRun,
+    ...(dryRun ? {} : { importBatchId: "batch_new" }),
+    matchedRows: totalRows - unmatchedRows - ambiguousRows,
+    unmatchedRows,
+    ambiguousRows,
+    duplicateRows,
+    invalidRows,
+    expectedImportedCount,
+  };
+}

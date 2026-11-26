@@ -25,6 +25,8 @@ import {
   undoImportBatch,
   type ImportResult,
 } from "../services/reviewImportExport.server";
+import { ImportScreen } from "../components/settings/ImportScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.import.module.css";
 import managementStyles from "../styles/app.management.module.css";
 
@@ -187,7 +189,19 @@ function formatDate(value: string | Date) {
   );
 }
 
+/**
+ * One route, two renderings, chosen per store by the redesign flag.
+ *
+ * The loader and the action are shared. The rebuilt screen posts the same four intents with
+ * the same field names, which app.settings.import.actionContract.test.ts pins.
+ */
 export default function ImportReviewsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <ImportScreen /> : <LegacyImportReviewsPage />;
+}
+
+function LegacyImportReviewsPage() {
   const { sources, batches } = useLoaderData<typeof loader>();
   const detectFetcher = useFetcher<ActionData>();
   const previewFetcher = useFetcher<ActionData>();
