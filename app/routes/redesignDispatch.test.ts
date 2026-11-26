@@ -29,6 +29,14 @@ interface FlaggedRoute {
    */
   droppedIntents?: Record<string, string>;
   /**
+   * This route's legacy screen posts through <fetcher.Form>, so its field names are JSX
+   * `name` attributes rather than formData calls.
+   *
+   * Opt-in, because on most screens a JSX `name` is a filter control feeding a GET query
+   * string, not an action field.
+   */
+  jsxNames?: boolean;
+  /**
    * This route's action dispatches on its fields, not on an intent.
    *
    * Rewards is the one: its action reads the six values directly. Both renderings must
@@ -78,6 +86,17 @@ const FLAGGED: FlaggedRoute[] = [
     route: "app/routes/app.products.tsx",
     screen: "app/components/products/ProductsScreen.tsx",
     legacyComponent: "LegacyProductsPage",
+  },
+  {
+    route: "app/routes/app.settings.referrals.tsx",
+    screen: "app/components/settings/ReferralsScreen.tsx",
+    legacyComponent: "LegacySettingsReferralsPage",
+  },
+  {
+    route: "app/routes/app.settings.productGroups.tsx",
+    screen: "app/components/settings/ProductGroupsScreen.tsx",
+    legacyComponent: "LegacyProductGroupsPage",
+    jsxNames: true,
   },
   {
     route: "app/routes/app.settings.rewards.tsx",
@@ -170,6 +189,13 @@ function submittedIntents(source: string): Set<string> {
   // tidied to one spelling, which would change what the server receives.
   for (const [, value] of source.matchAll(/\b_?intent",\s*"([^"]+)"/g)) intents.add(value);
 
+  // <input type="hidden" name="intent" value="create" />
+  //
+  // Product groups' legacy screen posts through five <fetcher.Form>s rather than
+  // fetcher.submit, so its intents live in JSX attributes. Without this the comparison for
+  // that route saw none of them.
+  for (const [, value] of source.matchAll(/name="_?intent"\s+value="([^"]+)"/g)) intents.add(value);
+
   return intents;
 }
 
@@ -180,8 +206,19 @@ function submittedIntents(source: string): Set<string> {
  * `{ _intent: "draftReply", reviewId, existingDraft, replyTone }`, and an extractor that only
  * understood the colon form reported three of its fields as new inventions of the rebuild.
  */
-function submittedFields(source: string): Set<string> {
+function submittedFields(source: string, { jsxNames = false } = {}): Set<string> {
   const fields = new Set<string>();
+
+  // `name="groupId"` on a control inside a <fetcher.Form>.
+  //
+  // Opt-in per route, because for most screens a JSX `name` is not an action field at all:
+  // the rebuilt Reviews and Questions screens name their filter controls so the browser can
+  // build a GET query string, and sweeping those in would compare URL parameters against form
+  // fields. Product groups is the route that needs it — its legacy screen posts through five
+  // <fetcher.Form>s, so every field it submits is a JSX attribute.
+  if (jsxNames) {
+    for (const [, name] of source.matchAll(/\bname="(\w+)"/g)) fields.add(name);
+  }
 
   // Any call whose name contains "submit", rather than the two exact names the Reviews
   // screens happen to use. Both Requests screens call their helper `submitAction`, and the
@@ -286,7 +323,7 @@ describe("flagged routes have something to check", () => {
 
 describe.each(FLAGGED)(
   "$route",
-  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {}, intentless = false }) => {
+  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {}, intentless = false, jsxNames = false }) => {
   const routeSource = readFileSync(route, "utf8");
   const screenSource = [screen, ...screenParts].map((path) => readFileSync(path, "utf8")).join("\n");
 
@@ -369,8 +406,8 @@ describe.each(FLAGGED)(
   });
 
   it("submits the same field names from both renderings", () => {
-    const legacy = submittedFields(routeSource);
-    const rebuilt = submittedFields(screenSource);
+    const legacy = submittedFields(routeSource, { jsxNames });
+    const rebuilt = submittedFields(screenSource, { jsxNames });
 
     expect(legacy.size).toBeGreaterThan(0);
     for (const field of rebuilt) {

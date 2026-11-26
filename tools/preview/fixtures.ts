@@ -607,29 +607,43 @@ export function settingsRewardsLoaderData({ enabled = true, empty = false } = {}
   };
 }
 
+// Field names match ReferralProgramSettings and ReferralRecord exactly.
+//
+// They did not before: this fixture invented `advocateRewardType`, `friendRewardValue`,
+// `advocateEmail`, `clicks` and `conversions`, none of which the service returns. The legacy
+// screen read `referrerValueType` and `conversionCount` off it and got undefined — so the
+// harness was showing a referral program with blank reward types, and nothing said so.
 export function settingsReferralsLoaderData({ empty = false } = {}) {
   return {
     program: {
-      id: "rp1",
       enabled: !empty,
-      advocateRewardType: "percentage",
-      advocateRewardValue: 10,
-      friendRewardType: "percentage",
-      friendRewardValue: 10,
+      referrerValueType: "percentage" as const,
+      referrerValue: 10,
+      refereeValueType: "percentage" as const,
+      refereeValue: 15,
       minimumOrderAmount: null,
-      createdAt: new Date("2026-10-01").toISOString(),
-      updatedAt: new Date("2026-11-01").toISOString(),
     },
     referrals: empty
       ? []
       : [
           {
             id: "ref1",
-            advocateEmail: "amelia.hartley@example.com",
+            referrerEmail: "amelia.hartley@example.com",
+            referrerName: "Amelia Hartley",
             code: "AMELIA-4F2X",
-            clicks: 12,
-            conversions: 3,
             createdAt: new Date("2026-10-20").toISOString(),
+            conversionCount: 3,
+            rewardedCount: 2,
+          },
+          {
+            // A code nobody has used. The row has to read as "nothing yet", not as a failure.
+            id: "ref2",
+            referrerEmail: "jonas.p@example.com",
+            referrerName: null,
+            code: "JONAS-9QK1",
+            createdAt: new Date("2026-11-04").toISOString(),
+            conversionCount: 0,
+            rewardedCount: 0,
           },
         ],
   };

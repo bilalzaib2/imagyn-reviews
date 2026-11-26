@@ -16,6 +16,8 @@ import {
   type ReferralProgramSettings,
   type ReferralRecord,
 } from "../services/referrals.server";
+import { ReferralsScreen } from "../components/settings/ReferralsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Rewards & Engagement > Referrals. A real customer-referral program: a referrer
@@ -133,7 +135,14 @@ function ReferralRow({ referral }: { referral: ReferralRecord }) {
   );
 }
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsReferralsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <ReferralsScreen /> : <LegacySettingsReferralsPage />;
+}
+
+function LegacySettingsReferralsPage() {
   const { program, referrals } = useLoaderData<typeof loader>();
   const programFetcher = useFetcher<ActionData>();
   const createFetcher = useFetcher<ActionData>();

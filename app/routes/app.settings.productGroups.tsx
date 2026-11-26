@@ -18,6 +18,8 @@ import {
   type ProductGroupRecord,
   type UngroupedProduct,
 } from "../services/productGroup.server";
+import { ProductGroupsScreen } from "../components/settings/ProductGroupsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Products > Product Groups. Real feature, not a stub: grouping products (typically
@@ -193,7 +195,14 @@ function GroupCard({ group, ungroupedProducts, isBusy }: { group: ProductGroupRe
   );
 }
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function ProductGroupsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <ProductGroupsScreen /> : <LegacyProductGroupsPage />;
+}
+
+function LegacyProductGroupsPage() {
   const { groups, ungroupedProducts } = useLoaderData<typeof loader>();
   const createFetcher = useFetcher<ActionData>();
   const [groupName, setGroupName] = useState("");
