@@ -259,10 +259,14 @@ export function appearanceLoaderData({ fresh = true, pro = true } = {}) {
 import { getDefaultEmailTemplateContent } from "../../app/services/email.shared";
 
 /** Uses the real shipped defaults, so this is what a merchant who never opens the editor has. */
-export function emailStudioLoaderData({ pro = true, withLogo = false } = {}) {
+export function emailStudioLoaderData({
+  pro = true,
+  withLogo = false,
+  type = "review_request" as "review_request" | "reminder_1" | "reminder_final" | "reward",
+} = {}) {
   return {
-    type: "review_request" as const,
-    content: getDefaultEmailTemplateContent("review_request"),
+    type,
+    content: getDefaultEmailTemplateContent(type),
     storeName: "Verve Outdoor",
     canUseCustomBranding: pro,
     canUseEmailReminders: pro,
@@ -1132,4 +1136,21 @@ export function importRunResult({ dryRun = true, clean = false } = {}) {
     invalidRows,
     expectedImportedCount,
   };
+}
+
+/**
+ * Stands in for the server's render of an email draft.
+ *
+ * Deliberately not the real renderer — buildReviewRequestEmail is server-only and pulls in the
+ * mail pipeline. What the rebuilt screen is tested for is that it posts the draft, shows what
+ * comes back in a sandboxed frame, and pauses on invalid drafts; the renderer itself has its
+ * own tests. The subject and heading are echoed so a test can see the draft arrive.
+ */
+export function emailPreviewHtml(subject: string, heading: string, theme: string) {
+  const background = theme === "dark" ? "#1e1f1c" : "#ffffff";
+  const color = theme === "dark" ? "#f1f0ec" : "#1e1f1c";
+  const escape = (value: string) => value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+  return `<!doctype html><html><body style="margin:0;background:${background};color:${color};font-family:Helvetica,Arial,sans-serif">
+<p data-preview-subject>${escape(subject)}</p><h1 data-preview-heading>${escape(heading)}</h1>
+<p data-preview-theme>${escape(theme)}</p></body></html>`;
 }

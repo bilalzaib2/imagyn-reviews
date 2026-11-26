@@ -51,6 +51,7 @@ import {
   settingsReferralsLoaderData,
   emailStudioLoaderData,
   importDetection,
+  emailPreviewHtml,
   importRunResult,
   reviewsLoaderData,
   questionsLoaderData,
@@ -231,6 +232,20 @@ const SCREENS: Record<
     path: "/app/email-studio",
     element: <EmailStudioPage />,
     data: emailStudioLoaderData(),
+  },
+  "email-studio-next": {
+    label: "Email Studio — redesign",
+    path: "/app/email-studio",
+    element: <EmailStudioPage />,
+    data: emailStudioLoaderData(),
+    redesign: true,
+  },
+  "email-studio-next-free-reminder": {
+    label: "Email Studio — redesign, Free plan, a reminder",
+    path: "/app/email-studio",
+    element: <EmailStudioPage />,
+    data: emailStudioLoaderData({ pro: false, type: "reminder_1" }),
+    redesign: true,
   },
   "email-studio-free": {
     label: "Email Studio — Free plan",
@@ -775,6 +790,19 @@ async function harnessAction({ request }: { request: Request }) {
   // success would leave the mapping step, the dry-run report and the completed-import state
   // unreachable in the harness — and therefore untestable.
   const intent = String(formData.get("_intent"));
+
+  // Email Studio's preview: the screen posts the draft and renders what comes back.
+  if (intent === "preview") {
+    return {
+      ok: true,
+      intent: "preview",
+      html: emailPreviewHtml(
+        String(formData.get("subject") ?? ""),
+        String(formData.get("heading") ?? ""),
+        String(formData.get("previewTheme") || formData.get("theme") || "light"),
+      ),
+    };
+  }
 
   if (intent === "detect") {
     return { ok: true, intent: "detect", detection: importDetection(String(formData.get("fileContent") ?? "")) };

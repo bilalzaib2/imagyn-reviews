@@ -88,6 +88,11 @@ const FLAGGED: FlaggedRoute[] = [
     legacyComponent: "LegacyProductsPage",
   },
   {
+    route: "app/routes/app.email-studio.tsx",
+    screen: "app/components/email/EmailStudioScreen.tsx",
+    legacyComponent: "LegacyEmailStudioPage",
+  },
+  {
     route: "app/routes/app.appearance.tsx",
     screen: "app/components/settings/AppearanceScreen.tsx",
     legacyComponent: "LegacyAppearancePage",
