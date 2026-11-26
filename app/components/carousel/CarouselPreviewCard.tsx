@@ -14,6 +14,16 @@ export interface PreviewReview {
   verified: boolean;
   images: string[];
   hasVideo: boolean;
+  /**
+   * The product facts review-carousel.js's product row renders.
+   *
+   * Optional, because the sample set a brand-new store previews with has no product behind
+   * it. This component ignores them — it never drew the product row — but the rebuilt
+   * preview frame is a port of that renderer and needs them rather than inventing numbers.
+   */
+  productImage?: string | null;
+  productTotalReviews?: number;
+  productAverageRating?: number;
 }
 
 /**

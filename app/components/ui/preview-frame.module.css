@@ -1,0 +1,95 @@
+/* The live preview frame. See PreviewFrame.tsx for why it is an iframe and why it scales
+   rather than reflows. Nothing here styles the widget — that is the storefront's own CSS,
+   inside the frame. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.viewports {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+}
+
+.viewport,
+.viewportActive {
+  appearance: none;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.viewport:hover {
+  color: var(--color-text);
+}
+
+.viewportActive {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.viewport:focus-visible,
+.viewportActive:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+.width {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  /* A neutral ground, so the widget's own surface colour is what the merchant judges. */
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+/* Holds the scaled footprint, so the page does not reserve the frame's unscaled height. */
+.scaler {
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.frame {
+  display: block;
+  height: 620px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  transform-origin: top left;
+}
+
+.caveat {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}

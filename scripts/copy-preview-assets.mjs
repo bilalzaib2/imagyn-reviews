@@ -30,6 +30,9 @@ const FILES = [
   // to the surface the merchant selected, not one generic stack (see appearance-preview.tsx).
   "imagyn-component-trust-badge.css",
   "imagyn-component-carousel.css",
+  // The Review Carousel editor's preview frame (app/routes/widget-preview.carousel.tsx)
+  // renders the skeleton primitives while it waits for its first message.
+  "imagyn-component-skeleton.css",
   "imagyn-component-video-carousel.css",
   "imagyn-component-floating-reviews.css",
   "imagyn-appearance.js",

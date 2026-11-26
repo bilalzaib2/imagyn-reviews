@@ -120,6 +120,20 @@ const SCREENS: Record<
     element: <CarouselCustomizePage />,
     data: carouselLoaderData("editorial"),
   },
+  "carousel-customize-next": {
+    label: "Widgets › Review Carousel — redesign",
+    path: "/app/widgets/carousel",
+    element: <CarouselCustomizePage />,
+    data: carouselLoaderData(),
+    redesign: true,
+  },
+  "carousel-customize-next-compact": {
+    label: "Widgets › Review Carousel — redesign, Compact preset",
+    path: "/app/widgets/carousel",
+    element: <CarouselCustomizePage />,
+    data: carouselLoaderData("compact"),
+    redesign: true,
+  },
   "dashboard-next": {
     label: "Dashboard — redesign",
     path: "/app",

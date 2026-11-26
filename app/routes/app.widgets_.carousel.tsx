@@ -20,6 +20,8 @@ import { CarouselPreviewCard, type PreviewReview } from "../components/carousel/
 import { Container } from "../components/ui/Container";
 import { ContextualSaveBar } from "../components/ui/ContextualSaveBar";
 import shellStyles from "../styles/app.shell.module.css";
+import { CarouselScreen } from "../components/carousel/CarouselScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.widgets.carousel.module.css";
 
 /*
@@ -121,7 +123,10 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       createdAt: true,
       verifiedPurchase: true,
       productTitle: true,
-      product: { select: { name: true } },
+      // featuredImage, totalReviews and averageRating are what review-carousel.js's product
+      // row renders. The rebuilt preview is that renderer, so without them it would have to
+      // either omit the row or invent the numbers.
+      product: { select: { name: true, featuredImage: true, totalReviews: true, averageRating: true } },
       media: { select: { url: true, type: true } },
     },
   });
@@ -137,6 +142,9 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     verified: row.verifiedPurchase,
     images: row.media.filter((m) => m.type !== "VIDEO").map((m) => m.url),
     hasVideo: row.media.some((m) => m.type === "VIDEO"),
+    productImage: row.product?.featuredImage ?? null,
+    productTotalReviews: row.product?.totalReviews ?? 0,
+    productAverageRating: row.product?.averageRating ?? 0,
   }));
 
   return {
@@ -260,7 +268,14 @@ function Color({ value, onChange }: { value: string; onChange: (next: string) =>
 
 /* --------------------------------------------------------------------------------- the screen */
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function CarouselCustomizePage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <CarouselScreen /> : <LegacyCarouselCustomizePage />;
+}
+
+function LegacyCarouselCustomizePage() {
   const { settings: persisted, reviews, usingSampleData } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
 

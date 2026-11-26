@@ -226,3 +226,41 @@ describe("the customization screen is actually reachable", () => {
     expect(widgets).toMatch(/card\.key === "review-carousel"/);
   });
 });
+
+// Every dashboard setting has to reach the storefront renderer.
+//
+// Two did not. The dashboard calls them showProductName and showProductImage; the renderer has
+// always called the first `showProduct` and read the second from nowhere at all. Because
+// review_carousel.liquid emits `data-show-product` only when it differs from its default, a
+// block the merchant never touched in the Theme Editor had no attribute, readExplicitSettings
+// reported nothing, and merged.showProduct came out undefined — so a default block never
+// rendered the product row, and the dashboard's own switch for it did nothing.
+//
+// These pin the mapping, because the failure mode is silent on both sides: the dashboard shows
+// a working switch and the storefront shows a card with no product on it.
+describe("every carousel setting the dashboard stores reaches the renderer", () => {
+  const dashboardKeys = Object.keys(DEFAULT_CAROUSEL_SETTINGS);
+
+  it("maps showProductName onto the renderer's own showProduct", () => {
+    expect(carouselJs).toMatch(/merged\.showProduct\s*=\s*appSettings\.showProductName/);
+  });
+
+  it("maps showProductImage, and the renderer consults it", () => {
+    expect(carouselJs).toMatch(/merged\.showProductImage\s*=\s*appSettings\.showProductImage/);
+    expect(carouselJs).toMatch(/settings\.showProductImage\s*&&\s*review\.product\.featuredImage/);
+  });
+
+  // A storefront running against an older response carries no app settings at all, so
+  // `settings` is only readSettings' output. Such a block showed the thumbnail before this
+  // mapping existed, and must still show it.
+  it("defaults showProductImage to true for a response with no app settings", () => {
+    expect(carouselJs).toMatch(/showProductImage:\s*bool\("data-show-product-image",\s*true\)/);
+  });
+
+  // The guard on the guard: if the dashboard ever renames one of these, this test should stop
+  // describing anything real rather than passing vacuously.
+  it("is checking settings that actually exist in the dashboard", () => {
+    expect(dashboardKeys).toContain("showProductName");
+    expect(dashboardKeys).toContain("showProductImage");
+  });
+});

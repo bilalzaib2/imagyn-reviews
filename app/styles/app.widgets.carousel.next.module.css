@@ -1,0 +1,274 @@
+/* The rebuilt Review Carousel editor.
+   ----------------------------------
+   Separate from app.widgets.carousel.module.css: both screens exist at once behind the
+   per-store flag. Deleted with the legacy screen when the flag retires.
+
+   Nothing here styles the carousel. That is the storefront's own CSS, inside the preview
+   iframe — which is the whole point of this rebuild. */
+
+.pageTop {
+  margin-bottom: var(--space-2);
+}
+
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.pageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------ Two columns */
+
+/* A container query, not a media query: this grid is inside s-page's own content column, whose
+   width the viewport does not describe — the admin's nav and any open panel both take from it.
+   Falls back to one column where container queries are unavailable, which is the safe way
+   round. */
+.layout {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+}
+
+@container (min-width: 60rem) {
+  .layout {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.controls,
+.preview {
+  min-width: 0;
+}
+
+/* The preview follows the controls while it scrolls, because the point of it is to watch a
+   value change. */
+@container (min-width: 60rem) {
+  .preview {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+.columnTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Presets */
+
+.presets {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.presetsTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.presetsNote {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.presetList {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.preset {
+  appearance: none;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset:hover {
+  border-color: var(--color-brand-border);
+  background: var(--color-brand-soft);
+}
+
+.preset:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+.presetName {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.presetDescription {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Control groups */
+
+.group {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.group + .group {
+  margin-top: var(--space-2);
+}
+
+.groupSummary {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.groupSummary::-webkit-details-marker {
+  display: none;
+}
+
+.groupSummary:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.groupTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.groupHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.groupBody {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.row {
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ App-owned controls */
+
+/* A label for a control Polaris does not provide — the colour swatch and the slider. Matches
+   the type scale Polaris's own field labels use so the column reads as one list. */
+.controlLabel {
+  display: grid;
+  gap: 1px;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.controlHint {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.colorRow,
+.rangeRow {
+  display: grid;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.colorControl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A native colour input. Polaris ships s-color-field, but it opens its own picker inside the
+   admin's shadow DOM; the native one is the platform's, is operable from the keyboard, and
+   shows the merchant's OS palette. */
+.colorInput {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.colorInput:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+.colorValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+
+.rangeControl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rangeInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 24px of vertical room for the thumb, so the target meets the minimum. */
+  height: 24px;
+  accent-color: var(--color-brand);
+  cursor: pointer;
+}
+
+.rangeInput:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.rangeValue {
+  flex: 0 0 4.5rem;
+  text-align: right;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preset {
+    transition: none;
+  }
+}

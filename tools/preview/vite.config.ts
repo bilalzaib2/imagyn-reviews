@@ -1,5 +1,6 @@
-import { defineConfig } from "vite";
-import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Design-review harness.
@@ -63,6 +64,70 @@ export default noop;
 ${body}`;
       },
     },
+    previewRoutesPlugin(fileURLToPath(new URL("../../", import.meta.url))),
   ],
   server: { port: 5199, strictPort: true },
 });
+
+/**
+ * Serves the widget preview routes, and the storefront assets they load.
+ *
+ * The Review Carousel editor previews through an iframe pointed at /widget-preview/carousel,
+ * a resource route whose loader returns a complete HTML document. Without this the iframe
+ * 404s here and the browser suite cannot see the preview at all — which is the one part of
+ * that screen worth testing, since it is the whole reason for the rebuild.
+ *
+ * The route's loader is loaded through Vite's own SSR pipeline rather than reimplemented, so
+ * what the harness serves is byte-for-byte what the app serves. /appearance-preview/* is the
+ * generated copy of the real theme-extension CSS (scripts/copy-preview-assets.mjs), served
+ * from the project's own public directory, which is outside this harness's root.
+ */
+function previewRoutesPlugin(appRoot: string): Plugin {
+  const MIME: Record<string, string> = {
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+  };
+
+  return {
+    name: "serve-widget-preview-routes",
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use(async (request, response, next) => {
+        const url = (request.url || "").split("?")[0];
+
+        if (url === "/widget-preview/carousel") {
+          const module = (await server.ssrLoadModule(join(appRoot, "app/routes/widget-preview.carousel.tsx"))) as {
+            loader: () => Promise<Response>;
+          };
+          const result = await module.loader();
+          const html = await result.text();
+          response.statusCode = 200;
+          response.setHeader("Content-Type", "text/html; charset=utf-8");
+          response.end(html);
+          return;
+        }
+
+        if (url.startsWith("/appearance-preview/")) {
+          // normalize + a prefix check, so a "../" in the URL cannot read outside the
+          // generated asset directory.
+          const base = join(appRoot, "public/appearance-preview");
+          const file = normalize(join(appRoot, "public", url));
+          if (!file.startsWith(base) || !existsSync(file) || !statSync(file).isFile()) {
+            response.statusCode = 404;
+            response.end("Not found");
+            return;
+          }
+
+          response.statusCode = 200;
+          response.setHeader("Content-Type", MIME[extname(file)] ?? "application/octet-stream");
+          createReadStream(file).pipe(response);
+          return;
+        }
+
+        next();
+      });
+    },
+  };
+}
+
+

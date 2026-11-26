@@ -75,6 +75,11 @@
       showImages: bool("data-show-images", true),
       showVideo: bool("data-show-video", true),
       showProduct: bool("data-show-product", true),
+      // No Theme Editor counterpart — the thumbnail is a dashboard-only setting. The default
+      // keeps the pre-existing behaviour for a storefront running against an older response
+      // that carries no app settings at all, where `settings` is only ever readSettings'
+      // output: such a block showed the thumbnail, and still does.
+      showProductImage: bool("data-show-product-image", true),
       showSummary: bool("data-show-summary", true),
       showAiSummary: bool("data-show-ai-summary", true),
       showArrows: bool("data-show-arrows", true),
@@ -237,6 +242,16 @@
       if (merged.showImages === undefined) merged.showImages = appSettings.showMedia;
       if (merged.showVideo === undefined) merged.showVideo = appSettings.showMedia;
       if (merged.autoplaySpeed === undefined) merged.autoplaySpeed = appSettings.autoplaySpeed;
+      // The dashboard calls these showProductName/showProductImage; this renderer has always
+      // called the first showProduct and read the second from nowhere at all. Without the
+      // mapping, review_carousel.liquid's "emit the attribute only if it differs from the
+      // default" rule meant a block the merchant never touched in the Theme Editor had no
+      // data-show-product attribute, readExplicitSettings reported nothing, and
+      // merged.showProduct came out undefined — so the product row was never rendered on a
+      // default block, and Widgets -> Review Carousel -> Customize's "Show product name"
+      // switch did nothing at all.
+      if (merged.showProduct === undefined) merged.showProduct = appSettings.showProductName;
+      if (merged.showProductImage === undefined) merged.showProductImage = appSettings.showProductImage;
 
       // "Never show images" has to stop the markup being emitted, not merely hide it. The
       // card carries an --media modifier whose layout assumes a picture is there, so hiding
@@ -348,8 +363,11 @@
 
     if (settings.showProduct && review.product) {
       var productUrl = review.product.handle ? "/products/" + encodeURIComponent(review.product.handle) : null;
+      // The product thumbnail is its own dashboard switch (showProductImage), which this
+      // renderer previously ignored: any product with a featuredImage got one whether or not
+      // the merchant had asked for it.
       var productInner =
-        (review.product.featuredImage
+        (settings.showProductImage && review.product.featuredImage
           ? '<img class="imagyn-carousel__product-image" src="' + escapeHtml(review.product.featuredImage) + '" alt="" loading="lazy" />'
           : "") + '<span class="imagyn-carousel__product-name">' + escapeHtml(review.product.name) + "</span>";
 
