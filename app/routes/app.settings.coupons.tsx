@@ -20,6 +20,8 @@ import {
   type CouponStatus,
   type RedemptionRecord,
 } from "../services/coupons.server";
+import { CouponsScreen } from "../components/settings/CouponsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Rewards & Engagement > Coupons. A real, standalone campaign system — independent
@@ -487,7 +489,14 @@ function CouponRow({
   );
 }
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsCouponsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <CouponsScreen /> : <LegacySettingsCouponsPage />;
+}
+
+function LegacySettingsCouponsPage() {
   const { coupons, redemptionsByCoupon, storeDomain } = useLoaderData<typeof loader>();
   const createFetcher = useFetcher<ActionData>();
   const isCreating = createFetcher.state !== "idle";

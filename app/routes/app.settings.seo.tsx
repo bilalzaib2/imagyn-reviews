@@ -12,6 +12,8 @@ import { getReviewSiteUrl } from "../services/reviewSite.server";
 import { getStoreAiSummary, regenerateStoreAiSummary, type StoreAiSummaryRecord } from "../services/aiSummary.server";
 import buttonStyles from "../components/ui/button.module.css";
 import managementStyles from "../styles/app.management.module.css";
+import { SeoScreen } from "../components/settings/SeoScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.settings.seo.module.css";
 
 // Settings > Growth > Google, SEO & AI — IMAGYN's "growth command center": every card here
@@ -181,7 +183,14 @@ function formatGeneratedAt(value: Date | string | null | undefined) {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(date);
 }
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsSeoPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <SeoScreen /> : <LegacySettingsSeoPage />;
+}
+
+function LegacySettingsSeoPage() {
   const {
     canUseAI,
     feed,

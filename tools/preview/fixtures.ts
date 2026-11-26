@@ -420,10 +420,27 @@ export function settingsModerationLoaderData({ enabled = true } = {}) {
   };
 }
 
-export function settingsSeoLoaderData({ pro = true } = {}) {
+// `feed` matches FeedReadiness exactly.
+//
+// It did not before: the fixture supplied `enabled`, `token` and `url`, none of which
+// getFeedReadiness returns. The screen reads feedEnabled, feedUrl, distributionFeedUrl,
+// eligibleReviewCount, excludedReviewCount, excludedReasons and hasStoreDomain — so the
+// harness was rendering a feed card with an undefined switch and no counts, and nothing
+// reported it.
+export function settingsSeoLoaderData({ pro = true, feedOff = false } = {}) {
   return {
     canUseAI: pro,
-    feed: { enabled: true, token: "feedtoken123", url: "https://app.imagyn.co/feeds/verveoutdoor/google.xml" },
+    feed: {
+      feedEnabled: !feedOff,
+      feedUrl: "https://app.imagyn.co/feeds/verveoutdoor/google.xml",
+      distributionFeedUrl: "https://app.imagyn.co/feeds/verveoutdoor/reviews.json",
+      hasStoreDomain: true,
+      eligibleReviewCount: 58,
+      // Both exclusion reasons are non-zero, because which one it is decides what the
+      // merchant does next, and a screen that only prints the total cannot say.
+      excludedReviewCount: 6,
+      excludedReasons: { noProductHandle: 4, missingContent: 2 },
+    },
     reviewSiteUrl: "https://app.imagyn.co/reviews-site/verve-outdoor",
     storeAiSummary: {
       summary: "Shoppers highlight build quality and fast delivery; sizing is the recurring criticism.",

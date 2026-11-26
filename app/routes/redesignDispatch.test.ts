@@ -88,6 +88,16 @@ const FLAGGED: FlaggedRoute[] = [
     legacyComponent: "LegacyProductsPage",
   },
   {
+    route: "app/routes/app.settings.seo.tsx",
+    screen: "app/components/settings/SeoScreen.tsx",
+    legacyComponent: "LegacySettingsSeoPage",
+  },
+  {
+    route: "app/routes/app.settings.coupons.tsx",
+    screen: "app/components/settings/CouponsScreen.tsx",
+    legacyComponent: "LegacySettingsCouponsPage",
+  },
+  {
     route: "app/routes/app.settings.referrals.tsx",
     screen: "app/components/settings/ReferralsScreen.tsx",
     legacyComponent: "LegacySettingsReferralsPage",
