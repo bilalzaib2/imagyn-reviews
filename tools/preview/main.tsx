@@ -792,7 +792,11 @@ async function harnessAction({ request }: { request: Request }) {
   const intent = String(formData.get("_intent"));
 
   // Email Studio's preview: the screen posts the draft and renders what comes back.
-  if (intent === "preview") {
+  //
+  // Import posts `_intent: "preview"` too — its dry run — so the two are told apart by what
+  // they carry. Import always sends `fileContent`; Email Studio never does. Without this the
+  // Email Studio stand-in answered Import's dry runs with an HTML page.
+  if (intent === "preview" && !formData.has("fileContent")) {
     return {
       ok: true,
       intent: "preview",
