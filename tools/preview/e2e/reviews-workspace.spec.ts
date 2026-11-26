@@ -256,3 +256,64 @@ test.describe("Reviews workspace — redesign", () => {
     expect(blocking, blocking.join("\n")).toEqual([]);
   });
 });
+
+// Found in the real admin, on Verve Online: the product's AI summary was drawn on top of the
+// Customer / Product rows, because s-box lays out as display: contents and its background kept
+// the height of the heading alone. The fixture had no summary, so the harness never drew it.
+// Measured, not eyeballed: the summary has to end before the facts below it begin.
+test.describe("the detail panel's AI summary", () => {
+  test("sits above the review facts, never on top of them", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/?screen=reviews-next");
+    await page.getByRole("row").nth(1).click();
+
+    const summary = page.getByRole("region", { name: "What customers say about this product" });
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText("Brown Ceramic Plate");
+
+    const summaryBox = await summary.boundingBox();
+    const factsBox = await page.locator("dl").first().boundingBox();
+    expect(summaryBox && factsBox, "missing a box").toBeTruthy();
+    expect(summaryBox!.y + summaryBox!.height).toBeLessThanOrEqual(factsBox!.y);
+  });
+
+  test("still holds its text at phone width", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/?screen=reviews-next");
+    await page.getByRole("row").nth(1).click();
+
+    const summary = page.getByRole("region", { name: "What customers say about this product" });
+    const box = await summary.boundingBox();
+    const scrollHeight = await summary.evaluate((node) => node.scrollHeight);
+    expect(box).toBeTruthy();
+    // The box is as tall as what it holds — nothing spills out of it.
+    expect(Math.abs(scrollHeight - box!.height)).toBeLessThanOrEqual(2);
+  });
+});
+
+// Found in the real admin: Reviews' status=PENDING followed the merchant to Requests, where no
+// request has that status, so a store with 55 requests showed "No requests yet".
+test.describe("links to other screens carry Shopify's parameters, not this screen's filters", () => {
+  const PENDING = "/?screen=reviews-next-pending-embedded";
+
+  test("the Review Requests tab keeps the shop and drops status", async ({ page }) => {
+    await page.goto(PENDING);
+
+    const href = await page
+      .getByRole("navigation", { name: /workspace/i })
+      .getByRole("link", { name: "Review Requests" })
+      .getAttribute("href");
+
+    expect(href).toContain("shop=verveonline.myshopify.com");
+    expect(href).toContain("host=aG9zdA");
+    expect(href).not.toContain("status=");
+  });
+
+  test("Import reviews keeps the shop and drops status", async ({ page }) => {
+    await page.goto(PENDING);
+
+    const href = await page.getByRole("link", { name: "Import reviews" }).getAttribute("href");
+    expect(href).toContain("shop=verveonline.myshopify.com");
+    expect(href).not.toContain("status=");
+  });
+});

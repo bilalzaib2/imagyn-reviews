@@ -7,6 +7,7 @@ import { getOrCreateStore } from "../services/store.server";
 import { getStorePermissions } from "../services/permissions";
 import { Container } from "../components/ui/Container";
 import { handleTopLevelNavigate } from "../components/ui/topLevelNavigate";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import shellStyles from "../styles/app.shell.module.css";
 import styles from "../styles/app.settingsWorkspace.module.css";
 
@@ -57,7 +58,26 @@ function handleSidebarLinkClick(event: MouseEvent<HTMLButtonElement>, href: stri
   handleTopLevelNavigate(event, href, search);
 }
 
+/**
+ * The Settings layout, chosen per store by the redesign flag.
+ *
+ * With the redesign on, this route contributes nothing but its Outlet. Every rebuilt settings
+ * page is a complete s-page with its own heading and its own back link to the Settings index,
+ * which is itself the redesign's settings navigation. Wrapping them in this shell — its large
+ * "Settings" heading and its secondary sidebar — gave each page two navigations, two headings
+ * and two ways back. That is how it looked in the real admin on Verve Online, because this
+ * parent route was the one place in the tree that never consulted the flag. The harness mounts
+ * child routes on their own and could not show it.
+ *
+ * Off, the shell is exactly what shipped.
+ */
 export default function SettingsWorkspace() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <Outlet /> : <LegacySettingsWorkspace />;
+}
+
+function LegacySettingsWorkspace() {
   const { canUseAI } = useLoaderData<typeof loader>();
   const location = useLocation();
 

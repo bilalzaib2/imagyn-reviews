@@ -43,6 +43,7 @@ import {
   totalPagesFor,
 } from "../../services/cursorPagination.shared";
 import styles from "../../styles/app.products.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 /** Matches app.products.tsx's PRODUCTS_PAGE_SIZE. Imported rather than restated would be
  *  better, but the route imports this module, so the constant would be a cycle. The page-count
@@ -250,7 +251,7 @@ export function ProductsScreen() {
         // which AppProvider turns into the real navigate(). A react-router <Link>
         // preventDefaults that click and performs its own transition, which in this context
         // never updates the URL — the legacy screen hit exactly that.
-        <a className={styles.productCell} href={`/app/products/${product.id}${location.search}`}>
+        <a className={styles.productCell} href={`/app/products/${product.id}${appContextSearch(location.search)}`}>
           {product.featuredImage ? (
             <img className={styles.productImage} src={product.featuredImage} alt="" loading="lazy" />
           ) : (
@@ -402,7 +403,7 @@ export function ProductsScreen() {
               </div>
             </div>
             {coverage.withoutReviews > 0 ? (
-              <s-button variant="secondary" href={`/app/requests${location.search}`}>
+              <s-button variant="secondary" href={`/app/requests${appContextSearch(location.search)}`}>
                 Send review requests
               </s-button>
             ) : null}

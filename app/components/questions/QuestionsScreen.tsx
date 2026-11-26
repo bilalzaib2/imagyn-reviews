@@ -29,6 +29,7 @@ import type { QuestionWithProduct } from "../../services/question.server";
 import { QUESTION_TABS, QuestionStatus } from "../../services/question.shared";
 import { REVIEW_HIDE_REASONS, reviewHideReasonLabel, type ReviewHideReasonId } from "../../services/review.shared";
 import styles from "../../styles/app.questions.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 /** Ids for the two overlays. Module constants because useOverlay looks them up in the DOM. */
 const ANSWER_MODAL = "questions-answer-modal";
@@ -231,7 +232,7 @@ export function QuestionsScreen() {
         <WorkspaceTabs
           tabs={REVIEW_WORKSPACE_TABS}
           currentPath={location.pathname}
-          search={location.search}
+          search={appContextSearch(location.search)}
           ariaLabel="Reviews workspace"
         />
 

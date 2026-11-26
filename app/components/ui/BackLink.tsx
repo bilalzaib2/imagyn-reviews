@@ -13,12 +13,13 @@
 import { useLocation } from "react-router";
 
 import styles from "./back-link.module.css";
+import { appContextSearch } from "./appContextSearch";
 
 export function BackLink({ to, label }: { to: string; label: string }) {
   const location = useLocation();
 
   return (
-    <a className={styles.backLink} href={`${to}${location.search}`}>
+    <a className={styles.backLink} href={`${to}${appContextSearch(location.search)}`}>
       <span className={styles.chevron} aria-hidden="true">
         ‹
       </span>

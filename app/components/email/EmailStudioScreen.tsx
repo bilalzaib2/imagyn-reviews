@@ -66,6 +66,7 @@ import {
 } from "../../services/emailTemplatePresets";
 import { MAX_SVG_SIZE_BYTES, SVG_MIME_TYPE } from "../../services/logoUpload.shared";
 import styles from "../../styles/app.email-studio.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 const RESTORE_MODAL = "email-restore-modal";
 
@@ -358,7 +359,7 @@ export function EmailStudioScreen() {
   const inboxSender = canUseBrandedEmailSender && senderName.trim() ? senderName.trim() : storeName;
   const senderDirty = (emailSenderName ?? "") !== senderName;
   const tabHref = (target: EmailTemplateType) => {
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(appContextSearch(location.search));
     params.set("type", target);
     return `/app/email-studio?${params.toString()}`;
   };

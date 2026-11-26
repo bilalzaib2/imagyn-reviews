@@ -8,6 +8,7 @@ import {
   type SettingsEntry,
 } from "./settingsCatalog.shared";
 import styles from "../../styles/app.settings.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 /** Exactly what app/routes/app.settings._index.tsx's loader returns. */
 export interface SettingsIndexScreenData {
@@ -127,7 +128,7 @@ export function SettingsIndexScreen({ data }: { data: SettingsIndexScreenData })
                 <SettingsRow
                   key={entry.key}
                   entry={entry}
-                  search={location.search}
+                  search={appContextSearch(location.search)}
                   status={status[entry.key]}
                 />
               ))}

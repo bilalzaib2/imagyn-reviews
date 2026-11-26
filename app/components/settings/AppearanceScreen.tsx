@@ -46,6 +46,7 @@ import {
 import type { AppearanceRecord } from "../../services/appearance.server";
 import type { BrandSuggestion } from "../../services/brandSuggestion.server";
 import styles from "../../styles/app.appearance.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 const RESET_MODAL = "appearance-reset-modal";
 
@@ -666,7 +667,7 @@ export function AppearanceScreen() {
                     content width and motion.
                   </s-paragraph>
                   <div className={styles.bannerActions}>
-                    <s-button variant="secondary" href={`/app/billing${location.search}`}>
+                    <s-button variant="secondary" href={`/app/billing${appContextSearch(location.search)}`}>
                       See plans
                     </s-button>
                   </div>

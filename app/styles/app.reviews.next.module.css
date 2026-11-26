@@ -704,3 +704,36 @@
     transition: none;
   }
 }
+
+/* The product's AI summary inside the detail panel. App-owned rather than s-box: see the
+   comment in ReviewDetailPanel.tsx for the overlap s-box caused there. */
+.summaryBox {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.summaryTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.summaryText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* The Filters popover's contents. */
+.filtersPanel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}

@@ -13,6 +13,7 @@ import {
 } from "./requestsScreen.shared";
 import type { ReviewRequestRecord } from "../../services/review-request.server";
 import styles from "../../styles/app.requests.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 const formatDateTime = (value: Date | string | null) => {
   if (!value) return "—";
@@ -92,7 +93,7 @@ export function RequestDetailPanel({
   const [, customerEmail] = customer.split("||");
   const canSaveEdit = mode === "reschedule" || Boolean(customerEmail && productId);
 
-  const productHref = request.product ? `/app/products/${request.product.id}${location.search}` : null;
+  const productHref = request.product ? `/app/products/${request.product.id}${appContextSearch(location.search)}` : null;
 
   return (
     <>

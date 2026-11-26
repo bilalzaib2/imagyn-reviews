@@ -3,6 +3,7 @@ import { useLocation, useNavigation, useRevalidator } from "react-router";
 import { WIDGET_ARTWORK } from "./artwork";
 import { WIDGET_CARDS, type WidgetCardDef } from "./widgetCatalog.shared";
 import styles from "../../styles/app.widgets.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 type InstallState = "installed" | "not-installed" | "blocked" | "unknown";
 
@@ -57,7 +58,7 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
           mock-up of what it would look like.
         </s-paragraph>
         <div className={styles.pageActions}>
-          <s-button variant="secondary" href={`/app/appearance${location.search}`}>
+          <s-button variant="secondary" href={`/app/appearance${appContextSearch(location.search)}`}>
             Brand &amp; appearance
           </s-button>
         </div>
@@ -91,7 +92,7 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
                 key={card.key}
                 card={card}
                 status={installStatus[card.key]}
-                search={location.search}
+                search={appContextSearch(location.search)}
                 locked={Boolean(card.requiresPro) && !canUseVideoReviewsCarousel}
               />
             ))}

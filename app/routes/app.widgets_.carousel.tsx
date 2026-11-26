@@ -127,7 +127,10 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       // row renders. The rebuilt preview is that renderer, so without them it would have to
       // either omit the row or invent the numbers.
       product: { select: { name: true, featuredImage: true, totalReviews: true, averageRating: true } },
-      media: { select: { url: true, type: true } },
+      // thumbnailUrl as well: a video's preview frame is its thumbnail. Without it the rebuilt
+      // preview drew a video with an empty image source — a broken image and its alt text, in
+      // the real admin on Verve Online.
+      media: { select: { url: true, type: true, thumbnailUrl: true } },
     },
   });
 
@@ -142,6 +145,8 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     verified: row.verifiedPurchase,
     images: row.media.filter((m) => m.type !== "VIDEO").map((m) => m.url),
     hasVideo: row.media.some((m) => m.type === "VIDEO"),
+    videoUrl: row.media.find((m) => m.type === "VIDEO")?.url ?? null,
+    videoThumbnail: row.media.find((m) => m.type === "VIDEO")?.thumbnailUrl ?? null,
     productImage: row.product?.featuredImage ?? null,
     productTotalReviews: row.product?.totalReviews ?? 0,
     productAverageRating: row.product?.averageRating ?? 0,

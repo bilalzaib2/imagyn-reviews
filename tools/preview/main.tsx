@@ -77,6 +77,9 @@ function carouselLoaderData(presetId?: string) {
       { id: "p1", title: "Exactly what I hoped for", body: "Arrived two days early and the finish is lovely — photos genuinely do not do it justice. I have already ordered a second one for my sister's birthday next month.", rating: 5, reviewerName: "Amelia R.", date: "9 Nov 2026", productName: "Brown Ceramic Plate", verified: true, images: ["/preview-media/one.svg"], hasVideo: false },
       { id: "p2", title: "Good, with one caveat", body: "Comfortable and well made. The sizing runs a little small, so size up if you are between sizes.", rating: 4, reviewerName: "Jonas P.", date: "4 Nov 2026", productName: "Glacier Merino Hoodie", verified: true, images: [], hasVideo: false },
       { id: "p3", title: "Beautiful set", body: "Bought these for a dinner party and they were the thing everyone commented on. The glaze has a depth to it that is hard to photograph, though I have tried. Washing has not dulled them at all after a month of regular use.", rating: 5, reviewerName: "Priya N.", date: "20 Oct 2026", productName: "Atlas Linen Bedding Set", verified: true, images: ["/preview-media/two.svg", "/preview-media/three.svg"], hasVideo: true },
+      // A video with no photo and no thumbnail — the review shape that drew a broken image in
+      // the real admin, because the preview used the first PHOTO's URL for the video.
+      { id: "p5", title: "Video only", body: "Short clip of it in use.", rating: 5, reviewerName: "Video QA Tester", date: "21 Aug 2026", productName: "Brown Ceramic Plate", verified: true, images: [], hasVideo: true, videoUrl: "/preview-media/clip.mp4", videoThumbnail: null },
       { id: "p4", title: "Not quite for me", body: "Quality is fine but the colour is noticeably warmer than it looks on screen.", rating: 3, reviewerName: "Dana K.", date: "8 Oct 2026", productName: "Cirrus Ambient Lamp", verified: false, images: ["/preview-media/three.svg"], hasVideo: false },
     ],
   };
@@ -170,6 +173,15 @@ const SCREENS: Record<
     data: reviewsLoaderData({ empty: true }),
   },
   // The Stage 2 rebuild, reached through the route's own flag dispatch.
+  "reviews-next-pending-embedded": {
+    label: "Reviews — redesign, Pending, with Shopify's embedded parameters",
+    path: "/app/reviews",
+    element: <ReviewsPage />,
+    data: reviewsLoaderData(),
+    redesign: true,
+    // The real admin's URL shape: the screen's own filter alongside Shopify's parameters.
+    query: "?status=PENDING&embedded=1&host=aG9zdA&shop=verveonline.myshopify.com",
+  },
   "reviews-next": {
     label: "Reviews workspace — redesign",
     path: "/app/reviews",

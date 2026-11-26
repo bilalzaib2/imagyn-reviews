@@ -117,9 +117,12 @@ function previewReviews(reviews: PreviewReview[]) {
     verifiedPurchase: review.verified,
     media: [
       ...review.images.map((url) => ({ url, type: "IMAGE" as const })),
-      // One video marker, because the storefront card shows at most one media item and only
-      // needs to know it is a video to draw the play mark.
-      ...(review.hasVideo ? [{ url: review.images[0] ?? "", type: "VIDEO" as const }] : []),
+      // The video itself, with its own thumbnail. It used to be a marker whose URL was the
+      // first PHOTO, or "" for a video-only review — which drew a broken image in the real
+      // admin. With no thumbnail the frame now draws a dark tile and the play mark instead.
+      ...(review.hasVideo
+        ? [{ url: review.videoUrl ?? "", thumbnailUrl: review.videoThumbnail ?? null, type: "VIDEO" as const }]
+        : []),
     ],
     product: review.productName
       ? {

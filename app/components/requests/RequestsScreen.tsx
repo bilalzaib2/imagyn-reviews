@@ -23,6 +23,7 @@ import {
 } from "./requestsScreen.shared";
 import type { ReviewRequestRecord } from "../../services/review-request.server";
 import styles from "../../styles/app.requests.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 /** What the route's loader hands this screen. Mirrored from app.requests.tsx. */
 export interface RequestsScreenData {
@@ -350,10 +351,10 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
             {/* Direct controls, not a menu: s-menu renders only its s-button children and its
                 items never reach the accessibility tree without the commandFor invoker API, so
                 an action a merchant needs cannot sit behind it. */}
-            <s-button variant="secondary" href={`/app/settings/requests${location.search}`}>
+            <s-button variant="secondary" href={`/app/settings/requests${appContextSearch(location.search)}`}>
               Automation
             </s-button>
-            <s-button variant="secondary" href={`/app/email-studio${location.search}`}>
+            <s-button variant="secondary" href={`/app/email-studio${appContextSearch(location.search)}`}>
               Email templates
             </s-button>
             <s-button
@@ -379,7 +380,7 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
             {/* An app-owned row, not slot="primaryAction": a slot this build does not render
                 would drop the button into the body looking almost right. */}
             <div className={styles.bannerActions}>
-              <s-button variant="secondary" href={`/app/billing${location.search}`}>
+              <s-button variant="secondary" href={`/app/billing${appContextSearch(location.search)}`}>
                 Upgrade to Pro
               </s-button>
             </div>
@@ -389,7 +390,7 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
         <WorkspaceTabs
           tabs={REVIEW_WORKSPACE_TABS}
           currentPath={location.pathname}
-          search={location.search}
+          search={appContextSearch(location.search)}
           ariaLabel="Reviews workspace"
         />
 
@@ -496,7 +497,12 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
                 {error
                   ? ""
                   : totalCount === 0
-                    ? "No requests yet."
+                    ? // With a filter on, zero means "none match", not "none exist". Saying "No
+                      // requests yet" above "No requests match these filters" told a merchant with
+                      // 55 requests that they had none.
+                      search || status || dateFilter !== "all"
+                      ? "Nothing matches these filters."
+                      : "No requests yet."
                     : `Showing ${formatCount(rangeStart)}–${formatCount(rangeEnd)} of ${formatCount(totalCount)} request${totalCount === 1 ? "" : "s"}`}
               </p>
             )}

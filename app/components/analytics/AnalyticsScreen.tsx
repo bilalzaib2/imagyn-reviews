@@ -1,10 +1,9 @@
 import { useLocation, useNavigation, useRevalidator, useSearchParams } from "react-router";
 
 import { TrendChart, type TrendPoint } from "./TrendChart";
-import { WorkspaceTabs } from "../ui/WorkspaceTabs";
-import { REVIEW_WORKSPACE_TABS } from "../ui/reviewWorkspaceTabs";
 import { ANALYTICS_DATE_RANGES, type AnalyticsDateRange } from "../../services/analytics.shared";
 import styles from "../../styles/app.analytics.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 /** Exactly what app/routes/app.analytics.tsx's loader returns. */
 export interface AnalyticsScreenData {
@@ -112,12 +111,9 @@ export function AnalyticsScreen({ data }: { data: AnalyticsScreenData }) {
         {isLoading ? "Refreshing analytics…" : ""}
       </p>
 
-      <WorkspaceTabs
-        tabs={REVIEW_WORKSPACE_TABS}
-        currentPath={location.pathname}
-        search={location.search}
-        ariaLabel="Reviews workspace"
-      />
+      {/* No Reviews workspace tabs here. They belong to Reviews, Requests and Questions; on
+          Analytics they offered three tabs, none of them the page the merchant was on, which is
+          a navigation that says "you are elsewhere". Found in the real admin. */}
 
       <s-section>
         <div className={styles.metricGrid}>
@@ -135,7 +131,9 @@ export function AnalyticsScreen({ data }: { data: AnalyticsScreenData }) {
           <Metric
             label="Requests sent"
             value={formatCount(requestAnalytics.sent)}
-            detail={`${formatCount(requestAnalytics.totalRequests)} created in total`}
+            // totalRequests is scoped to the selected range by getRequestAnalytics — "in total"
+            // said the opposite, and read "0 created in total" on a store with 55 requests.
+            detail={`${formatCount(requestAnalytics.totalRequests)} created ${range === "all" ? "all time" : "in this period"}`}
           />
           {/* "—" rather than 0% when nothing was sent: a rate with a zero denominator
               describes nothing, and 0% reads as a failure that did not happen. */}
@@ -293,7 +291,7 @@ export function AnalyticsScreen({ data }: { data: AnalyticsScreenData }) {
                 products. Everything else on this page is included on your plan.
               </p>
               <div className={styles.upgradeRow}>
-                <s-button variant="secondary" href={`/app/billing${location.search}`}>
+                <s-button variant="secondary" href={`/app/billing${appContextSearch(location.search)}`}>
                   Compare plans
                 </s-button>
               </div>

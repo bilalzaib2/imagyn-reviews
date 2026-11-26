@@ -2,9 +2,8 @@ import { useMemo } from "react";
 import { Link as RouterLink, useFetcher, useLocation, useNavigation, useRevalidator } from "react-router";
 
 import { StarRating } from "../reviews/StarRating";
-import { WorkspaceTabs } from "../ui/WorkspaceTabs";
-import { REVIEW_WORKSPACE_TABS } from "../ui/reviewWorkspaceTabs";
 import styles from "../../styles/app.dashboard.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 /**
  * Exactly what app/routes/app._index.tsx's loader returns.
@@ -173,10 +172,10 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
             : `${formatCount(stats.publishedReviews)} of ${formatCount(stats.totalReviews)} reviews are live on your storefront.`}
         </s-paragraph>
         <div className={styles.pageActions}>
-          <s-button variant="secondary" href={`/app/widgets${location.search}`}>
+          <s-button variant="secondary" href={`/app/widgets${appContextSearch(location.search)}`}>
             Widgets
           </s-button>
-          <s-button variant="primary" href={`/app/requests${location.search}`}>
+          <s-button variant="primary" href={`/app/requests${appContextSearch(location.search)}`}>
             Send review requests
           </s-button>
         </div>
@@ -186,12 +185,9 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
         {isLoading ? "Refreshing your dashboard…" : ""}
       </p>
 
-      <WorkspaceTabs
-        tabs={REVIEW_WORKSPACE_TABS}
-        currentPath={location.pathname}
-        search={location.search}
-        ariaLabel="Reviews workspace"
-      />
+      {/* No Reviews workspace tabs here. They belong to Reviews, Requests and Questions; on
+          the Dashboard they offered three tabs, none of them the page the merchant was on, which is
+          a navigation that says "you are elsewhere". Found in the real admin. */}
 
       {leadWithSetup ? <SetupGuide items={incompleteSetup} /> : null}
 
@@ -229,7 +225,19 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
             <Metric
               label="Total reviews"
               value={formatCount(stats.totalReviews)}
-              detail={`${formatCount(stats.publishedReviews)} published · ${formatCount(stats.pendingReviews)} pending`}
+              // The remainder is named too. "83 · 59 published · 16 pending" left eight reviews
+              // unaccounted for in the real admin — the rejected ones. They are counted as the
+              // difference rather than fetched, and called "not shown", which is true of every
+              // review that is neither published nor waiting, whatever its exact status.
+              detail={[
+                `${formatCount(stats.publishedReviews)} published`,
+                `${formatCount(stats.pendingReviews)} pending`,
+                stats.totalReviews - stats.publishedReviews - stats.pendingReviews > 0
+                  ? `${formatCount(stats.totalReviews - stats.publishedReviews - stats.pendingReviews)} not shown`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             />
 
             {/* Shown only when there is a denominator. A "0% verified" on a store with no
@@ -306,7 +314,7 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
           <s-section>
             <div className={styles.sectionHead}>
               <h2 className={styles.sectionTitle}>Recent reviews</h2>
-              <RouterLink className={styles.inlineLink} to={`/app/reviews${location.search}`}>
+              <RouterLink className={styles.inlineLink} to={`/app/reviews${appContextSearch(location.search)}`}>
                 View all
               </RouterLink>
             </div>
@@ -318,7 +326,7 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
                   Reviews appear here as customers share their experience. Sending requests is the fastest way to
                   start.
                 </p>
-                <s-button variant="secondary" href={`/app/requests${location.search}`}>
+                <s-button variant="secondary" href={`/app/requests${appContextSearch(location.search)}`}>
                   Send review requests
                 </s-button>
               </div>
@@ -350,7 +358,7 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
           <s-section>
             <div className={styles.sectionHead}>
               <h2 className={styles.sectionTitle}>Review requests</h2>
-              <RouterLink className={styles.inlineLink} to={`/app/requests${location.search}`}>
+              <RouterLink className={styles.inlineLink} to={`/app/requests${appContextSearch(location.search)}`}>
                 Open
               </RouterLink>
             </div>
@@ -383,7 +391,7 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
           <s-section>
             <div className={styles.sectionHead}>
               <h2 className={styles.sectionTitle}>Trust certification</h2>
-              <RouterLink className={styles.inlineLink} to={`/app/settings/trust${location.search}`}>
+              <RouterLink className={styles.inlineLink} to={`/app/settings/trust${appContextSearch(location.search)}`}>
                 Details
               </RouterLink>
             </div>
@@ -437,7 +445,7 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
               <p className={styles.sectionNote}>
                 {formatCount(productCoverage.withoutReviews)} have no reviews yet.
               </p>
-              <s-button variant="secondary" href={`/app/products${location.search}`}>
+              <s-button variant="secondary" href={`/app/products${appContextSearch(location.search)}`}>
                 See products
               </s-button>
             </s-section>

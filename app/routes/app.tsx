@@ -22,6 +22,7 @@ import { ensureShopContactEmail } from "../services/shopContactEmail.server";
 import { ensureShopBrandLogo } from "../services/shopBrandLogo.server";
 import { isRedesignEnabledForShop } from "../services/redesignFlag.server";
 import { AppNav } from "../components/ui/AppNav";
+import { appContextSearch } from "../components/ui/appContextSearch";
 import { FloatingHelp } from "../components/ui/FloatingHelp";
 import styles from "../styles/app.shell.module.css";
 
@@ -105,7 +106,14 @@ export default function App() {
 
   return (
     <AppProvider apiKey={apiKey}>
-      <AppNav search={appContextQuery} next={redesign} onLegacyNavClick={handleNavClick} />
+      {/* The rebuilt nav carries only Shopify's own parameters between screens. The full query
+          string took one screen's filters to the next — Reviews' status=PENDING made Requests
+          look empty in the real admin. The legacy nav is left exactly as it shipped. */}
+      <AppNav
+        search={redesign ? appContextSearch(appContextQuery) : appContextQuery}
+        next={redesign}
+        onLegacyNavClick={handleNavClick}
+      />
       {/* Polaris React is still mounted for every screen that has not been rebuilt yet. It and
           the Polaris web components loaded by AppProvider coexist deliberately and
           temporarily; docs/POLARIS_MIGRATION.md records how this provider comes out. */}

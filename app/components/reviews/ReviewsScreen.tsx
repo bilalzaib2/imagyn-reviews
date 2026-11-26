@@ -50,6 +50,7 @@ import {
   totalPagesFor,
 } from "../../services/cursorPagination.shared";
 import styles from "../../styles/app.reviews.next.module.css";
+import { appContextSearch } from "../ui/appContextSearch";
 
 const HIDE_MODAL = "reviews-hide-modal";
 const FILTERS_MENU = "reviews-filters-menu";
@@ -616,7 +617,7 @@ export function ReviewsScreen() {
             {/* An s-button with href is a real <a role="link"> in its shadow root, so this
                 navigates like a link — focusable, announced as a link, openable in a new tab —
                 while matching the buttons beside it. */}
-            <s-button variant="secondary" href={`/app/settings/import${location.search}`}>
+            <s-button variant="secondary" href={`/app/settings/import${appContextSearch(location.search)}`}>
               Import reviews
             </s-button>
             <s-button
@@ -626,7 +627,7 @@ export function ReviewsScreen() {
             >
               Export reviews
             </s-button>
-            <s-button variant="primary" onClick={() => navigate(`/app/reviews/new${location.search}`)}>
+            <s-button variant="primary" onClick={() => navigate(`/app/reviews/new${appContextSearch(location.search)}`)}>
               Add review
             </s-button>
           </div>
@@ -644,7 +645,7 @@ export function ReviewsScreen() {
         <WorkspaceTabs
           tabs={REVIEW_WORKSPACE_TABS}
           currentPath={location.pathname}
-          search={location.search}
+          search={appContextSearch(location.search)}
           ariaLabel="Reviews workspace"
         />
 
@@ -698,8 +699,10 @@ export function ReviewsScreen() {
           </div>
 
           <s-popover id={FILTERS_MENU} inlineSize="320px">
-            <s-box padding="base">
-              <s-stack direction="block" gap="base">
+            {/* App-owned layout rather than s-box + s-stack: both hosts lay out as
+                display: contents in this Polaris build, which collapsed the summary box in the
+                review panel onto the rows below it. */}
+            <div className={styles.filtersPanel}>
                 <s-select
                   label="Rating"
                   name="rating"
@@ -773,8 +776,7 @@ export function ReviewsScreen() {
                     Clear filters
                   </s-button>
                 ) : null}
-              </s-stack>
-            </s-box>
+            </div>
           </s-popover>
 
           {/* The bulk bar takes the results row's place rather than appearing above it, so
@@ -919,7 +921,7 @@ export function ReviewsScreen() {
                     isReplySaving={isReplySaving}
                     isDraftingReply={isDraftingReply}
                     openReplyEditor={focusReplyEditor && selectedReview.id === focusReviewId}
-                    editHref={`/app/reviews/${selectedReview.id}/edit${location.search}`}
+                    editHref={`/app/reviews/${selectedReview.id}/edit${appContextSearch(location.search)}`}
                     replyDraft={replyDraft}
                     onReplyDraftChange={setReplyDraft}
                     onClose={() => setSelectedReviewId(null)}

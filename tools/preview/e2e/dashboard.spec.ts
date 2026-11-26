@@ -145,3 +145,21 @@ test("has no serious or critical accessibility violations", async ({ page }) => 
 
   expect(blocking, blocking.join("\n")).toEqual([]);
 });
+
+// Found in the real admin on Verve Online.
+test.describe("fixes from the embedded-admin check", () => {
+  // "83 · 59 published · 16 pending" left eight reviews unaccounted for.
+  test("the total accounts for every review", async ({ page }) => {
+    await page.goto(DASH);
+
+    // 83 total, 64 published, 12 pending — the remaining 7 are named.
+    await expect(page.getByText("64 published · 12 pending · 7 not shown")).toBeVisible();
+  });
+
+  // The Reviews workspace tabs offered three pages, none of them this one.
+  test("carries no Reviews workspace tabs", async ({ page }) => {
+    await page.goto(DASH);
+
+    await expect(page.getByRole("navigation", { name: "Reviews workspace" })).toHaveCount(0);
+  });
+});

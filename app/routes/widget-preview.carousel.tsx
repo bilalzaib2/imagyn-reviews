@@ -119,11 +119,19 @@ export const loader = async (): Promise<Response> => {
       var mediaAlt =
         (media.type === "VIDEO" ? "Video" : "Photo") + " from " + review.reviewerName + "'s review" +
         (review.product && review.product.name ? " of " + review.product.name : "");
-      html +=
-        '<div class="imagyn-carousel__media-wrap">' +
-        '<img class="imagyn-carousel__media" src="' + escapeHtml(media.url) + '" alt="' + escapeHtml(mediaAlt) + '" loading="lazy" />' +
-        (media.type === "VIDEO" ? PLAY_ICON : "") +
-        "</div>";
+      // Same source the storefront uses: the thumbnail, else the file itself. A video with no
+      // thumbnail has no image to show at all — its URL is a video, not a picture — so it gets
+      // a dark tile and the play mark rather than a broken image and its alt text.
+      var src = media.thumbnailUrl || (media.type === "VIDEO" ? "" : media.url);
+      html += src
+        ? '<div class="imagyn-carousel__media-wrap">' +
+          '<img class="imagyn-carousel__media" src="' + escapeHtml(src) + '" alt="' + escapeHtml(mediaAlt) + '" loading="lazy" />' +
+          (media.type === "VIDEO" ? PLAY_ICON : "") +
+          "</div>"
+        : '<div class="imagyn-carousel__media-wrap" role="img" aria-label="' + escapeHtml(mediaAlt) + '"' +
+          ' style="min-height:120px;background:#1f2420;display:flex;align-items:center;justify-content:center">' +
+          PLAY_ICON +
+          "</div>";
     }
 
     html += '<div class="imagyn-carousel__content">';

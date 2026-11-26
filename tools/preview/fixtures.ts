@@ -57,10 +57,18 @@ function review(index: number) {
     product: { id: `prod_${index % PRODUCTS.length}`, name: PRODUCTS[index % PRODUCTS.length] },
     // A real file, not "": a stored ReviewMedia row always has a url, and React 19 reports an
     // empty src as an error because the browser would refetch the page for it.
+    // Review 0 carries a VIDEO as well as a photo, because a video thumbnail and its delete
+    // control are laid out differently from a photo's, and the real admin showed the delete
+    // button sitting over the play mark — something a photo-only fixture never draws.
     media:
-      index % 3 === 0
-        ? [{ id: `m_${index}`, type: "IMAGE", url: "/preview-media/one.svg", thumbnailUrl: "/preview-media/one.svg" }]
-        : [],
+      index === 0
+        ? [
+            { id: `m_${index}`, type: "IMAGE", url: "/preview-media/one.svg", thumbnailUrl: "/preview-media/one.svg" },
+            { id: `v_${index}`, type: "VIDEO", url: "/preview-media/clip.mp4", thumbnailUrl: null },
+          ]
+        : index % 3 === 0
+          ? [{ id: `m_${index}`, type: "IMAGE", url: "/preview-media/one.svg", thumbnailUrl: "/preview-media/one.svg" }]
+          : [],
     reward: null,
   };
 }
@@ -78,7 +86,31 @@ export function reviewsLoaderData({ empty = false, error = false } = {}) {
     nextCursor: empty ? null : "rev_11",
     hasMore: !empty,
     totalCount: empty ? 0 : 83,
-    aiSummaries: {},
+    // A real-length summary for the first product, so the detail panel draws its "What
+    // customers say" block. It was empty here, which is why the panel's overlap — summary
+    // painted over the Customer/Product rows — was only found in the real admin.
+    aiSummaries:
+      empty || error
+        ? {}
+        : {
+            prod_0: {
+              id: "sum_rev",
+              productId: "prod_0",
+              summary:
+                "Customers generally praise the Brown Ceramic Plate for its beauty, substantial weight, " +
+                "and premium finish. Many appreciate its handmade feel and unique imperfections. However, " +
+                "some reviews mention minor issues like slight colour discrepancies and small scuffs upon " +
+                "arrival. Overall, the product is well received, with a few mixed experiences.",
+              positives: ["Beautiful finish", "Substantial weight"],
+              negatives: ["Colour discrepancies"],
+              recommendation: "This product is best for those seeking a beautiful, everyday ceramic plate.",
+              reviewCountUsed: 16,
+              provider: "openai",
+              modelUsed: "gpt-4o-mini",
+              generatedAt: new Date("2026-11-08").toISOString(),
+              updatedAt: new Date("2026-11-08").toISOString(),
+            },
+          },
     error: error ? "The database did not respond in time." : null,
     search: "",
     status: "",

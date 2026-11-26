@@ -53,7 +53,7 @@ test.describe("the preview is the storefront's own rendering", () => {
 
     const frame = frameOf(page);
     await expect(frame.locator(".imagyn-carousel__slide").first()).toBeVisible();
-    await expect(frame.locator(".imagyn-carousel__slide")).toHaveCount(4);
+    await expect(frame.locator(".imagyn-carousel__slide")).toHaveCount(5);
     await expect(frame.locator(".imagyn-review-card__title").first()).toContainText("Exactly what I hoped for");
   });
 
@@ -270,4 +270,22 @@ test("has no serious or critical accessibility violations", async ({ page }) => 
     .map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length} node(s))`);
 
   expect(blocking, blocking.join("\n")).toEqual([]);
+});
+
+// Found in the real admin: a video-only review drew a broken image with its alt text, because
+// the preview passed the first PHOTO's URL — "" for a review with none — as the video's source.
+test("a video with no thumbnail is a play tile, never a broken image", async ({ page }) => {
+  await page.goto(CAROUSEL);
+  const frame = frameOf(page);
+
+  const slide = frame.locator('.imagyn-carousel__slide[data-review-id="p5"]');
+  await expect(slide).toBeAttached();
+  await expect(slide.getByRole("img", { name: /^Video from Video QA Tester's review/ })).toBeAttached();
+  await expect(slide.locator(".imagyn-carousel__media-play")).toBeAttached();
+
+  // No <img> anywhere in the frame with an empty or missing source.
+  const emptySources = await frame
+    .locator("img")
+    .evaluateAll((images) => images.filter((image) => !(image as HTMLImageElement).getAttribute("src")).length);
+  expect(emptySources).toBe(0);
 });

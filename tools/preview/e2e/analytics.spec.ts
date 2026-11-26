@@ -158,3 +158,21 @@ test("has no serious or critical accessibility violations", async ({ page }) => 
 
   expect(blocking, blocking.join("\n")).toEqual([]);
 });
+
+// Found in the real admin on Verve Online.
+test.describe("fixes from the embedded-admin check", () => {
+  // The count is scoped to the selected range. "in total" said the opposite, and read
+  // "0 created in total" on a store with 55 requests.
+  test("says the request count is for the period, not the store", async ({ page }) => {
+    await page.goto(ANALYTICS);
+
+    await expect(page.getByText(/created in this period/)).toBeVisible();
+    await expect(page.getByText(/created in total/)).toHaveCount(0);
+  });
+
+  test("carries no Reviews workspace tabs", async ({ page }) => {
+    await page.goto(ANALYTICS);
+
+    await expect(page.getByRole("navigation", { name: "Reviews workspace" })).toHaveCount(0);
+  });
+});

@@ -196,17 +196,20 @@ export function ReviewDetailPanel({
         <div className={styles.detailBody}>
           <p className={styles.reviewText}>{review.content}</p>
 
+          {/* An app-owned box, not s-box + s-stack. Both hosts lay out as display: contents in
+              the Polaris build this app loads, so inside .detailBody's grid the background kept
+              the height of the heading alone and the summary text overflowed it — painted
+              straight over the Customer / Product rows below. Found in the real admin on Verve
+              Online; the harness fixture had no summary, so it never drew this block. */}
           {aiSummary ? (
-            <s-box padding="base" background="subdued" borderRadius="base">
-              <s-stack direction="block" gap="small-200">
-                <s-text type="strong">What customers say about this product</s-text>
-                <s-paragraph>{aiSummary.summary}</s-paragraph>
-                {aiSummary.recommendation ? <s-paragraph>{aiSummary.recommendation}</s-paragraph> : null}
-                <RouterLink className={styles.inlineLink} to={`/app/products/${review.productId}`}>
-                  View full analysis
-                </RouterLink>
-              </s-stack>
-            </s-box>
+            <section className={styles.summaryBox} aria-label="What customers say about this product">
+              <p className={styles.summaryTitle}>What customers say about this product</p>
+              <p className={styles.summaryText}>{aiSummary.summary}</p>
+              {aiSummary.recommendation ? <p className={styles.summaryText}>{aiSummary.recommendation}</p> : null}
+              <RouterLink className={styles.inlineLink} to={`/app/products/${review.productId}`}>
+                View full analysis
+              </RouterLink>
+            </section>
           ) : null}
 
           {/* Labelled facts in columns, which is how a merchant scans a record rather than

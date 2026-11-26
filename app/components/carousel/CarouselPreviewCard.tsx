@@ -21,6 +21,10 @@ export interface PreviewReview {
    * it. This component ignores them — it never drew the product row — but the rebuilt
    * preview frame is a port of that renderer and needs them rather than inventing numbers.
    */
+  /** The review's video and its thumbnail, when it has one. The rebuilt preview draws the
+   *  thumbnail, as the storefront does; the legacy card above ignores both. */
+  videoUrl?: string | null;
+  videoThumbnail?: string | null;
   productImage?: string | null;
   productTotalReviews?: number;
   productAverageRating?: number;
