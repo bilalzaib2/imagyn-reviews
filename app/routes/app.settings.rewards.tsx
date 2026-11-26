@@ -11,6 +11,8 @@ import { Metric, MetricRow } from "../components/ui/Metric";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import { getOrCreateStore } from "../services/store.server";
 import { getRewardSettings, getRewardStats, updateRewardSettings, type RewardSettings } from "../services/rewards.server";
+import { RewardsScreen } from "../components/settings/RewardsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Rewards & Engagement > Review Rewards. Deliberately Free-tier (see
@@ -71,7 +73,14 @@ const VALUE_TYPE_OPTIONS = [
   { label: "Fixed amount off", value: "fixed_amount" },
 ];
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsRewardsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <RewardsScreen /> : <LegacySettingsRewardsPage />;
+}
+
+function LegacySettingsRewardsPage() {
   const { settings, stats } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<ActionData>();
   const isSaving = fetcher.state !== "idle";

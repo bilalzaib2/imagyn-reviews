@@ -240,6 +240,27 @@ const SCREENS: Record<
     element: <SettingsModerationPage />,
     data: settingsModerationLoaderData(),
   },
+  "settings-trust-next": {
+    label: "Settings › Trust — redesign",
+    path: "/app/settings/trust",
+    element: <SettingsTrustPage />,
+    data: settingsTrustLoaderData(),
+    redesign: true,
+  },
+  "settings-rewards-next": {
+    label: "Settings › Rewards — redesign",
+    path: "/app/settings/rewards",
+    element: <SettingsRewardsPage />,
+    data: settingsRewardsLoaderData(),
+    redesign: true,
+  },
+  "settings-rewards-next-off": {
+    label: "Settings › Rewards — redesign, off",
+    path: "/app/settings/rewards",
+    element: <SettingsRewardsPage />,
+    data: settingsRewardsLoaderData({ enabled: false, empty: true }),
+    redesign: true,
+  },
   "settings-requests-next": {
     label: "Settings › Request scheduling — redesign",
     path: "/app/settings/requests",

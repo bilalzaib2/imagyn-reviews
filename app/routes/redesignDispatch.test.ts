@@ -29,6 +29,14 @@ interface FlaggedRoute {
    */
   droppedIntents?: Record<string, string>;
   /**
+   * This route's action dispatches on its fields, not on an intent.
+   *
+   * Rewards is the one: its action reads the six values directly. Both renderings must
+   * therefore submit NO intent — a rebuilt screen that invented one would post something the
+   * action silently ignores, and the field comparison below would not notice.
+   */
+  intentless?: boolean;
+  /**
    * Intents only the rebuilt screen submits, each with the reason.
    *
    * The bar is the same as for a dropped one: the action must handle it and its contract test
@@ -70,6 +78,17 @@ const FLAGGED: FlaggedRoute[] = [
     route: "app/routes/app.products.tsx",
     screen: "app/components/products/ProductsScreen.tsx",
     legacyComponent: "LegacyProductsPage",
+  },
+  {
+    route: "app/routes/app.settings.rewards.tsx",
+    screen: "app/components/settings/RewardsScreen.tsx",
+    legacyComponent: "LegacySettingsRewardsPage",
+    intentless: true,
+  },
+  {
+    route: "app/routes/app.settings.trust.tsx",
+    screen: "app/components/settings/TrustScreen.tsx",
+    legacyComponent: "LegacySettingsTrustPage",
   },
   {
     route: "app/routes/app.settings.requests.tsx",
@@ -143,8 +162,13 @@ function submittedIntents(source: string): Set<string> {
     if (!declaration) continue;
     for (const [, literal] of declaration[1].matchAll(/"([^"]+)"/g)) intents.add(literal);
   }
-  // formData.append("_intent", "x")
-  for (const [, value] of source.matchAll(/_intent",\s*"([^"]+)"/g)) intents.add(value);
+  // formData.append("_intent", "x") and formData.set("_intent", "x").
+  //
+  // The bare `intent` spelling is matched too: Trust's action reads formData.get("intent"),
+  // not "_intent". That split is real and deliberate across this codebase — the Dashboard's
+  // recheck posts the same way — so the extractor follows it rather than the screens being
+  // tidied to one spelling, which would change what the server receives.
+  for (const [, value] of source.matchAll(/\b_?intent",\s*"([^"]+)"/g)) intents.add(value);
 
   return intents;
 }
@@ -262,7 +286,7 @@ describe("flagged routes have something to check", () => {
 
 describe.each(FLAGGED)(
   "$route",
-  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {} }) => {
+  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {}, intentless = false }) => {
   const routeSource = readFileSync(route, "utf8");
   const screenSource = [screen, ...screenParts].map((path) => readFileSync(path, "utf8")).join("\n");
 
@@ -300,6 +324,12 @@ describe.each(FLAGGED)(
     const legacy = submittedIntents(routeSource);
     const rebuilt = submittedIntents(screenSource);
     const expected = [...legacy, ...Object.keys(addedIntents)].filter((intent) => !(intent in droppedIntents));
+
+    if (intentless) {
+      expect(legacy.size, "this route was marked intentless but the legacy screen posts one").toBe(0);
+      expect(rebuilt.size, "the rebuilt screen posts an intent this action does not read").toBe(0);
+      return;
+    }
 
     expect(legacy.size, "the legacy screen submits no intents — has it moved?").toBeGreaterThan(0);
     expect([...rebuilt].sort()).toEqual([...new Set(expected)].sort());

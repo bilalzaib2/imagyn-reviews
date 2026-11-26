@@ -25,6 +25,8 @@ import {
   REVIEW_PRACTICES_THRESHOLD,
   buildPillarViews,
 } from "../services/trustCertification.presentation";
+import { TrustScreen } from "../components/settings/TrustScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Trust & Certification — the merchant-facing control surface for the IMAGYN Trust
@@ -72,7 +74,14 @@ const formatTimestamp = (value: Date) =>
     new Date(value),
   );
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsTrustPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <TrustScreen /> : <LegacySettingsTrustPage />;
+}
+
+function LegacySettingsTrustPage() {
   const { storeDomain, trust } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<ActionData>();
   const isBusy = fetcher.state !== "idle";

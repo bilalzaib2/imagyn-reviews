@@ -274,3 +274,101 @@
     gap: var(--space-1);
   }
 }
+
+/* ------------------------------------------------------------------ Status hero */
+
+.statusHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.statusHeroBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.statusSummary {
+  margin: 0;
+  max-width: 40rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+}
+
+/* ------------------------------------------------------------------ Requirement list */
+
+.pillarList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.pillarItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+
+.pillarItem + .pillarItem {
+  border-top: 1px solid var(--color-border);
+}
+
+.pillarHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pillarTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pillarDetail {
+  margin: 0;
+  max-width: 44rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.pillarTrack {
+  height: 6px;
+  max-width: 24rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-strong);
+  overflow: hidden;
+}
+
+.pillarFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-brand);
+}
+
+.pillarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A figure whose number means something has gone wrong. Only applied when it is non-zero —
+   a red "0 failed" is a warning about nothing. */
+.figureCritical {
+  border-color: #eec4bd;
+  background: #fdf1ef;
+}
