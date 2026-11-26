@@ -845,6 +845,11 @@ export function productsLoaderData({ empty = false, syncing = false, error = fal
         rating3Count: 2,
         rating2Count: 1,
         rating1Count: 0,
+        productGroupId: null,
+        // Deliberately not the same value as updatedAt, and null on one row. The rebuilt
+        // screen's "Last synced" column reads this field, not updatedAt — review-stat
+        // recalculation touches updatedAt, which is why the schema keeps the two apart.
+        lastSyncedAt: index === 1 ? null : new Date("2026-10-28").toISOString(),
         createdAt: new Date("2026-09-01").toISOString(),
         updatedAt: new Date("2026-11-02").toISOString(),
       }));
@@ -858,6 +863,9 @@ export function productsLoaderData({ empty = false, syncing = false, error = fal
     syncState: syncing
       ? { status: "running", total: 12, synced: 5, failed: 0, startedAt: new Date().toISOString(), finishedAt: null, error: null }
       : { status: "idle", total: 12, synced: 12, failed: 0, startedAt: null, finishedAt: new Date("2026-11-02").toISOString(), error: null },
+    // Catalogue-wide, so deliberately larger than the page on screen: the rebuilt screen must
+    // report the catalogue, not the five rows it happens to be rendering.
+    coverage: empty ? { totalProducts: 0, withoutReviews: 0 } : { totalProducts: 12, withoutReviews: 4 },
     error: error ? "Shopify did not respond. Your products are unchanged." : null,
   };
 }

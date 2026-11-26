@@ -67,6 +67,11 @@ const FLAGGED: FlaggedRoute[] = [
     },
   },
   {
+    route: "app/routes/app.products.tsx",
+    screen: "app/components/products/ProductsScreen.tsx",
+    legacyComponent: "LegacyProductsPage",
+  },
+  {
     route: "app/routes/app.requests.tsx",
     screen: "app/components/requests/RequestsScreen.tsx",
     screenParts: [

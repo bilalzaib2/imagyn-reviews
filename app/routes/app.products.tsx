@@ -21,7 +21,7 @@ import { Table, type TableColumn } from "../components/ui/Table";
 import { Card } from "../components/ui/Card";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import { getOrCreateStore, getProductSyncState, startProductSync, type ProductSyncState } from "../services/store.server";
-import { getProductsPage } from "../services/product.server";
+import { getProductReviewCoverage, getProductsPage } from "../services/product.server";
 import { isProductSyncInProgress, runProductSync } from "../services/productSync.server";
 import {
   historyForNextPage,
@@ -32,6 +32,8 @@ import {
   serializeCursorHistory,
   totalPagesFor,
 } from "../services/cursorPagination.shared";
+import { ProductsScreen } from "../components/products/ProductsScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import shellStyles from "../styles/app.shell.module.css";
 import styles from "../styles/app.products.module.css";
 
@@ -54,6 +56,15 @@ type LoaderData = {
   totalCount: number;
   search: string;
   syncState: ProductSyncState | null;
+  /**
+   * Catalogue-wide review coverage: how many products exist and how many have no review yet.
+   *
+   * Two indexed COUNTs against Product.totalReviews, the same call the Dashboard already
+   * makes — see getProductReviewCoverage. It is here rather than counted in the screen
+   * because the screen only ever holds one page: counting there would report "25 products"
+   * to a store with four hundred. Null when the catalogue could not be read at all.
+   */
+  coverage: { totalProducts: number; withoutReviews: number } | null;
   error: string | null;
 };
 
@@ -66,9 +77,10 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
 
   try {
     const store = await getOrCreateStore(session.shop);
-    const [page, syncState] = await Promise.all([
+    const [page, syncState, coverage] = await Promise.all([
       getProductsPage(store.id, { search, cursor, limit: PRODUCTS_PAGE_SIZE }),
       getProductSyncState(store.id),
+      getProductReviewCoverage(store.id),
     ]);
 
     return {
@@ -78,6 +90,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       totalCount: page.totalCount,
       search: search ?? "",
       syncState,
+      coverage,
       error: null,
     };
   } catch (error) {
@@ -88,6 +101,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       totalCount: 0,
       search: search ?? "",
       syncState: null,
+      coverage: null,
       error: error instanceof Error ? error.message : "Unable to load products.",
     };
   }
@@ -165,7 +179,19 @@ const formatCount = (value: number) => new Intl.NumberFormat("en").format(value)
 
 const POLL_INTERVAL_MS = 1500;
 
+/**
+ * One route, two renderings, chosen per store by the redesign flag.
+ *
+ * The loader and the action are shared, so both renderings talk to the same server. The
+ * rebuilt screen posts the same single `sync-products` intent and polls the same status route.
+ */
 export default function ProductsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <ProductsScreen /> : <LegacyProductsPage />;
+}
+
+function LegacyProductsPage() {
   const {
     products,
     nextCursor,

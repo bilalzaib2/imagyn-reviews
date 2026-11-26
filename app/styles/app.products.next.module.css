@@ -1,0 +1,237 @@
+/* The rebuilt Products catalogue.
+   ------------------------------
+   Separate from app.products.module.css: both screens exist at once behind the per-store flag.
+   Deleted with the legacy screen when the flag retires. */
+
+.pageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pageIntro {
+  margin-top: var(--space-3);
+}
+
+/* ------------------------------------------------------------------ Sync progress */
+
+.syncPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.syncLabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.syncTrack {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-strong);
+  overflow: hidden;
+}
+
+.syncFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-brand);
+  transition: width 240ms ease;
+}
+
+/* Before Shopify reports a catalogue total there is no percentage to draw, so the bar paces
+   instead of claiming a position. */
+.syncFillIndeterminate {
+  width: 35%;
+  animation: products-sync-pace 1400ms ease-in-out infinite;
+}
+
+@keyframes products-sync-pace {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(285%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .syncFill {
+    transition: none;
+  }
+
+  .syncFillIndeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+
+/* ------------------------------------------------------------------ Coverage */
+
+.coverage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.coverageFigures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.coverageItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coverageValue {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.coverageLabel {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Search and results */
+
+.searchField {
+  max-width: 34rem;
+}
+
+.resultCount {
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ Rows */
+
+.productCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.productCell:hover .productName {
+  text-decoration: underline;
+}
+
+.productImage,
+.productImagePlaceholder {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  object-fit: cover;
+  background: var(--color-surface-muted);
+}
+
+.productMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.productName,
+.productSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.productName {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.productSub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.rating {
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ratingStar {
+  color: var(--color-star);
+}
+
+.noReviews {
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Pagination */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.pageInfo {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ Empty state */
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.emptyBody {
+  margin: 0;
+  max-width: 32rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 749px) {
+  .coverageFigures {
+    gap: var(--space-5);
+  }
+
+  .coverageValue {
+    font-size: var(--text-xl);
+  }
+}
