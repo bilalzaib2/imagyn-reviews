@@ -72,6 +72,16 @@ const FLAGGED: FlaggedRoute[] = [
     legacyComponent: "LegacyProductsPage",
   },
   {
+    route: "app/routes/app.settings.requests.tsx",
+    screen: "app/components/settings/RequestSchedulingScreen.tsx",
+    legacyComponent: "LegacySettingsRequestsPage",
+  },
+  {
+    route: "app/routes/app.settings.moderation.tsx",
+    screen: "app/components/settings/ModerationScreen.tsx",
+    legacyComponent: "LegacySettingsModerationPage",
+  },
+  {
     route: "app/routes/app.settings.import.tsx",
     screen: "app/components/settings/ImportScreen.tsx",
     legacyComponent: "LegacyImportReviewsPage",
@@ -161,13 +171,13 @@ function submittedFields(source: string): Set<string> {
     }
   }
 
-  // `formData.append("fieldName", value)`.
+  // `formData.append("fieldName", value)` and `formData.set("fieldName", value)`.
   //
-  // Both Import screens build their payload field by field this way rather than from an
-  // object literal, so without this the extractor found nothing on either side and the
-  // comparison asserted nothing at all. It also strengthens Requests, whose bulk ids are
-  // appended one at a time precisely because the action reads them with getAll.
-  for (const [, name] of source.matchAll(/\.append\(\s*"([^"]+)"/g)) fields.add(name);
+  // The settings screens build their payload field by field this way rather than from an
+  // object literal, so without this the extractor found nothing on either side of those
+  // routes and the comparison asserted nothing at all. It also strengthens Requests, whose
+  // bulk ids are appended one at a time precisely because the action reads them with getAll.
+  for (const [, name] of source.matchAll(/\.(?:append|set)\(\s*"([^"]+)"/g)) fields.add(name);
 
   return fields;
 }

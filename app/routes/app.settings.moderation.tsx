@@ -14,6 +14,8 @@ import {
 } from "../services/store.server";
 import { getModerationSettings } from "../services/moderationRules.server";
 import { getNewReviewNotificationSettings } from "../services/reviewNotifications.server";
+import { ModerationScreen } from "../components/settings/ModerationScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Review Display > Publishing & Moderation. Split out of the former single
@@ -123,7 +125,14 @@ const MIN_RATING_OPTIONS = [
   { label: "1 star and up", value: "1" },
 ];
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsModerationPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <ModerationScreen /> : <LegacySettingsModerationPage />;
+}
+
+function LegacySettingsModerationPage() {
   const { moderation, newReviewNotification } = useLoaderData<typeof loader>();
   const moderationFetcher = useFetcher<ActionData>();
   const isSavingModeration = moderationFetcher.state !== "idle";

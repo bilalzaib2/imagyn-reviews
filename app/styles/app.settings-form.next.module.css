@@ -1,0 +1,276 @@
+/* Shared layout for the rebuilt settings subpages.
+   ----------------------------------------------
+   One stylesheet rather than one per screen: these pages are the same shape — a back link, an
+   intro, stacked sections of Polaris form controls, and one save row — and eight copies of
+   that would be eight things to keep in step.
+
+   It styles only what the app owns. Every field, switch, select and button inside is a Polaris
+   web component, unstyled here; see DESIGN.md's two-layer rule. */
+
+.pageTop {
+  margin-bottom: var(--space-2);
+}
+
+.pageIntro {
+  margin-bottom: var(--space-4);
+  max-width: 44rem;
+}
+
+/* A set of controls that belongs to the one above it. The inset says "these depend on that"
+   without a nested card. */
+.group {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--color-border);
+}
+
+/* Controls that are siblings, not dependents. */
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+/* ------------------------------------------------------------------ Save */
+
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.saveNote {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.saveNote:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ Explanatory surfaces */
+
+/* A short factual aside inside a section — what a setting will do, what the current value
+   means. Not a banner: a banner is for something that needs attention. */
+.note {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.noteTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* ------------------------------------------------------------------ Simple lists of records */
+
+.recordList {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.recordItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+}
+
+.recordItem + .recordItem {
+  border-top: 1px solid var(--color-border);
+}
+
+.recordBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.recordTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.recordSub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recordActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------ Figures */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.figureValue {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.figureLabel {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Empty state */
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.emptyBody {
+  margin: 0;
+  max-width: 32rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Modal */
+
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* ------------------------------------------------------------------ Timeline */
+
+/* The email schedule, drawn from the same day values the fields hold. Three rows, so a
+   merchant can see at a glance that both reminders count from the request rather than from
+   each other — which is what reviewRequestScheduler.server.ts actually does. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.timelineItem {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  position: relative;
+}
+
+.timelineItem + .timelineItem {
+  border-top: 1px solid var(--color-border);
+}
+
+.timelineItemOff {
+  opacity: 0.6;
+}
+
+.timelineDay {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineItemOff .timelineDay {
+  color: var(--color-text-muted);
+}
+
+.timelineBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.timelineTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.timelineNote {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Banner actions */
+
+/* An action inside a banner. An app-owned row rather than a named slot, since a slot this
+   Polaris build does not render drops its child into the banner body. */
+.bannerActions {
+  display: flex;
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 749px) {
+  .timelineItem {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}

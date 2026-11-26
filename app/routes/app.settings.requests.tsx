@@ -14,6 +14,8 @@ import { getStorePermissions } from "../services/permissions";
 import { emailTemplateService } from "../services/emailTemplate.server";
 import { resolveSenderIdentity } from "../services/emailSenderIdentity.server";
 import { ORDER_AUTOMATION_ENABLED, SHOPIFY_PROTECTED_CUSTOMER_DATA_APPROVED } from "../config/features";
+import { RequestSchedulingScreen } from "../components/settings/RequestSchedulingScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.management.module.css";
 
 // Settings > Review Collection > Request Scheduling. Split out of the former single
@@ -157,7 +159,14 @@ const TRIGGER_OPTIONS = [
   { label: "After order archived (Coming soon)", value: "archived" },
 ];
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsRequestsPage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <RequestSchedulingScreen /> : <LegacySettingsRequestsPage />;
+}
+
+function LegacySettingsRequestsPage() {
   const {
     autoRequestEnabled,
     autoRequestDelayDays,
