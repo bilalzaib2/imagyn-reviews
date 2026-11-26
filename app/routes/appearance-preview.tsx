@@ -528,6 +528,13 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
         window.ImagynAppearance.apply(event.data.tokens);
       }
     });
+
+    // Tells the parent this frame is listening. The rebuilt Brand screen posts its first
+    // draft on this signal rather than on the iframe's load event, which can fire before
+    // this script has run. The screen that shipped still uses onLoad and is unaffected.
+    if (window.parent !== window) {
+      window.parent.postMessage({ source: "imagyn-appearance-preview-ready" }, window.location.origin);
+    }
   </script>
 </body>
 </html>`;

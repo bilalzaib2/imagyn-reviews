@@ -241,13 +241,16 @@ export function appearanceLoaderData({ fresh = true, pro = true } = {}) {
     tokens: getDefaultAppearanceTokens(),
     preset: "editorial",
     canUseBrandStudio: pro,
+    // `isActive` on each, and `surfaceOverrides` as the keyed object the loader builds. They
+    // were missing and an empty array respectively, so the harness could never show which
+    // saved theme was in use, nor a widget with its own look.
     savedThemes: fresh
       ? []
       : [
-          { id: "t1", name: "Holiday", preset: "amber", createdAt: new Date("2026-10-01").toISOString() },
-          { id: "t2", name: "Everyday", preset: "ink", createdAt: new Date("2026-09-12").toISOString() },
+          { id: "t1", name: "Holiday", preset: "amber", isActive: false, createdAt: new Date("2026-10-01").toISOString() },
+          { id: "t2", name: "Everyday", preset: "ink", isActive: true, createdAt: new Date("2026-09-12").toISOString() },
         ],
-    surfaceOverrides: [],
+    surfaceOverrides: fresh ? {} : { trust_badge: { colors: { starColor: "#1f3a34" } } },
   };
 }
 

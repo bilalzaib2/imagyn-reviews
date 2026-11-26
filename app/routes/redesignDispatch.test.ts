@@ -88,6 +88,11 @@ const FLAGGED: FlaggedRoute[] = [
     legacyComponent: "LegacyProductsPage",
   },
   {
+    route: "app/routes/app.appearance.tsx",
+    screen: "app/components/settings/AppearanceScreen.tsx",
+    legacyComponent: "LegacyAppearancePage",
+  },
+  {
     route: "app/routes/app.widgets_.carousel.tsx",
     screen: "app/components/carousel/CarouselScreen.tsx",
     legacyComponent: "LegacyCarouselCustomizePage",

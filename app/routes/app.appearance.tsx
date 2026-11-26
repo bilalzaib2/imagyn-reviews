@@ -37,6 +37,8 @@ import {
   resetSurfaceOverride,
 } from "../services/surfaceBrandOverride.server";
 import shellStyles from "../styles/app.shell.module.css";
+import { AppearanceScreen } from "../components/settings/AppearanceScreen";
+import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.appearance.module.css";
 
 type LoaderData = {
@@ -404,7 +406,14 @@ function ReservedNote({ label }: { label: string }) {
 
 type PreviewMode = "desktop" | "mobile";
 
+/** One route, two renderings, chosen per store by the redesign flag. */
 export default function AppearancePage() {
+  const redesign = useRedesignEnabled();
+
+  return redesign ? <AppearanceScreen /> : <LegacyAppearancePage />;
+}
+
+function LegacyAppearancePage() {
   const {
     tokens: initialTokens,
     preset: initialPreset,

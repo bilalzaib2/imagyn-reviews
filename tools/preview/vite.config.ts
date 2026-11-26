@@ -95,11 +95,18 @@ function previewRoutesPlugin(appRoot: string): Plugin {
       server.middlewares.use(async (request, response, next) => {
         const url = (request.url || "").split("?")[0];
 
-        if (url === "/widget-preview/carousel") {
-          const module = (await server.ssrLoadModule(join(appRoot, "app/routes/widget-preview.carousel.tsx"))) as {
-            loader: () => Promise<Response>;
+        // Both preview documents. The Brand screen's frame is appearance-preview.tsx, the
+        // carousel editor's is widget-preview.carousel.tsx; neither reads the request.
+        const PREVIEW_ROUTES: Record<string, string> = {
+          "/widget-preview/carousel": "app/routes/widget-preview.carousel.tsx",
+          "/appearance-preview": "app/routes/appearance-preview.tsx",
+        };
+
+        if (PREVIEW_ROUTES[url]) {
+          const module = (await server.ssrLoadModule(join(appRoot, PREVIEW_ROUTES[url]))) as {
+            loader: (args?: unknown) => Promise<Response>;
           };
-          const result = await module.loader();
+          const result = await module.loader({ request: new Request(`http://localhost${url}`) });
           const html = await result.text();
           response.statusCode = 200;
           response.setHeader("Content-Type", "text/html; charset=utf-8");

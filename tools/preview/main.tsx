@@ -206,6 +206,20 @@ const SCREENS: Record<
     element: <AppearancePage />,
     data: appearanceLoaderData(),
   },
+  "appearance-next": {
+    label: "Brand & appearance — redesign",
+    path: "/app/appearance",
+    element: <AppearancePage />,
+    data: appearanceLoaderData({ fresh: false }),
+    redesign: true,
+  },
+  "appearance-next-free": {
+    label: "Brand & appearance — redesign, Free plan",
+    path: "/app/appearance",
+    element: <AppearancePage />,
+    data: appearanceLoaderData({ pro: false }),
+    redesign: true,
+  },
   "appearance-free": {
     label: "Brand Studio — Free plan",
     path: "/app/appearance",
