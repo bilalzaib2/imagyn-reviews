@@ -1,8 +1,21 @@
-# Theme extension release — prepared, not deployed
+# Theme extension release — `imagyn-reviews-105`, released 2026-11-27
 
 `extensions/imagyn-review-widgets` changes reach storefronts only through
 `shopify app deploy` followed by a release of that version. A Railway deploy does not ship
-them. Nothing below has been deployed; each step needs its own approval.
+them.
+
+| | |
+|---|---|
+| Released | `imagyn-reviews-105`, commit `806c8a3`, 2026-11-27 |
+| Replaced | `imagyn-reviews-103` (2026-11-11, commit `7702fdd`) — the rollback target |
+| Skipped | `imagyn-reviews-104` (`a32e71f`), created unreleased, superseded by 105 |
+| App half | Railway deployment `364869da` (commit `a32e71f`) went out first, so the stylesheet's new variable was already being sent when 105 released |
+| Config | `shopify.app.toml` unchanged since 103: no scope, webhook, URL or proxy change |
+
+Verified after release in the Verve Online theme editor preview (the storefront itself is
+password-protected): the carousel renders, the product row appears on a block never
+customised in the Theme Editor, and dates and product names render at the readable muted
+grey. Keyboard scrolling was verified against the same script in the storefront harness.
 
 ## What this release changes
 
@@ -76,11 +89,13 @@ each arrow press moves one card (310px at 390, 329px at 1100) and Left moves bac
       `tools/storefront-harness/index.html` from a static server at the repo root and check
       the carousel at desktop and 390px
 
-## Release steps (owner approval required)
+## Release steps (as run)
 
-1. `shopify app deploy` — creates a new app version including the extension. Review the
-   version summary it prints before confirming.
-2. Release that version from the Partner Dashboard (or accept the release prompt).
+1. `shopify app deploy --no-release --version <tag> --message "<what and commit>"` — creates
+   the version without giving it to any merchant. Read the build output: it must show no
+   Liquid errors.
+2. `shopify app release --version <tag> --allow-updates` — never `--allow-deletes` unless an
+   extension is meant to go.
 3. On Verve Online's storefront, check a product page with the Review Carousel block:
    - product row present on each card
    - any video review without a thumbnail shows the dark tile, not a broken image
@@ -88,8 +103,21 @@ each arrow press moves one card (310px at 390, 329px at 1100) and Left moves bac
 `shopify app deploy` also pushes `shopify.app.toml`. Diff it against the released
 configuration first; nothing in this pass changes it.
 
+### 5. A Liquid comment moved out of the carousel's opening tag
+
+`blocks/review_carousel.liquid` (`806c8a3`). Every deploy reported `LiquidHTMLSyntaxError:
+Expected HtmlTagClose but got EndOfInput` because a `{%- comment -%}` sat inside the `<div>`'s
+attribute list. The block rendered correctly (the warning is in 103 too). Rendering is
+unchanged; the deploy log is now clean.
+
+## Known, not caused by this release
+
+- The carousel's product row shows name and rating but no thumbnail on Verve Online, in
+  both the admin preview and the storefront: those products have no `featuredImage` stored.
+
 ## Rollback
 
-Release the previous app version from the Partner Dashboard. Theme app extension assets are
+`shopify app release --version imagyn-reviews-103 --allow-updates`, or release 103 from the
+Partner Dashboard. Theme app extension assets are
 versioned with the app, so the earlier `review-carousel.js` returns with it. No data or
 setting is migrated by this release, so rolling back loses nothing.
