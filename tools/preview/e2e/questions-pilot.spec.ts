@@ -136,3 +136,18 @@ test("on a phone the question itself has room, and keeps its status and asker", 
   const row = page.getByRole("row").filter({ hasText: "Does it run true to size?" }).first();
   await expect(row.getByText(/Thomas Abernathy-Whitfield ·/)).toBeVisible();
 });
+
+// At ~700px the product column left the question 117px. Product now goes first and is shown
+// under the question instead.
+test("at a cramped width the question keeps room and still names its product", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto("/?screen=questions-next");
+
+  await expect(page.getByRole("columnheader", { name: "Product" })).toBeHidden();
+  const header = await page.getByRole("columnheader", { name: "Question" }).boundingBox();
+  expect(header!.width).toBeGreaterThan(180);
+
+  const row = page.getByRole("row").filter({ hasText: "Does it run true to size?" }).first();
+  // The hidden column cell still holds the name too; the visible one is the line under the question.
+  await expect(row.getByText("Merino Wool Crew Neck Sweater", { exact: false }).first()).toBeVisible();
+});

@@ -265,7 +265,10 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
     {
       key: "customer",
       header: "Customer",
-      width: "21%",
+      // No width, deliberately: the one auto column absorbs whatever the hidden columns free.
+      // With every column sized, a fixed-layout table handed that space to the checkbox column
+      // instead — found in the real admin at phone width, where it took 325px and left the
+      // customer's name truncated to "Redact…" in 86px. Reviews' text column works the same way.
       render: (request) => (
         <div className={styles.customerCell}>
           <span className={styles.customerName}>{request.name ?? "Unnamed customer"}</span>

@@ -535,6 +535,15 @@
           })
           .join("");
 
+        // The track is the element that scrolls, and the cards hold nothing focusable, so a
+        // keyboard user could never reach the reviews past the first page except through the
+        // arrow buttons — which are optional. Focusable, the track scrolls with the arrow keys
+        // natively; labelled, a screen reader says what it is.
+        if (reviews.length > 1) {
+          track.setAttribute("tabindex", "0");
+          track.setAttribute("aria-label", heading ? heading + ", scrollable" : "Customer reviews, scrollable");
+        }
+
         if (reviews.length <= 1) {
           return;
         }
@@ -559,6 +568,20 @@
             track.scrollBy({ left: scrollAmount(), behavior: reduceMotionBehavior });
           }
         };
+
+        // One card per arrow key, the same step as the arrow buttons. Left to the browser,
+        // mandatory scroll-snap turned a key press into a 16px nudge on a phone-width
+        // carousel. No wrap-around here, unlike goNext: that suits autoplay, but a keyboard
+        // user pressing Right at the end should stay at the end.
+        track.addEventListener("keydown", function (event) {
+          if (event.key === "ArrowRight") {
+            event.preventDefault();
+            track.scrollBy({ left: scrollAmount(), behavior: reduceMotionBehavior });
+          } else if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            goPrev();
+          }
+        });
 
         if (settings.showArrows) {
           controls.innerHTML =

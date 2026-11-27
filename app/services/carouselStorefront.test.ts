@@ -278,3 +278,28 @@ describe("a video review with no thumbnail", () => {
     expect(carouselCss).toContain(".imagyn-carousel__media-wrap--video-only");
   });
 });
+
+describe("the carousel is readable and reachable", () => {
+  // axe in the preview frame: the dashboard's muted colour, dimmed again by the shared 0.6
+  // opacity, rendered dates and product names at 2.4:1.
+  it("dims the muted text once, not twice", () => {
+    expect(carouselCssVariables(DEFAULT_CAROUSEL_SETTINGS)["--imagyn-carousel-muted-opacity"]).toBe("1");
+    expect(carouselCss).toContain(
+      "opacity: var(--imagyn-carousel-muted-opacity, var(--imagyn-color-text-muted-opacity, 0.6));",
+    );
+  });
+
+  // The track scrolls, and the cards hold nothing focusable: without this a keyboard user only
+  // reached later reviews through the optional arrow buttons.
+  it("makes the scrolling track focusable and labelled", () => {
+    expect(carouselJs).toContain('track.setAttribute("tabindex", "0")');
+    expect(carouselJs).toMatch(/track\.setAttribute\("aria-label",/);
+    expect(carouselCss).toContain(".imagyn-carousel__track:focus-visible");
+  });
+
+  it("moves one card per arrow key", () => {
+    expect(carouselJs).toMatch(/track\.addEventListener\("keydown"/);
+    expect(carouselJs).toContain('event.key === "ArrowRight"');
+    expect(carouselJs).toContain('event.key === "ArrowLeft"');
+  });
+});

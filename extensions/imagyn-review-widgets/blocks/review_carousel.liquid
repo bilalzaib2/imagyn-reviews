@@ -23,17 +23,21 @@
   param) or the store-wide one — the "product vs store context" the Review Carousel needs
   without a separate, third AI summary type.
 {% endcomment %}
+{% comment %}
+  Settings that now ALSO exist in Widgets → Review Carousel → Customize are emitted only when
+  the merchant changed them from this block's default. That makes the dashboard configuration
+  the base while still letting a deliberate Theme Editor choice win, so a block someone tuned
+  here keeps rendering exactly as it did. review-carousel.js reads these with
+  readExplicitSettings and merges accordingly.
+
+  This comment sits here rather than inside the <div> tag beside those attributes: there,
+  Shopify's HTML-aware Liquid parser reported "LiquidHTMLSyntaxError: Expected HtmlTagClose
+  but got EndOfInput" on every deploy, though the block rendered correctly.
+{% endcomment %}
 <div
   class="imagyn-carousel imagyn-carousel--align-{{ block.settings.text_align | escape }}"
   data-imagyn-carousel
   data-heading="{{ block.settings.heading | escape }}"
-  {%- comment -%}
-    Settings that now ALSO exist in Widgets → Review Carousel → Customize are emitted only when
-    the merchant changed them from this block's default. That makes the dashboard configuration
-    the base while still letting a deliberate Theme Editor choice win, so a block someone tuned
-    here keeps rendering exactly as it did. review-carousel.js reads these with
-    readExplicitSettings and merges accordingly.
-  {%- endcomment -%}
   data-review-count="{{ block.settings.review_count | escape }}"
   data-show-summary="{{ block.settings.show_summary | escape }}"
   data-product-id="{{ product.id }}"

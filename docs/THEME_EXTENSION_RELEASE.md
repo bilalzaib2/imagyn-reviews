@@ -1,12 +1,25 @@
-# Theme extension release — prepared, not deployed
+# Theme extension release — `imagyn-reviews-105`, released 2026-11-27
 
 `extensions/imagyn-review-widgets` changes reach storefronts only through
 `shopify app deploy` followed by a release of that version. A Railway deploy does not ship
-them. Nothing below has been deployed; each step needs its own approval.
+them.
+
+| | |
+|---|---|
+| Released | `imagyn-reviews-105`, commit `806c8a3`, 2026-11-27 |
+| Replaced | `imagyn-reviews-103` (2026-11-11, commit `7702fdd`) — the rollback target |
+| Skipped | `imagyn-reviews-104` (`a32e71f`), created unreleased, superseded by 105 |
+| App half | Railway deployment `364869da` (commit `a32e71f`) went out first, so the stylesheet's new variable was already being sent when 105 released |
+| Config | `shopify.app.toml` unchanged since 103: no scope, webhook, URL or proxy change |
+
+Verified after release in the Verve Online theme editor preview (the storefront itself is
+password-protected): the carousel renders, the product row appears on a block never
+customised in the Theme Editor, and dates and product names render at the readable muted
+grey. Keyboard scrolling was verified against the same script in the storefront harness.
 
 ## What this release changes
 
-Both changes are in the Review Carousel block only. No other block, Liquid file or schema
+All changes are in the Review Carousel block only. No other block, Liquid file or schema
 setting changes.
 
 ### 1. The product row appears on carousel blocks nobody customised
@@ -41,32 +54,48 @@ dashboard's default; a merchant who turned it off in the dashboard keeps it off.
 The admin's carousel preview already behaves this way, so after release the preview and the
 storefront match again.
 
-## Known storefront issues not in this release
+### 3. Carousel dates and product names meet contrast
 
-Found by axe inside the carousel preview, which runs the storefront stylesheet. Both are
-pre-existing and affect live stores today:
+`assets/imagyn-component-carousel.css`, plus `app/services/carouselSettings.shared.ts`
 
-- **Contrast.** Review dates and the product name render `#a6a6a6` on white (2.4:1, under
-  WCAG AA 4.5:1 for 13px text). The colour comes from the extension stylesheet's muted-text
-  rule, not from the merchant's brand settings.
-- **Keyboard access.** The carousel track is a scrollable region that cannot take focus
-  (`scrollable-region-focusable`), so keyboard users rely on the arrow buttons alone.
+- The dashboard's muted colour (`#6b6b6b` by default, 5.3:1 on white) was dimmed a second
+  time by the shared 0.6 opacity, rendering `#a6a6a6` (2.4:1, under WCAG AA).
+- The app now sends `--imagyn-carousel-muted-opacity: 1` with the colour, and the carousel's
+  date and product-name rule reads it. A response without carousel settings has neither
+  variable and keeps the previous look.
+- The app half ships with the Railway deploy and is harmless on its own (no stylesheet
+  reads the variable until this release).
 
-Neither is fixed here, to keep this release to the two changes above. Both are candidates for
-the next extension release.
+### 4. The carousel can be scrolled from the keyboard
+
+`assets/review-carousel.js`, `assets/imagyn-component-carousel.css`
+
+- The track is the element that scrolls and the cards hold nothing focusable, so with the
+  arrow buttons turned off a keyboard user could not reach later reviews
+  (`scrollable-region-focusable`).
+- With more than one review, the track gets `tabindex="0"` and an accessible name
+  ("<heading>, scrollable"); Left/Right move exactly one card (the arrow buttons' step);
+  a visible inset focus ring. Autoplay already pauses on focus.
+
+**Verified** against the real script and stylesheet in `tools/storefront-harness`, at 1100
+and 390px: axe reports no violations; the date renders `rgb(107,107,107)` at opacity 1;
+each arrow press moves one card (310px at 390, 329px at 1100) and Left moves back.
 
 ## Before releasing
 
 - [ ] `npx vitest run app/services/carouselStorefront.test.ts` passes
 - [ ] `git diff <last released extension commit> -- extensions/` shows only the files above
-- [ ] Open `tools/storefront-harness/index.html` from a static server at the repo root and
-      check the carousel at desktop and 390px
+- [ ] `node --import tsx tools/storefront-harness/build-payload.ts`, then open
+      `tools/storefront-harness/index.html` from a static server at the repo root and check
+      the carousel at desktop and 390px
 
-## Release steps (owner approval required)
+## Release steps (as run)
 
-1. `shopify app deploy` — creates a new app version including the extension. Review the
-   version summary it prints before confirming.
-2. Release that version from the Partner Dashboard (or accept the release prompt).
+1. `shopify app deploy --no-release --version <tag> --message "<what and commit>"` — creates
+   the version without giving it to any merchant. Read the build output: it must show no
+   Liquid errors.
+2. `shopify app release --version <tag> --allow-updates` — never `--allow-deletes` unless an
+   extension is meant to go.
 3. On Verve Online's storefront, check a product page with the Review Carousel block:
    - product row present on each card
    - any video review without a thumbnail shows the dark tile, not a broken image
@@ -74,8 +103,21 @@ the next extension release.
 `shopify app deploy` also pushes `shopify.app.toml`. Diff it against the released
 configuration first; nothing in this pass changes it.
 
+### 5. A Liquid comment moved out of the carousel's opening tag
+
+`blocks/review_carousel.liquid` (`806c8a3`). Every deploy reported `LiquidHTMLSyntaxError:
+Expected HtmlTagClose but got EndOfInput` because a `{%- comment -%}` sat inside the `<div>`'s
+attribute list. The block rendered correctly (the warning is in 103 too). Rendering is
+unchanged; the deploy log is now clean.
+
+## Known, not caused by this release
+
+- The carousel's product row shows name and rating but no thumbnail on Verve Online, in
+  both the admin preview and the storefront: those products have no `featuredImage` stored.
+
 ## Rollback
 
-Release the previous app version from the Partner Dashboard. Theme app extension assets are
+`shopify app release --version imagyn-reviews-103 --allow-updates`, or release 103 from the
+Partner Dashboard. Theme app extension assets are
 versioned with the app, so the earlier `review-carousel.js` returns with it. No data or
 setting is migrated by this release, so rolling back loses nothing.

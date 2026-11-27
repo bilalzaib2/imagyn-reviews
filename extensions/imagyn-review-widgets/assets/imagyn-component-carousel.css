@@ -152,6 +152,13 @@
   overflow: hidden;
 }
 
+/* The track takes keyboard focus (review-carousel.js sets tabindex), so it needs a ring the
+   theme cannot hide. Inset, because the viewport clips anything drawn outside the track. */
+.imagyn-carousel__track:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
 .imagyn-carousel__track {
   display: flex;
   /* The track is a <ul> (semantically correct — the cards are a list of reviews), but
@@ -864,6 +871,12 @@ a.imagyn-carousel__product:hover {
 .imagyn-carousel__product-name,
 .imagyn-review-card__date {
   color: var(--imagyn-carousel-muted-color, inherit);
+  /* The muted colour is already muted. Dimming it again with the shared 0.6 opacity took the
+     dashboard default #6b6b6b (5.3:1 on white) to #a6a6a6 (2.4:1), under WCAG AA. The app
+     sends --imagyn-carousel-muted-opacity: 1 alongside the colour; a response without
+     carousel settings has neither, inherits the text colour, and keeps the 0.6 that makes it
+     secondary. */
+  opacity: var(--imagyn-carousel-muted-opacity, var(--imagyn-color-text-muted-opacity, 0.6));
 }
 
 /* Truncation. The clamp count is a variable, and "full" resolves it to `unset`, which removes
