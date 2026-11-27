@@ -145,13 +145,17 @@ export function QuestionsScreen() {
           <div>
             <p className={styles.questionBody}>{question.body}</p>
             {question.answer ? <p className={styles.answerPreview}>{question.answer}</p> : null}
-            {/* What the narrow table drops — status, who asked, which product — carried here
-                instead, so on a phone the question still has room and nothing becomes
-                unreachable. Hidden at full width, where those columns show it. */}
+            {/* What the narrower table drops, carried here so the question keeps room and nothing
+                becomes unreachable: the product once the table is cramped (it goes first, as on
+                Reviews), then status and asker too once it is narrow. Hidden at full width,
+                where the columns show all three. */}
             <div className={styles.narrowMeta}>
-              <s-badge tone={statusToneFor(question)}>{statusLabelFor(question)}</s-badge>
+              <span className={styles.metaNarrowOnly}>
+                <s-badge tone={statusToneFor(question)}>{statusLabelFor(question)}</s-badge>
+              </span>
               <span>
-                {question.askerName} · {question.product?.name ?? question.productTitle ?? "Store"}
+                <span className={styles.metaNarrowOnly}>{question.askerName} · </span>
+                {question.product?.name ?? question.productTitle ?? "Store"}
               </span>
             </div>
           </div>
@@ -162,6 +166,8 @@ export function QuestionsScreen() {
         header: "Product",
         width: "16%",
         hideOnNarrow: true,
+        // At ~700px it left the question 117px — two words and an ellipsis.
+        hideOnCramped: true,
         render: (question) => (
           <span className={styles.product}>{question.product?.name ?? question.productTitle ?? "Store"}</span>
         ),

@@ -228,22 +228,37 @@
   margin-top: var(--space-4);
 }
 
-/* Status, asker and product, under the question — only while the table has dropped those
-   columns. The two conditions mirror ui/table.module.css's hideOnNarrow exactly, so the line
-   appears precisely when the columns go. */
+/* Product, then status and asker, under the question — only while the table has dropped
+   those columns. The conditions mirror ui/table.module.css exactly: hideOnCramped at a table
+   of 820px or less, hideOnNarrow at 560px (or a 640px viewport), so each piece appears
+   precisely when its column goes. */
 .narrowMeta {
   display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.metaNarrowOnly {
+  display: none;
+}
+
+@container (max-width: 820px) {
+  .narrowMeta {
+    display: flex;
+  }
 }
 
 @media (max-width: 640px) {
   .narrowMeta {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+  }
+
+  .metaNarrowOnly {
+    display: inline;
   }
 
   .rowActions {
@@ -253,14 +268,8 @@
 }
 
 @container (max-width: 560px) {
-  .narrowMeta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+  .metaNarrowOnly {
+    display: inline;
   }
 
   .rowActions {

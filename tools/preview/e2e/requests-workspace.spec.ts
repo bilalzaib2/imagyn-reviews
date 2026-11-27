@@ -612,3 +612,25 @@ test.describe("the request actions are on screen as soon as a request opens", ()
     });
   }
 });
+
+// Found in the real admin at phone width: every column had a width, so the fixed-layout table
+// handed the space freed by hidden columns to the checkbox column — 325px of empty checkbox
+// column, and the customer's name cut to "Redact…" in 86px.
+test.describe("the customer column takes the space hidden columns free", () => {
+  for (const width of [465, 700, 1280]) {
+    test(`at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/?screen=requests-next");
+
+      const widths = await page.evaluate(() => {
+        const ths = [...document.querySelectorAll("table thead th")] as HTMLElement[];
+        return {
+          checkbox: ths[0].getBoundingClientRect().width,
+          customer: ths.find((th) => th.textContent?.trim() === "Customer")!.getBoundingClientRect().width,
+        };
+      });
+      expect(widths.checkbox, `checkbox column ${widths.checkbox}px`).toBeLessThan(60);
+      expect(widths.customer, `customer column ${widths.customer}px`).toBeGreaterThan(200);
+    });
+  }
+});
