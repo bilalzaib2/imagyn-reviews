@@ -247,3 +247,23 @@ Done locally, verified:
   App: typecheck, 2,996 unit tests, 466 browser tests, build. Site: tsc, lint, build (71 pages).
 
 Next: commit both branches, push branch previews, verify, then promote (see §13 when written).
+
+## 13. Release record
+
+Rollback targets, recorded before release (2026-11-27):
+
+| Site | Platform | Known-good production | Commit |
+|---|---|---|---|
+| reviews.imagyn.co | Vercel project `imagyn-website` (team `imagyn`), git-connected to `main` | `dpl_J7shf9nYSczKaZr6TV8qvQ4G74AK` (imagyn-website-gnwe43mvs-imagyn.vercel.app) | `6ba0538` |
+| app.imagyn.co | Railway project `exemplary-clarity`, service `imagyn-reviews`, deploys on push to `main` | `a2f7ee28-162b-4367-902a-bdf329d29e88` | `ea136aa` |
+
+Release commits: marketing `7e70d10` + `558ea3a` (on top of the previously unpushed `17b377f`);
+app `1ad75e1` merged with `origin/main` as `aef81a2`. Both pushes are fast-forwards of `main`.
+
+Rollback:
+- Vercel: `vercel rollback dpl_J7shf9nYSczKaZr6TV8qvQ4G74AK --scope imagyn` (instant alias
+  swap, no rebuild), or promote it from the Vercel dashboard. Then revert the merge on `main`
+  with `git revert` so the next push does not redeploy the redesign.
+- Railway: redeploy `a2f7ee28-…` from the dashboard (Deployments, ⋯, Redeploy), or
+  `git revert 1ad75e1` on `main` and push. The release adds no migration, environment variable
+  or schema change, so rolling back the code is the whole rollback.
