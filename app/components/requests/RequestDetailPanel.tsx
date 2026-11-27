@@ -114,6 +114,44 @@ export function RequestDetailPanel({
           <h2 className={styles.detailTitle}>{request.name ?? "Unnamed customer"}</h2>
         </div>
 
+        {/* Under the title, not at the bottom: at the bottom these were below the fold on any admin
+            window under ~1,000px tall. Same change, same reason, as the review panel. */}
+        <div className={styles.detailFooter}>
+          {available.includes("resend") ? (
+            <s-button
+              variant="primary"
+              {...(isMutating ? { disabled: true } : {})}
+              onClick={() => onSubmit({ _intent: "resend", requestId: request.id })}
+            >
+              Send now
+            </s-button>
+          ) : null}
+          {available.includes("reschedule") ? (
+            <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={() => openForm("reschedule")}>
+              Reschedule
+            </s-button>
+          ) : null}
+          {available.includes("edit") ? (
+            <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={() => openForm("edit")}>
+              Edit
+            </s-button>
+          ) : null}
+          {available.includes("cancel") ? (
+            <s-button variant="tertiary" {...(isMutating ? { disabled: true } : {})} onClick={() => onConfirm("cancel", request)}>
+              Cancel
+            </s-button>
+          ) : null}
+          {available.includes("delete") ? (
+            <s-button
+              variant="tertiary"
+              tone="critical"
+              {...(isMutating ? { disabled: true } : {})}
+              onClick={() => onConfirm("delete", request)}
+            >
+              Delete
+            </s-button>
+          ) : null}
+        </div>
         <div className={styles.detailBody}>
           <dl className={styles.metaGrid}>
             <div className={styles.metaRow}>
@@ -218,42 +256,6 @@ export function RequestDetailPanel({
         {/* Direct controls rather than a menu: s-menu renders only its s-button children and
             its items never reach the accessibility tree without the commandFor invoker API.
             The row wraps on a narrow panel, which beats a hidden action. */}
-        <div className={styles.detailFooter}>
-          {available.includes("resend") ? (
-            <s-button
-              variant="primary"
-              {...(isMutating ? { disabled: true } : {})}
-              onClick={() => onSubmit({ _intent: "resend", requestId: request.id })}
-            >
-              Send now
-            </s-button>
-          ) : null}
-          {available.includes("reschedule") ? (
-            <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={() => openForm("reschedule")}>
-              Reschedule
-            </s-button>
-          ) : null}
-          {available.includes("edit") ? (
-            <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={() => openForm("edit")}>
-              Edit
-            </s-button>
-          ) : null}
-          {available.includes("cancel") ? (
-            <s-button variant="tertiary" {...(isMutating ? { disabled: true } : {})} onClick={() => onConfirm("cancel", request)}>
-              Cancel
-            </s-button>
-          ) : null}
-          {available.includes("delete") ? (
-            <s-button
-              variant="tertiary"
-              tone="critical"
-              {...(isMutating ? { disabled: true } : {})}
-              onClick={() => onConfirm("delete", request)}
-            >
-              Delete
-            </s-button>
-          ) : null}
-        </div>
       </aside>
 
       <s-modal id="requests-edit-modal" heading={mode === "edit" ? "Edit request" : "Reschedule request"}>

@@ -163,3 +163,25 @@ test.describe("fixes from the embedded-admin check", () => {
     await expect(page.getByRole("navigation", { name: "Reviews workspace" })).toHaveCount(0);
   });
 });
+
+test("the trust card puts the badge and Recheck on one line, and says what the status means", async ({ page }) => {
+  await page.goto(DASH);
+
+  // s-badge lays out as display: contents, so its own box is empty — measure what its shadow
+  // root draws.
+  const badgeBox = await page
+    .locator("s-badge")
+    .filter({ hasText: /certified/i })
+    .first()
+    .evaluate((host) => {
+      const drawn = [...(host.shadowRoot?.children ?? [])].find((child) => child.tagName !== "STYLE");
+      const rect = drawn?.getBoundingClientRect();
+      return rect && rect.height > 0 ? { y: rect.y, height: rect.height } : null;
+    });
+  const recheckBox = await page.getByRole("button", { name: "Recheck" }).boundingBox();
+  expect(badgeBox && recheckBox).toBeTruthy();
+  // Same row: their vertical extents overlap.
+  expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - (recheckBox!.y + recheckBox!.height / 2))).toBeLessThan(16);
+
+  await expect(page.getByText("All four IMAGYN Trust pillars are genuinely met right now.")).toBeVisible();
+});

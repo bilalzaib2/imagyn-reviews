@@ -324,7 +324,10 @@ export function RequestSchedulingScreen() {
       </s-section>
 
       {/* ------------------------------------------------- Save */}
-      <s-section>
+      {/* Only while there is something to save, and not in a card of its own. A section holding
+          nothing but a disabled Save read as an empty box in the real admin. The App Bridge
+          save bar is the primary save; this row is its in-page twin. */}
+      {dirty ? (
         <div className={styles.saveRow}>
           <s-button
             variant="primary"
@@ -346,7 +349,7 @@ export function RequestSchedulingScreen() {
                 : ""}
           </span>
         </div>
-      </s-section>
+      ) : null}
 
       {/* ------------------------------------------------- Diagnostics */}
       <s-section heading="Send yourself a test">

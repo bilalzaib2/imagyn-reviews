@@ -169,8 +169,9 @@ test("the reply editor's actions are not hidden behind the moderation bar", asyn
   await expect(publish).toBeVisible();
   await page.waitForTimeout(250);
 
-  // Visible is not enough: the moderation bar is painted over the scrolling body, so a button
-  // can be "visible" and still sit underneath it.
+  // Visible is not enough: the moderation bar and the scrolling body share the panel, so a
+  // button can be "visible" and still sit under the bar. The bar now heads the panel (it moved
+  // up so Approve / Reject are never below the fold), so the reply's button must start below it.
   const [button, bar] = await Promise.all([
     publish.boundingBox(),
     panel.getByRole("button", { name: "Approve" }).boundingBox(),
@@ -179,9 +180,9 @@ test("the reply editor's actions are not hidden behind the moderation bar", asyn
   expect(button, "Publish reply has no box").not.toBeNull();
   expect(bar, "the moderation bar has no box").not.toBeNull();
   expect(
-    button!.y + button!.height,
-    `Publish reply ends at ${button!.y + button!.height}, under the bar that starts at ${bar!.y}`,
-  ).toBeLessThanOrEqual(bar!.y + 1);
+    button!.y,
+    `Publish reply starts at ${button!.y}, under the bar that ends at ${bar!.y + bar!.height}`,
+  ).toBeGreaterThanOrEqual(bar!.y + bar!.height - 1);
 });
 
 test.describe("a review is linked to its product", () => {

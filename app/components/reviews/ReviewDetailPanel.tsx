@@ -136,6 +136,16 @@ export function ReviewDetailPanel({
     setShowAllMedia(false);
   }, [review.id, openReplyEditor]);
 
+  // A published reply closes the editor. Found in the real admin: after "Reply published." the
+  // editor stayed open with Publish still live, so it read as unsaved. Keyed on the stored reply
+  // changing to what was written — not on the request finishing — so a failed publish, or an AI
+  // draft (which never touches the stored reply), leaves the merchant's text where it was.
+  useEffect(() => {
+    if (review.reply && review.reply.trim() === replyDraft.trim()) setIsReplyEditing(false);
+    // replyDraft is read, not watched: typing must never close the editor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [review.reply]);
+
   // An AI draft arriving from outside opens the editor it is meant to land in.
   useEffect(() => {
     if (isDraftingReply) setIsReplyEditing(true);
@@ -193,6 +203,51 @@ export function ReviewDetailPanel({
           </div>
         </div>
 
+        {/* The decision row sits directly under the title, not at the bottom of the panel. At
+            the bottom, on any admin window under ~1,000px tall, Approve / Reject / Archive were
+            below the fold — found in the real admin on Verve Online — and reachable only by
+            scrolling the whole page. Here they are in view the moment a review opens, which is
+            also where Shopify places a record's primary actions. */}
+        <div className={styles.detailFooter}>
+          {/* Status-aware: a review already in a state does not get an active action for that
+              same state again. The opposite action always remains, because the services are
+              plain status setters with no state machine — this is UI truthfulness, not a new
+              backend rule. */}
+          {review.status !== ReviewStatus.APPROVED ? (
+            <s-button variant="primary" {...(isMutating ? { disabled: true } : {})} onClick={onApprove}>
+              Approve
+            </s-button>
+          ) : null}
+          {review.status !== ReviewStatus.REJECTED ? (
+            <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={onReject}>
+              Reject
+            </s-button>
+          ) : null}
+          <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={onToggleArchive}>
+            {review.archivedAt ? "Restore" : "Archive"}
+          </s-button>
+
+          {/* Curation, not moderation: it decides which reviews lead the storefront carousel.
+              Sits beside Archive for that reason rather than among the verdict buttons. */}
+          <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={onToggleFeatured}>
+            {review.featured ? "Unfeature" : "Feature"}
+          </s-button>
+
+          {/* Edit and Delete are direct controls rather than a menu — see ReviewsScreen for
+              why s-menu cannot be trusted with an action a merchant needs. The footer wraps on
+              a narrow panel, which is a better outcome than a hidden action. */}
+          <s-button variant="secondary" href={editHref}>
+            Edit review
+          </s-button>
+          <s-button
+            variant="tertiary"
+            tone="critical"
+            {...(isMutating ? { disabled: true } : {})}
+            onClick={onDelete}
+          >
+            Delete review
+          </s-button>
+        </div>
         <div className={styles.detailBody}>
           <p className={styles.reviewText}>{review.content}</p>
 
@@ -410,7 +465,7 @@ export function ReviewDetailPanel({
                   value={replyDraft}
                   placeholder="Write a public reply to this review"
                   {...(isReplySaving || isDraftingReply ? { disabled: true } : {})}
-                  onChange={(event) => onReplyDraftChange((event.target as HTMLTextAreaElement).value)}
+                  onInput={(event) => onReplyDraftChange((event.target as HTMLTextAreaElement).value)}
                 />
 
                 <ReplyVoiceSelect
@@ -456,46 +511,6 @@ export function ReviewDetailPanel({
 
         {/* Moderation stays pinned to the bottom of the panel, so the verdict is reachable
             without scrolling back from a long review. */}
-        <div className={styles.detailFooter}>
-          {/* Status-aware: a review already in a state does not get an active action for that
-              same state again. The opposite action always remains, because the services are
-              plain status setters with no state machine — this is UI truthfulness, not a new
-              backend rule. */}
-          {review.status !== ReviewStatus.APPROVED ? (
-            <s-button variant="primary" {...(isMutating ? { disabled: true } : {})} onClick={onApprove}>
-              Approve
-            </s-button>
-          ) : null}
-          {review.status !== ReviewStatus.REJECTED ? (
-            <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={onReject}>
-              Reject
-            </s-button>
-          ) : null}
-          <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={onToggleArchive}>
-            {review.archivedAt ? "Restore" : "Archive"}
-          </s-button>
-
-          {/* Curation, not moderation: it decides which reviews lead the storefront carousel.
-              Sits beside Archive for that reason rather than among the verdict buttons. */}
-          <s-button variant="secondary" {...(isMutating ? { disabled: true } : {})} onClick={onToggleFeatured}>
-            {review.featured ? "Unfeature" : "Feature"}
-          </s-button>
-
-          {/* Edit and Delete are direct controls rather than a menu — see ReviewsScreen for
-              why s-menu cannot be trusted with an action a merchant needs. The footer wraps on
-              a narrow panel, which is a better outcome than a hidden action. */}
-          <s-button variant="secondary" href={editHref}>
-            Edit review
-          </s-button>
-          <s-button
-            variant="tertiary"
-            tone="critical"
-            {...(isMutating ? { disabled: true } : {})}
-            onClick={onDelete}
-          >
-            Delete review
-          </s-button>
-        </div>
       </aside>
 
       <s-modal

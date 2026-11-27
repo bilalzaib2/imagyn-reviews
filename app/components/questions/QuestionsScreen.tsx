@@ -145,6 +145,15 @@ export function QuestionsScreen() {
           <div>
             <p className={styles.questionBody}>{question.body}</p>
             {question.answer ? <p className={styles.answerPreview}>{question.answer}</p> : null}
+            {/* What the narrow table drops — status, who asked, which product — carried here
+                instead, so on a phone the question still has room and nothing becomes
+                unreachable. Hidden at full width, where those columns show it. */}
+            <div className={styles.narrowMeta}>
+              <s-badge tone={statusToneFor(question)}>{statusLabelFor(question)}</s-badge>
+              <span>
+                {question.askerName} · {question.product?.name ?? question.productTitle ?? "Store"}
+              </span>
+            </div>
           </div>
         ),
       },
@@ -161,6 +170,7 @@ export function QuestionsScreen() {
         key: "status",
         header: "Status",
         width: "7rem",
+        hideOnNarrow: true,
         render: (question) => (
           <div className={styles.statusCell}>
             <s-badge tone={statusToneFor(question)}>{statusLabelFor(question)}</s-badge>
@@ -176,6 +186,9 @@ export function QuestionsScreen() {
         key: "actions",
         header: "Actions",
         width: "12rem",
+        // Stacked below 640px (see .rowActions), so the question keeps most of a phone's width.
+        // At 12rem with the status column beside it, the question column measured 0px at 390.
+        widthNarrow: "7.5rem",
         headerHidden: true,
         interactive: true,
         render: (question) => (
@@ -265,7 +278,7 @@ export function QuestionsScreen() {
                 name="search"
                 placeholder="Search questions, answers, or customers"
                 value={searchInput}
-                onChange={(event) => setSearchInput((event.target as HTMLInputElement).value)}
+                onInput={(event) => setSearchInput((event.target as HTMLInputElement).value)}
               />
             </div>
           </div>
@@ -304,7 +317,7 @@ export function QuestionsScreen() {
           value={answerDraft}
           placeholder="Answer the question as you would to a customer."
           details="Saving publishes the question and your answer to the product page. Clearing the answer unpublishes it again."
-          onChange={(event) => setAnswerDraft((event.target as HTMLTextAreaElement).value)}
+          onInput={(event) => setAnswerDraft((event.target as HTMLTextAreaElement).value)}
         />
 
         <div className={styles.modalActions}>

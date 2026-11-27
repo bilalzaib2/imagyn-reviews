@@ -185,11 +185,13 @@ test.describe("Review rewards", () => {
     );
   });
 
-  test("Save waits for a change, and Discard puts it back", async ({ page }) => {
+  // Found in the real admin: with rewards off, the page showed a card holding only a
+  // disabled Save. The row now appears only once there is something to save.
+  test("Save appears only once something has changed, and Discard puts it back", async ({ page }) => {
     await page.goto(REWARDS);
 
     const save = page.getByRole("button", { name: "Save" });
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
 
     const amount = page.getByRole("spinbutton", { name: "Percentage" });
     await amount.fill("30");
@@ -197,7 +199,7 @@ test.describe("Review rewards", () => {
 
     await page.getByRole("button", { name: "Discard" }).click();
     await expect(amount).toHaveValue("10");
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
   });
 
   test("has no serious or critical accessibility violations", async ({ page }) => {

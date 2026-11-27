@@ -4,6 +4,7 @@ import { Link as RouterLink, useFetcher, useLocation, useNavigation, useRevalida
 import { StarRating } from "../reviews/StarRating";
 import styles from "../../styles/app.dashboard.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
+import { OVERALL_STATUS_SUMMARY } from "../../services/trustCertification.presentation";
 
 /**
  * Exactly what app/routes/app._index.tsx's loader returns.
@@ -410,6 +411,13 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
                 Recheck
               </s-button>
             </div>
+            {/* What the status means, in one line. The badge alone said "Not certified" with no
+                hint of why; the Trust page's own summary sentence is the answer. */}
+            {OVERALL_STATUS_SUMMARY[trust.status as keyof typeof OVERALL_STATUS_SUMMARY] ? (
+              <p className={styles.trustSummary}>
+                {OVERALL_STATUS_SUMMARY[trust.status as keyof typeof OVERALL_STATUS_SUMMARY]}
+              </p>
+            ) : null}
 
             {trustFetcher.data && !trustFetcher.data.ok ? (
               <s-banner tone="critical">{trustFetcher.data.error ?? "Unable to recheck."}</s-banner>

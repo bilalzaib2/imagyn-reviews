@@ -121,3 +121,18 @@ test.describe("Customer questions — redesign pilot", () => {
     expect(blocking, blocking.join("\n")).toEqual([]);
   });
 });
+
+// Found in the mobile sweep: at 390px the status and actions columns took the whole table and
+// the question column measured 0px wide — a list of badges and buttons with no questions.
+test("on a phone the question itself has room, and keeps its status and asker", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?screen=questions-next");
+
+  const question = page.getByText("Does it run true to size?").first();
+  await expect(question).toBeVisible();
+  const box = await question.boundingBox();
+  expect(box!.width, `question text is ${box!.width}px wide`).toBeGreaterThan(120);
+
+  const row = page.getByRole("row").filter({ hasText: "Does it run true to size?" }).first();
+  await expect(row.getByText(/Thomas Abernathy-Whitfield ·/)).toBeVisible();
+});

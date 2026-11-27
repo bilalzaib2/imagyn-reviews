@@ -53,6 +53,7 @@ import styles from "../../styles/app.reviews.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
 
 const HIDE_MODAL = "reviews-hide-modal";
+const DELETE_MODAL = "reviews-delete-modal";
 const FILTERS_MENU = "reviews-filters-menu";
 
 type ReviewsActionData = { ok: boolean; intent?: string; error?: string; message?: string; draft?: string };
@@ -134,6 +135,7 @@ export function ReviewsScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const hideModal = useOverlay(HIDE_MODAL);
+  const deleteModal = useOverlay(DELETE_MODAL);
 
   // Pagination goes through a fetcher, not the URL. Reproduced live on the screen this
   // replaces: clicking Next changed the URL, the loader returned page 2, and Shopify Admin's
@@ -182,6 +184,7 @@ export function ReviewsScreen() {
   const [replyDraft, setReplyDraft] = useState("");
   const [hidePrompt, setHidePrompt] = useState<{ kind: "single"; reviewId: string } | { kind: "bulk" } | null>(null);
   const [hideReason, setHideReason] = useState<ReviewHideReasonId>(REVIEW_HIDE_REASONS[0].id);
+  const [deletePrompt, setDeletePrompt] = useState<{ kind: "single"; reviewId: string } | { kind: "bulk" } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   /** Shown when App Bridge is absent and a toast therefore never appeared. Never both. */
   const [inlineResult, setInlineResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -399,8 +402,19 @@ export function ReviewsScreen() {
     hideModal.hide();
   };
 
-  const applyBulkAction = (intent: "bulkApprove" | "bulkReject" | "bulkDelete" | "bulkArchive" | "bulkUnarchive") => {
+  const applyBulkAction = (
+    intent: "bulkApprove" | "bulkReject" | "bulkDelete" | "bulkArchive" | "bulkUnarchive",
+    confirmed = false,
+  ) => {
     if (selectedIds.length === 0) return;
+
+    // Deleting asks first. Found while testing writes on Verve Online: one click removed the
+    // review with nothing in between, and the app has no way to bring a deleted review back.
+    if (intent === "bulkDelete" && !confirmed) {
+      setDeletePrompt({ kind: "bulk" });
+      deleteModal.show();
+      return;
+    }
 
     // A reason is not something a merchant can skip by selecting several reviews at once.
     if (intent === "bulkReject") {
@@ -431,6 +445,20 @@ export function ReviewsScreen() {
     }
 
     submitMutation({ _intent: intent, reviewIds: selectedIds });
+  };
+
+  const confirmDelete = () => {
+    if (deletePrompt?.kind === "single") {
+      const reviewId = deletePrompt.reviewId;
+      setOptimisticDeleted((prev) => ({ ...prev, [reviewId]: true }));
+      setSelectedIds((prev) => prev.filter((id) => id !== reviewId));
+      submitMutation({ _intent: "delete", reviewId });
+    } else if (deletePrompt?.kind === "bulk") {
+      applyBulkAction("bulkDelete", true);
+    }
+
+    setDeletePrompt(null);
+    deleteModal.hide();
   };
 
   const handleExport = async () => {
@@ -688,7 +716,7 @@ export function ReviewsScreen() {
                   name="search"
                   placeholder="Search reviews, customers, or text"
                   value={searchInput}
-                  onChange={(event) => setSearchInput((event.target as HTMLInputElement).value)}
+                  onInput={(event) => setSearchInput((event.target as HTMLInputElement).value)}
                 />
               </div>
 
@@ -940,9 +968,8 @@ export function ReviewsScreen() {
                       })
                     }
                     onDelete={() => {
-                      setOptimisticDeleted((prev) => ({ ...prev, [selectedReview.id]: true }));
-                      setSelectedIds((prev) => prev.filter((id) => id !== selectedReview.id));
-                      submitMutation({ _intent: "delete", reviewId: selectedReview.id });
+                      setDeletePrompt({ kind: "single", reviewId: selectedReview.id });
+                      deleteModal.show();
                     }}
                     onSaveReply={(reply) => {
                       const trimmed = reply.trim();
@@ -1035,6 +1062,28 @@ export function ReviewsScreen() {
           </s-button>
         </div>
       </s-modal>
+
+      <s-modal
+        id={DELETE_MODAL}
+        heading={deletePrompt?.kind === "bulk" ? deleteBulkHeading(selectedIds.length) : "Delete this review?"}
+        onHide={() => setDeletePrompt(null)}
+      >
+        <p className={styles.modalText}>
+          {deletePrompt?.kind === "bulk" ? "They are" : "It is"} removed from your storefront and from every list
+          here, and cannot be brought back from the app. To take a review off your storefront but keep it, reject or
+          archive it instead.
+        </p>
+        <div className={styles.modalActions}>
+          <s-button onClick={() => deleteModal.hide()}>Cancel</s-button>
+          <s-button variant="primary" tone="critical" onClick={confirmDelete}>
+            Delete
+          </s-button>
+        </div>
+      </s-modal>
     </>
   );
+}
+
+function deleteBulkHeading(count: number) {
+  return count === 1 ? "Delete 1 review?" : `Delete ${count} reviews?`;
 }

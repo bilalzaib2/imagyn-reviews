@@ -120,15 +120,19 @@ test.describe("dependent fields appear only when they are needed", () => {
 test.describe("saving", () => {
   test("one Save for the whole screen, not one per section", async ({ page }) => {
     await page.goto(MODERATION);
+    await page.getByRole("checkbox", { name: /Only from verified buyers/ }).click();
 
     await expect(page.getByRole("button", { name: "Save" })).toHaveCount(1);
   });
 
-  test("Save is unavailable until something has changed, and Discard puts it back", async ({ page }) => {
+  // The save row appears only once something has changed. A card holding nothing but a
+  // disabled Save read as an empty box in the real admin; the App Bridge save bar is the
+  // primary save, and this row its in-page twin.
+  test("Save appears only once something has changed, and Discard puts it back", async ({ page }) => {
     await page.goto(MODERATION);
 
     const save = page.getByRole("button", { name: "Save" });
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
 
     const verified = page.getByRole("checkbox", { name: /Only from verified buyers/ });
@@ -139,7 +143,7 @@ test.describe("saving", () => {
 
     await page.getByRole("button", { name: "Discard" }).click();
     await expect(verified).not.toBeChecked();
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
   });
 });
 
@@ -169,4 +173,13 @@ test("has no serious or critical accessibility violations", async ({ page }) => 
     .map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length} node(s))`);
 
   expect(blocking, blocking.join("\n")).toEqual([]);
+});
+
+// Found in the real admin: the placeholder was two bare words in list form, and an empty field
+// looked like one already holding "refund" and "counterfeit".
+test("an empty banned-words field does not look like a saved list", async ({ page }) => {
+  await page.goto("/?screen=settings-moderation-next");
+
+  const field = page.getByRole("textbox", { name: /Contains one of these words/ });
+  await expect(field).toHaveAttribute("placeholder", /^For example/);
 });

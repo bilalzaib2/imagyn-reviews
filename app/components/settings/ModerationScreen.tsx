@@ -201,10 +201,13 @@ export function ModerationScreen() {
                 checked={holdProfanity}
                 onChange={(event) => setHoldProfanity((event.target as HTMLInputElement).checked)}
               />
+              {/* The placeholder is marked as an example. It used to be two bare words in list form,
+                  which in the real admin read exactly like a configured list: on Verve Online, with
+                  nothing saved, the field appeared to hold "refund" and "counterfeit". */}
               <s-text-area
                 label="Contains one of these words or phrases"
                 details="One per line. Matched whole-word, ignoring case."
-                placeholder={"refund\ncounterfeit"}
+                placeholder="For example: refund"
                 rows={4}
                 value={bannedWords}
                 onInput={(event) => setBannedWords((event.target as HTMLTextAreaElement).value)}
@@ -254,7 +257,10 @@ export function ModerationScreen() {
         ) : null}
       </s-section>
 
-      <s-section>
+      {/* Only while there is something to save, and not in a card of its own. A section holding
+          nothing but a disabled Save read as an empty box in the real admin. The App Bridge
+          save bar is the primary save; this row is its in-page twin. */}
+      {dirty ? (
         <div className={styles.saveRow}>
           <s-button variant="primary" onClick={save} {...(saving || !dirty ? { disabled: true } : {})}>
             {saving ? "Saving…" : "Save"}
@@ -268,7 +274,7 @@ export function ModerationScreen() {
             {dirty ? "You have unsaved changes." : ""}
           </span>
         </div>
-      </s-section>
+      ) : null}
     </s-page>
   );
 }

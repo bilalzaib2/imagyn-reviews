@@ -51,7 +51,8 @@ export const loader = async (): Promise<Response> => {
   .frame-note {
     margin: 0 0 12px;
     font-size: 12px;
-    color: rgba(0, 0, 0, 0.45);
+    /* 0.62 black on white is 6:1. It was 0.45 — 3.4:1, under AA for 12px text. */
+    color: rgba(0, 0, 0, 0.62);
   }
   .frame-note:empty { display: none; }
 </style>

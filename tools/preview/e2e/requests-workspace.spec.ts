@@ -591,3 +591,24 @@ test.describe("regressions found in the Stage 3 audit", () => {
     });
   });
 });
+
+// Found in the real admin: at the bottom of the panel, Send now / Cancel / Delete were below the
+// fold on any admin window under ~1,000px tall. They sit under the title now.
+test.describe("the request actions are on screen as soon as a request opens", () => {
+  for (const [width, height] of [
+    [1300, 700],
+    [900, 700],
+  ] as const) {
+    test(`at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/?screen=requests-next");
+      await page.getByRole("row").nth(1).click();
+
+      const panel = page.getByRole("complementary", { name: "Request details" });
+      const action = panel.getByRole("button", { name: /^(Edit|Reschedule|Send now|Cancel|Delete)$/ }).first();
+      await expect(action).toBeVisible();
+      const box = await action.boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+    });
+  }
+});

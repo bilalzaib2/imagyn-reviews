@@ -62,6 +62,11 @@
 }
 
 .inlineLink {
+  /* A standalone link, not one inside a sentence, so WCAG 2.5.8's 24px target applies. It
+     measured 20px tall; the block box lifts it without moving the text. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   font-size: var(--text-sm);
   color: var(--color-brand);
   text-decoration: underline;
@@ -314,8 +319,22 @@
   color: var(--color-text);
 }
 
+/* Badge and Recheck on one line. Without a layout of its own the badge and the button
+   stacked, the button left-aligned under the badge — the "awkward" card in the real admin. */
 .trustRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+.trustSummary {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
 }
 
 /* ------------------------------------------------------------------ AI summary */

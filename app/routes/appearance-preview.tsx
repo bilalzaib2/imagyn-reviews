@@ -465,8 +465,8 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
   body { margin: 0; padding: 20px; background: #fff; }
   .imagyn-preview-block { margin: 0 0 28px; max-width: 460px; }
   .imagyn-preview-block:last-child { margin-bottom: 0; }
-  .imagyn-preview-label { font-family: Helvetica, Arial, sans-serif; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(0,0,0,0.4); margin: 0 0 10px; }
-  .imagyn-preview-note { font-family: Helvetica, Arial, sans-serif; font-size: 13px; color: rgba(0,0,0,0.5); margin: 0; }
+  .imagyn-preview-label { font-family: Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.62); margin: 0 0 10px; }
+  .imagyn-preview-note { font-family: Helvetica, Arial, sans-serif; font-size: 13px; color: rgba(0,0,0,0.62); margin: 0; }
   .imagyn-preview-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
   .imagyn-reviews--layout-list .imagyn-reviews__list { display: block; }
   .imagyn-reviews__list { margin: 0; padding: 0; }

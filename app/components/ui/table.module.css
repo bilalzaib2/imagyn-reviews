@@ -128,8 +128,20 @@
 }
 
 .checkboxCell input {
+  /* The native 13px box passes WCAG 2.5.8 only on its spacing exception, and on a phone it is
+     a hard thing to hit. 18px, and 20px on a touch screen, still fits the 2.75rem column. */
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
   accent-color: var(--color-brand);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .checkboxCell input {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
 }
 
 /* ---------------------------------------------------------------- Master-detail rows */

@@ -487,8 +487,9 @@ export interface StoreReviewStats {
 
 // Store-wide dashboard stats, queried directly off the Review table with the same
 // deletedAt/status scoping every other review query in this file already uses — there is
-// no separate cached counter anywhere (Product.totalReviews/rating*Count are per-product,
-// all-status aggregates written by recalculateProductStats for a different purpose, and
+// no separate cached counter anywhere (Product.totalReviews/rating*Count are per-product
+// aggregates written by recalculateProductStats — APPROVED-only since 2026-11-10, though a
+// product whose reviews have not changed since still holds its older all-status count — and
 // were never status-broken-down, so they can't answer "how many are pending" at all).
 // averageRating is computed from APPROVED reviews only, matching what getPublicReviewSummary
 // shows on the storefront — the dashboard's number and the storefront's number are always

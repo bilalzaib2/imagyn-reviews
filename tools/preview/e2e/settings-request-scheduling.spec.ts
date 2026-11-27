@@ -124,15 +124,16 @@ test.describe("validation", () => {
 test.describe("saving", () => {
   test("one Save for the screen, not one per section", async ({ page }) => {
     await page.goto(SCHEDULING);
+    await page.getByRole("spinbutton", { name: /Wait this many days/ }).fill("4");
 
     await expect(page.getByRole("button", { name: "Save" })).toHaveCount(1);
   });
 
-  test("Save waits for a change, and Discard puts it back", async ({ page }) => {
+  test("Save appears only once something has changed, and Discard puts it back", async ({ page }) => {
     await page.goto(SCHEDULING);
 
     const save = page.getByRole("button", { name: "Save" });
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
 
     const delay = page.getByRole("spinbutton", { name: /Wait this many days/ });
     await delay.fill("4");
@@ -140,7 +141,7 @@ test.describe("saving", () => {
 
     await page.getByRole("button", { name: "Discard" }).click();
     await expect(delay).toHaveValue("7");
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
   });
 });
 

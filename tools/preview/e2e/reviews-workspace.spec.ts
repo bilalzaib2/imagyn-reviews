@@ -317,3 +317,73 @@ test.describe("links to other screens carry Shopify's parameters, not this scree
     expect(href).not.toContain("status=");
   });
 });
+
+// Found in the real admin: the reply box listened for `change`, which a Polaris text area fires
+// only on blur, so "Publish reply" stayed disabled while the merchant typed. fill() fires input
+// and change together and hid it; pressSequentially types like a person.
+test("Publish reply wakes up while the merchant is still typing", async ({ page }) => {
+  await page.goto("/?screen=reviews-next");
+  await page.getByRole("row").nth(1).click();
+  await page.getByRole("button", { name: /Write a reply|Edit reply/ }).first().click();
+
+  const box = page.getByRole("textbox", { name: "Your reply" });
+  await box.click();
+  await box.pressSequentially("Thanks!");
+
+  // Still focused — no blur has happened.
+  await expect(box).toBeFocused();
+  await expect(page.getByRole("button", { name: "Publish reply" })).toBeEnabled();
+});
+
+// Found in the real admin: at the bottom of the panel, Approve / Reject / Archive were below the
+// fold on any admin window under ~1,000px tall. They sit under the title now.
+test.describe("the moderation actions are on screen as soon as a review opens", () => {
+  for (const [width, height] of [
+    [1300, 700],
+    [900, 700],
+    [390, 700],
+  ] as const) {
+    test(`at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/?screen=reviews-next");
+      await page.getByRole("row").nth(1).click();
+
+      const archive = page.getByRole("button", { name: /^(Archive|Restore)$/ });
+      await expect(archive).toBeVisible();
+      const box = await archive.boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+    });
+  }
+});
+
+// Found while testing writes on Verve Online: Delete review removed the review in one click, and
+// nothing in the app can bring a deleted review back.
+test.describe("deleting a review asks first", () => {
+  test("from the detail panel, and Cancel keeps it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/?screen=reviews-next");
+    await page.getByRole("row").nth(1).click();
+
+    const panel = page.getByRole("complementary", { name: "Review details" });
+    await panel.getByRole("button", { name: "Delete review" }).click();
+
+    // The heading lives in the modal's shadow dialog; the body is slotted into it from here.
+    await expect(page.getByRole("dialog")).toContainText("Delete this review?");
+    const modal = page.locator("s-modal#reviews-delete-modal");
+    await expect(modal.getByText(/cannot be brought back/)).toBeVisible();
+
+    await modal.getByRole("button", { name: "Cancel" }).click();
+    await expect(panel).toBeVisible();
+  });
+
+  test("in bulk, naming how many", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/?screen=reviews-next");
+    const boxes = page.getByRole("row").getByRole("checkbox");
+    await boxes.nth(1).check();
+    await boxes.nth(2).check();
+
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText("Delete 2 reviews?");
+  });
+});

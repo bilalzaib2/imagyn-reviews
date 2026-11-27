@@ -210,7 +210,10 @@ export function RewardsScreen() {
         </>
       ) : null}
 
-      <s-section>
+      {/* Only while there is something to save, and not in a card of its own. A section holding
+          nothing but a disabled Save read as an empty box in the real admin. The App Bridge
+          save bar is the primary save; this row is its in-page twin. */}
+      {dirty ? (
         <div className={styles.saveRow}>
           <s-button variant="primary" onClick={save} {...(saving || !dirty ? { disabled: true } : {})}>
             {saving ? "Saving…" : "Save"}
@@ -224,7 +227,7 @@ export function RewardsScreen() {
             {dirty ? "You have unsaved changes." : ""}
           </span>
         </div>
-      </s-section>
+      ) : null}
 
       <s-section heading="What has happened so far">
         <div className={styles.figures}>

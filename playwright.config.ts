@@ -7,7 +7,10 @@ import { defineConfig, devices } from "@playwright/test";
 // What this does NOT cover: loaders, actions, App Bridge and the embedded admin. Actions are
 // covered by the *.actionContract tests; the embedded admin needs a real Shopify session and
 // is verified separately.
-const PORT = 5199;
+
+// PREVIEW_PORT moves the harness off 5199 when something else holds it — a harness from a
+// sibling checkout, say — rather than failing the run or killing a server this suite does not own.
+const PORT = Number(process.env.PREVIEW_PORT ?? 5199);
 
 export default defineConfig({
   testDir: "tools/preview/e2e",
@@ -22,9 +25,12 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
   },
   webServer: {
-    command: "npx vite --config tools/preview/vite.config.ts",
+    command: `npx vite --config tools/preview/vite.config.ts --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse. A harness server left running from an earlier session kept serving the code
+    // it started with, and a run of the suite passed against that stale code. With this off, a
+    // leftover server fails the run with "port already in use" instead of hiding the problem.
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });
