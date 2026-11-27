@@ -267,3 +267,20 @@ Rollback:
 - Railway: redeploy `a2f7ee28-…` from the dashboard (Deployments, ⋯, Redeploy), or
   `git revert 1ad75e1` on `main` and push. The release adds no migration, environment variable
   or schema change, so rolling back the code is the whole rollback.
+
+### Released 2026-11-27
+
+| Site | New production deployment | Commit on `main` | Verified |
+|---|---|---|---|
+| reviews.imagyn.co | Vercel `dpl_APu3wa2xX5MJFvfh3CbnGQK9jFVt` (imagyn-website-i67ds1y3o) | `558ea3a` | Preview `imagyn-website-ijjr9h8u8` checked first (all key pages 200, 7-day only). Live: 66 pages x 3 widths, no overflow, one h1 each, 0 broken internal links, playground controls drive the real `--imagyn-*` variables, imagyn.co untouched. |
+| app.imagyn.co | Railway `b64ca3cf-20ad-46e5-9d68-b998c0659636` | `f0d9371` | "No pending migrations to apply", clean start. `/` new page and canonical; `?shop`, `?host`, `?embedded=1`, `?id_token` redirect to `/app`; invalid and empty domains show their messages; a valid domain hands off to Shopify OAuth; `/app` without a session 410 (as before); logo and Geist 200. |
+
+Known after release (not regressions):
+- Storefront widgets' muted counts measure 4.48:1 on off-white storefront backgrounds (theme
+  extension CSS, opacity 0.6). Worth raising to 0.65 in the extension; not changed here.
+- Two Discover product images 404 on Shopify's CDN (merchant data); the site falls back.
+- The Shopify App Store listing understates Free (lists automatic requests and photo reviews as
+  Pro) and tags Q&A. Edit in the Partner Dashboard.
+- Analytics "conversion insights" are intended as Pro but `canUseAnalytics` is true on Free;
+  the site describes analytics without a plan split.
+- Neither site loads analytics or a consent tool, before or after this release.
