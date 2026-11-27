@@ -309,18 +309,27 @@
         review.reviewerName +
         "'s review" +
         (review.product && review.product.name ? " of " + review.product.name : "");
-      html +=
-        '<div class="imagyn-carousel__media-wrap">' +
-        '<img class="imagyn-carousel__media" src="' +
-        escapeHtml(media.thumbnailUrl || media.url) +
-        '" alt="' +
-        escapeHtml(mediaAlt) +
-        '"' +
-        (media.width ? ' width="' + escapeHtml(media.width) + '"' : "") +
-        (media.height ? ' height="' + escapeHtml(media.height) + '"' : "") +
-        ' loading="lazy" />' +
-        (media.type === "VIDEO" ? PLAY_ICON : "") +
-        "</div>";
+      // The thumbnail, else the file itself — except for a video, whose file is a video, not a
+      // picture. An <img> pointed at it showed a broken image and its alt text, so a video
+      // with no thumbnail gets a dark tile with the play mark instead.
+      var mediaSrc = media.thumbnailUrl || (media.type === "VIDEO" ? "" : media.url);
+      html += mediaSrc
+        ? '<div class="imagyn-carousel__media-wrap">' +
+          '<img class="imagyn-carousel__media" src="' +
+          escapeHtml(mediaSrc) +
+          '" alt="' +
+          escapeHtml(mediaAlt) +
+          '"' +
+          (media.width ? ' width="' + escapeHtml(media.width) + '"' : "") +
+          (media.height ? ' height="' + escapeHtml(media.height) + '"' : "") +
+          ' loading="lazy" />' +
+          (media.type === "VIDEO" ? PLAY_ICON : "") +
+          "</div>"
+        : '<div class="imagyn-carousel__media-wrap imagyn-carousel__media-wrap--video-only" role="img" aria-label="' +
+          escapeHtml(mediaAlt) +
+          '">' +
+          PLAY_ICON +
+          "</div>";
     }
 
     html += '<div class="imagyn-carousel__content">';

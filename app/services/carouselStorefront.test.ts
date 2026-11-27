@@ -264,3 +264,17 @@ describe("every carousel setting the dashboard stores reaches the renderer", () 
     expect(dashboardKeys).toContain("showProductImage");
   });
 });
+
+describe("a video review with no thumbnail", () => {
+  // Found auditing the carousel: the card pointed an <img> at the video file itself, which a
+  // browser shows as a broken image and its alt text.
+  it("never puts a video's own URL in an <img>", () => {
+    expect(carouselJs).toContain('media.thumbnailUrl || (media.type === "VIDEO" ? "" : media.url)');
+    expect(carouselJs).not.toContain("escapeHtml(media.thumbnailUrl || media.url)");
+  });
+
+  it("draws a labelled tile with the play mark instead, styled by the stylesheet", () => {
+    expect(carouselJs).toMatch(/imagyn-carousel__media-wrap--video-only" role="img" aria-label="/);
+    expect(carouselCss).toContain(".imagyn-carousel__media-wrap--video-only");
+  });
+});

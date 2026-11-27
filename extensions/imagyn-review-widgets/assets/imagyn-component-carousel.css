@@ -565,6 +565,12 @@ a.imagyn-carousel__product:hover {
   object-fit: cover;
 }
 
+/* A video review with no thumbnail: nothing to draw but the play mark, on a dark tile that
+   reads as video in any theme. See renderSlide in review-carousel.js. */
+.imagyn-carousel__media-wrap--video-only {
+  background: #1f2420;
+}
+
 .imagyn-carousel__media-play {
   position: absolute;
   top: 50%;

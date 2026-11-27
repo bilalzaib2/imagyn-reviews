@@ -79,6 +79,8 @@ did nothing. It reaches storefronts only through `shopify app deploy` + `release
 separate approval. It changes what shoppers see (the product row appears on default blocks),
 so release it deliberately, not as a side effect. Until it is released, the rebuilt carousel
 editor's preview shows the product row the live widget does not.
+The full release notes, including the video-thumbnail fix and the release and rollback
+steps, are in `docs/THEME_EXTENSION_RELEASE.md`.
 
 **`polaris-2.js` already loads for every merchant**, flagged or not, because `AppProvider`
 renders it unconditionally. That is true of production today, not something this deploy
