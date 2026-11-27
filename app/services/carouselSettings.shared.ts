@@ -534,6 +534,8 @@ export function carouselCssVariables(settings: CarouselSettings): Record<string,
     "--imagyn-carousel-font-weight": String(FONT_WEIGHTS[settings.fontWeight]),
     "--imagyn-carousel-text-color": settings.textColor,
     "--imagyn-carousel-muted-color": settings.mutedTextColor,
+    // The colour above carries the muting, so the stylesheet must not dim it a second time.
+    "--imagyn-carousel-muted-opacity": "1",
     "--imagyn-carousel-line-height": String(settings.lineHeight),
     "--imagyn-carousel-text-align": settings.textAlign,
     "--imagyn-carousel-max-lines": settings.textDisplay === "truncate" ? String(settings.maxLines) : "unset",
