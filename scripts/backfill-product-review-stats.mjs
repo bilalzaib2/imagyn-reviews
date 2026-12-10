@@ -97,7 +97,8 @@ if (RESTORE) {
 
 let storeId = null;
 if (SHOP) {
-  const store = await prisma.store.findFirst({ where: { shop: SHOP }, select: { id: true } });
+  // Store has no `shop` column: the myshopify domain is `domain`, set by getOrCreateStore.
+  const store = await prisma.store.findFirst({ where: { domain: SHOP }, select: { id: true } });
   if (!store) {
     console.error(`No store with shop "${SHOP}".`);
     await prisma.$disconnect();
