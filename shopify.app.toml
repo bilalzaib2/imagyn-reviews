@@ -21,8 +21,9 @@ prefix = "apps"
 # which Shopify forbids listing). The one external source is imported media: reviews migrated
 # from Judge.me keep their photo URLs, which point at Judge.me's own path-style S3 bucket
 # (seen in /api/public/v1/reviews). No storefront link leaves the store for a host of ours, so
-# allowed_navigation_hosts is not declared.
+# allowed_navigation_hosts is declared as an explicit empty list rather than left out.
 [network_access]
+allowed_navigation_hosts = []
 allowed_sources = [
   "https://s3.amazonaws.com/me.judge.review-images/"
 ]
