@@ -121,11 +121,28 @@
     return modalState;
   }
 
+  // A check in the details panel: a mark whose shape (tick or open circle) carries the status
+  // without relying on colour, the check's name, and what it requires in shopper terms.
+  var PILLAR_MET_ICON =
+    '<svg class="imagyn-trust-modal__pillar-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+    '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
+    '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
+    "</svg>";
+  var PILLAR_OPEN_ICON =
+    '<svg class="imagyn-trust-modal__pillar-icon imagyn-trust-modal__pillar-icon--open" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+    '<circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle>' +
+    "</svg>";
+
   function renderPillarRow(pillar) {
-    var metClass = pillar.status === "met" ? " imagyn-trust-modal__pillar-status--met" : "";
+    var met = pillar.status === "met";
+    var metClass = met ? " imagyn-trust-modal__pillar-status--met" : "";
     return (
       '<li class="imagyn-trust-modal__pillar">' +
-      "<span>" + escapeHtml(pillar.title) + "</span>" +
+      (met ? PILLAR_MET_ICON : PILLAR_OPEN_ICON) +
+      '<span class="imagyn-trust-modal__pillar-text">' +
+      '<span class="imagyn-trust-modal__pillar-title">' + escapeHtml(pillar.title) + "</span>" +
+      (pillar.criterion ? '<span class="imagyn-trust-modal__pillar-criterion">' + escapeHtml(pillar.criterion) + "</span>" : "") +
+      "</span>" +
       '<span class="imagyn-trust-modal__pillar-status' + metClass + '">' +
       escapeHtml(PILLAR_STATUS_LABEL[pillar.status] || pillar.statusLabel) +
       "</span>" +
@@ -158,7 +175,7 @@
     html += "</div>";
 
     html += '<p class="imagyn-trust-modal__section-title">Rating distribution</p>';
-    html += renderHistogram(data.ratingDistribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 });
+    html += renderHistogram(data.ratingDistribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }, { starLabels: true });
 
     html += '<p class="imagyn-trust-modal__section-title">IMAGYN Trust Certification</p>';
     html += '<ul class="imagyn-trust-modal__pillars">' + trust.pillars.map(renderPillarRow).join("") + "</ul>";
@@ -197,9 +214,12 @@
       html += '<div class="imagyn-trust-modal__media">';
       html += data.media
         .map(function (item) {
-          var thumb = item.thumbnailUrl || item.url;
+          var thumb = escapeHtml(item.thumbnailUrl || item.url);
           if (item.type === "VIDEO") {
-            return '<div class="imagyn-trust-modal__media-item"><video src="' + item.url + '" muted playsinline></video></div>';
+            return (
+              '<div class="imagyn-trust-modal__media-item"><video src="' + escapeHtml(item.url) +
+              '" muted playsinline controls preload="metadata" aria-label="Verified customer video"></video></div>'
+            );
           }
           return '<div class="imagyn-trust-modal__media-item"><img src="' + thumb + '" alt="Verified customer photo" loading="lazy"></div>';
         })
@@ -219,43 +239,84 @@
     return count + (count === 1 ? " verified review" : " verified reviews");
   }
 
-  // The block's look settings live on the wrapper (trust_badge.liquid), but the stylesheet
-  // styles the button. Copied across here; before this, Badge style, Badge size and Star
-  // style changed nothing on the storefront because no rule could match them.
-  function lookAttributes(root) {
-    return ["data-badge-style", "data-size", "data-star-style"]
-      .map(function (name) {
-        var value = root.getAttribute(name);
-        return value ? " " + name + '="' + escapeHtml(value) + '"' : "";
-      })
-      .join("");
+  // The look a badge renders with: the app's saved settings (data.customization.trustBadge)
+  // as the base, and a Theme Editor value on top only where the block emitted one — the
+  // block emits an attribute only when the merchant changed it from the default, so a block
+  // placed and never touched follows the app. Same precedence as the Review Carousel.
+  var DEFAULTS = {
+    design: "pill",
+    style: "outline",
+    size: "standard",
+    starStyle: "filled",
+    starColor: null,
+    sealColor: null,
+    showCertification: true,
+    alignment: "left",
+  };
+
+  var ATTRIBUTES = {
+    design: "data-design",
+    style: "data-badge-style",
+    size: "data-size",
+    starStyle: "data-star-style",
+    starColor: "data-star-color",
+    sealColor: "data-seal-color",
+    showCertification: "data-show-certification",
+    alignment: "data-alignment",
+  };
+
+  function resolveLook(root, saved) {
+    var look = {};
+    for (var key in DEFAULTS) {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULTS, key)) continue;
+      var explicit = root.getAttribute(ATTRIBUTES[key]);
+      var base = saved && saved[key] !== undefined && saved[key] !== null ? saved[key] : DEFAULTS[key];
+      if (explicit === null || explicit === "") {
+        look[key] = base;
+      } else if (key === "showCertification") {
+        look[key] = explicit !== "false";
+      } else {
+        look[key] = explicit;
+      }
+    }
+    return look;
   }
 
-  // "Certified by Imagyn" is the seal's strongest claim, so it appears only while the store
-  // is certified right now. Otherwise the same line states the verified figures plainly — the
-  // seal never implies a certification the store does not hold.
-  function renderSeal(trust, certified, attributes) {
-    var rating = trust.verifiedAverageRating.toFixed(1);
-    var subline = certified ? "Certified by Imagyn" : rating + " · " + countLabel(trust.verifiedReviewCount);
-    var label = "Rated " + rating + " out of 5 from " + countLabel(trust.verifiedReviewCount) + ".";
+  // The stylesheet styles the button, so the look goes on the button.
+  function lookAttributes(look) {
+    return (
+      ' data-badge-style="' + escapeHtml(look.style) + '"' +
+      ' data-size="' + escapeHtml(look.size) + '"' +
+      ' data-star-style="' + escapeHtml(look.starStyle) + '"'
+    );
+  }
 
-    // The visible words stay in the accessible name (no aria-label overriding them); only the
-    // star glyphs are hidden, replaced by a spoken rating.
+  // The Verified Store seal. Rendered only for a store that is certified right now (see
+  // renderBadge). Three lines: the claim, the verified figures behind it, and who certifies it.
+  // The visible words stay in the accessible name; the star glyphs are hidden and spoken as a
+  // rating instead.
+  function renderSeal(trust, attributes) {
+    var rating = trust.verifiedAverageRating.toFixed(1);
+    var figures = rating + " · " + countLabel(trust.verifiedReviewCount);
+
     return (
       '<button type="button" class="imagyn-trust-seal" data-imagyn-trust-badge-trigger aria-haspopup="dialog"' +
       attributes + ">" +
       SEAL_MARK +
       '<span class="imagyn-trust-seal__text">' +
-      '<span class="imagyn-trust-seal__title">Verified reviews</span>' +
+      '<span class="imagyn-trust-seal__title">Verified Store</span>' +
+      '<span class="imagyn-trust-seal__rating">' +
       '<span class="imagyn-trust-seal__stars" aria-hidden="true">' + renderStars(trust.verifiedAverageRating) + "</span>" +
-      '<span class="imagyn-visually-hidden">' + escapeHtml(label) + "</span>" +
-      '<span class="imagyn-trust-seal__subline">' + escapeHtml(subline) + "</span>" +
+      '<span class="imagyn-visually-hidden">Rated ' + escapeHtml(rating) + " out of 5,</span>" +
+      '<span class="imagyn-trust-seal__figures">' + escapeHtml(figures) + "</span>" +
+      "</span>" +
+      '<span class="imagyn-trust-seal__subline">Certified by Imagyn</span>' +
       "</span>" +
       "</button>"
     );
   }
 
-  function renderBadge(root, data, showCertification) {
+  function renderBadge(root, data) {
     var trust = data.trust;
 
     if (!trust || trust.paused || trust.verifiedReviewCount === 0) {
@@ -265,8 +326,14 @@
 
     root.removeAttribute("hidden");
 
+    var look = resolveLook(root, data.customization && data.customization.trustBadge);
     var isCertified = trust.status === "certified";
-    var attributes = lookAttributes(root);
+    var attributes = lookAttributes(look);
+
+    root.className = root.className.replace(/\bimagyn-trust-badge-wrap--(left|center|right)\b/g, "").trim() +
+      " imagyn-trust-badge-wrap--" + look.alignment;
+    if (look.starColor) root.style.setProperty("--imagyn-trust-badge-star-color", look.starColor);
+    if (look.sealColor) root.style.setProperty("--imagyn-trust-seal-color", look.sealColor);
 
     // "Filled" paints the badge in the text colour. --imagyn-color-text defaults to
     // currentColor, which the filled rule itself turns white, so a store without a Brand
@@ -277,30 +344,25 @@
       brandInk && brandInk !== "currentColor" ? brandInk : getComputedStyle(root).color,
     );
 
-    if (root.getAttribute("data-design") === "seal") {
-      root.innerHTML = renderSeal(trust, isCertified && showCertification, attributes);
-      var sealTrigger = root.querySelector("[data-imagyn-trust-badge-trigger]");
-      sealTrigger.addEventListener("click", function () {
-        getModal().open(renderModalBody(data), sealTrigger);
-      });
-      return;
+    // The seal is a certification claim, so it exists only while the store is certified and
+    // the merchant shows certification. Anything else falls back to the pill, which states the
+    // verified figures without claiming a certificate.
+    var html;
+    if (look.design === "seal" && isCertified && look.showCertification) {
+      html = renderSeal(trust, attributes);
+    } else {
+      html =
+        '<button type="button" class="imagyn-trust-badge" data-imagyn-trust-badge-trigger aria-haspopup="dialog"' +
+        attributes + ">" +
+        '<span class="imagyn-trust-badge__stars" aria-hidden="true">' + renderStars(trust.verifiedAverageRating) + "</span>" +
+        '<span class="imagyn-trust-badge__rating">' + trust.verifiedAverageRating.toFixed(1) + "</span>" +
+        '<span class="imagyn-trust-badge__count">(' + countLabel(trust.verifiedReviewCount) + ")</span>";
+      if (isCertified && look.showCertification) {
+        html += '<span class="imagyn-trust-badge__certified">' + CERTIFIED_ICON + "<span>Certified</span></span>";
+      }
+      html += "</button>";
     }
 
-    var html =
-      '<button type="button" class="imagyn-trust-badge" data-imagyn-trust-badge-trigger aria-haspopup="dialog"' +
-      attributes + ">" +
-      '<span class="imagyn-trust-badge__stars" aria-hidden="true">' + renderStars(trust.verifiedAverageRating) + "</span>" +
-      '<span class="imagyn-trust-badge__rating">' + trust.verifiedAverageRating.toFixed(1) + "</span>" +
-      '<span class="imagyn-trust-badge__count">(' +
-      trust.verifiedReviewCount +
-      (trust.verifiedReviewCount === 1 ? " verified review" : " verified reviews") +
-      ")</span>";
-
-    if (isCertified && showCertification) {
-      html += '<span class="imagyn-trust-badge__certified">' + CERTIFIED_ICON + "<span>Certified</span></span>";
-    }
-
-    html += "</button>";
     root.innerHTML = html;
 
     var trigger = root.querySelector("[data-imagyn-trust-badge-trigger]");
@@ -315,10 +377,6 @@
       .forEach(function (root) {
         root.setAttribute("data-imagyn-trust-badge-initialized", "true");
 
-        var starColor = root.getAttribute("data-star-color");
-        if (starColor) root.style.setProperty("--imagyn-trust-badge-star-color", starColor);
-        var showCertification = root.getAttribute("data-show-certification") !== "false";
-
         fetch(PROXY_PATH, { headers: { Accept: "application/json" } })
           .then(function (response) {
             if (!response.ok) throw new Error("Request failed");
@@ -331,7 +389,7 @@
               window.ImagynAppearance.apply(data.appearance);
             }
 
-            renderBadge(root, data, showCertification);
+            renderBadge(root, data);
           })
           .catch(function () {
             root.setAttribute("hidden", "");

@@ -8,22 +8,6 @@
   var renderStars = window.ImagynShared.renderStars;
   var escapeHtml = window.ImagynShared.escapeHtml;
 
-  // Imagyn's own small brand mark (public/assets/imagyn-emblem.svg, inlined) — same icon
-  // review-carousel.js uses for its "Verified" badge. currentColor (not the source file's
-  // hardcoded #070808) so it follows this text's own muted color instead of painting a
-  // fixed dark circle regardless of theme.
-  var IMAGYN_ICON =
-    '<svg class="imagyn-store-reviews__verified-icon" viewBox="0 0 54.86 54.58" aria-hidden="true" focusable="false">' +
-    '<circle cx="27.46" cy="7.01" r="7.01" fill="currentColor"/>' +
-    '<circle cx="27.4" cy="47.57" r="7.01" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="7.01" r="4.67" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="47.57" r="4.67" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="27.32" r="7.01" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="7.01" r="4.67" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="47.57" r="4.67" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="27.26" r="7.01" fill="currentColor"/>' +
-    "</svg>";
-
   // Same markup/classes as reviews-widget.js's own renderAiSummary (product-level) — one
   // shared visual component, two independent data sources. data.storeAiSummary is the real,
   // persisted Store AI Summary (see api.reviews.store.tsx) — never a per-product fallback,
@@ -48,7 +32,7 @@
 
   function renderEmptyState() {
     return (
-      '<p class="imagyn-store-reviews__empty">No store reviews yet — reviews you approve on any product count toward your store rating.</p>'
+      '<p class="imagyn-store-reviews__empty">No reviews yet — approved reviews on any product count toward this store rating.</p>'
     );
   }
 
@@ -86,7 +70,7 @@
       html += '<span class="imagyn-store-reviews__rating-stars" aria-hidden="true">' + renderStars(summary.averageRating) + "</span>";
       html +=
         '<span class="imagyn-store-reviews__rating-count">Based on ' + totalReviews +
-        (totalReviews === 1 ? " store review" : " store reviews") + IMAGYN_ICON + "</span>";
+        (totalReviews === 1 ? " review" : " reviews") + "</span>";
       html += "</div>";
     }
 
@@ -135,7 +119,10 @@
     // includes data.storeAiSummary at all when Store.aiSummaryOnStoreReviewsEnabled is on
     // (see api.reviews.store.tsx), and visibility.aiSummary is this block's own Theme
     // Editor "Show AI Summary" setting for this specific instance.
-    html += visibility.aiSummary ? renderAiSummary(data.storeAiSummary) : "";
+    // The standalone Store AI Summary block shows this same summary; with both on a page the
+    // shopper read it twice. The block wins, as on the product page.
+    var standaloneSummary = document.querySelector("[data-imagyn-store-ai-summary]");
+    html += visibility.aiSummary && !standaloneSummary ? renderAiSummary(data.storeAiSummary) : "";
 
     container.innerHTML = html;
     window.ImagynShared.animateHistogramFills(container);

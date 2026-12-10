@@ -47,8 +47,9 @@
 .imagyn-carousel__heading {
   margin: 0;
   text-align: center;
-  font-size: var(--imagyn-font-size-lg, 20px);
-  font-weight: var(--imagyn-font-weight-semibold, 600);
+  font-family: var(--imagyn-section-heading-family, inherit);
+  font-size: var(--imagyn-section-heading-size, 26px);
+  font-weight: var(--imagyn-section-heading-weight, 600);
 }
 
 /* Store-wide rating summary row (real average + count across every approved review, not
@@ -77,32 +78,6 @@
 .imagyn-carousel__summary-count {
   color: var(--imagyn-color-text, inherit);
   opacity: var(--imagyn-color-text-muted-opacity, 0.6);
-}
-
-/* Same monochrome, theme-agnostic treatment as .imagyn-review-card__verified (a trust
-   signal, not a status pill) — the icon is Imagyn's own brand mark
-   (public/assets/imagyn-emblem.svg), not a generic checkmark, so this reads as "verified by
-   Imagyn's real review data" rather than borrowing a competitor's visual language. */
-.imagyn-carousel__summary-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--imagyn-space-3xs, 0.25em);
-  margin-inline-start: var(--imagyn-space-2xs, 0.35em);
-  padding: 0.3em 0.65em;
-  border-radius: var(--imagyn-radius-full, 999px);
-  background: var(--imagyn-color-fill-subtle, rgba(0, 0, 0, 0.06));
-  font-size: var(--imagyn-font-size-xs, 12px);
-  font-weight: var(--imagyn-font-weight-medium, 500);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--imagyn-color-text, inherit);
-}
-
-.imagyn-carousel__summary-icon {
-  width: 1em;
-  height: 1em;
-  flex: none;
-  color: var(--imagyn-color-text, currentColor);
 }
 
 /* Text alignment is a Theme Editor setting on this block specifically (not a Brand Studio
@@ -284,11 +259,14 @@
   gap: var(--imagyn-space-md, 1em);
 }
 
+/* flex-end, not center: a media card pushes its text group to the bottom (margin-top: auto
+   below), so a text-only card beside it ends its rows at the same place. Centred, it left a
+   band of blank card above the title and its stars sat at a different height. */
 .imagyn-carousel__slide .imagyn-review-card:not(.imagyn-review-card--media) .imagyn-carousel__text {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
   gap: var(--imagyn-space-md, 1em);
   min-height: 0;
 }
@@ -346,8 +324,12 @@
   margin-top: auto;
 }
 
+/* Name, Verified Buyer and date wrap onto a second line before they crowd, in every
+   alignment (centre and right already wrapped; left did not). */
 .imagyn-carousel__slide .imagyn-review-card__header {
   margin-bottom: 0;
+  flex-wrap: wrap;
+  row-gap: var(--imagyn-space-3xs, 0.2em);
 }
 
 /* Stars are this card's single most important trust signal after the photo — sized well
@@ -612,6 +594,13 @@ a.imagyn-carousel__product:hover {
   color: var(--imagyn-color-text, inherit);
   cursor: pointer;
   transition: border-color var(--imagyn-duration-fast, 120ms) var(--imagyn-easing, ease-out);
+}
+
+/* The arrow keeps its 36px look; the hit area around it is 44px (WCAG 2.5.5 on touch). */
+.imagyn-carousel__nav::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 
 .imagyn-carousel__nav::before {

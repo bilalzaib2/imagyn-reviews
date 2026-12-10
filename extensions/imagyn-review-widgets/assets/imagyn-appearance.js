@@ -316,6 +316,36 @@
         });
       });
     },
+    // The one "Verified Buyer" mark every widget that shows a review uses: a filled check disc
+    // and the label, never the icon alone. The caller decides eligibility
+    // (review.verifiedPurchase plus its own show setting); this only draws it.
+    renderVerifiedBuyer: function () {
+      return (
+        '<span class="imagyn-review-card__verified">' +
+        '<svg class="imagyn-review-card__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+        '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
+        '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
+        "</svg>" +
+        '<span class="imagyn-review-card__verified-label">Verified Buyer</span>' +
+        "</span>"
+      );
+    },
+    // The "Loved" and "Could improve" lists stored with an AI summary (its positives and
+    // negatives, generated from the same approved reviews). Draws only what exists: an empty
+    // list is left out, and with both empty this returns nothing — never placeholder insight.
+    renderAiInsights: function (positives, negatives) {
+      function list(title, items, modifier) {
+        if (!items || !items.length) return "";
+        var html = '<div class="imagyn-ai-insights__group imagyn-ai-insights__group--' + modifier + '">';
+        html += '<p class="imagyn-ai-insights__title">' + title + "</p><ul class=\"imagyn-ai-insights__list\">";
+        for (var i = 0; i < items.length; i++) {
+          html += "<li>" + escapeHtml(String(items[i])) + "</li>";
+        }
+        return html + "</ul></div>";
+      }
+      var body = list("Loved", positives, "loved") + list("Could improve", negatives, "improve");
+      return body ? '<div class="imagyn-ai-insights">' + body + "</div>" : "";
+    },
     escapeHtml: escapeHtml,
   };
 })();

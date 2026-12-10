@@ -115,6 +115,15 @@
   opacity: 1;
 }
 
+/* [hidden] must win over the panel's own display: flex. Without it the closed drawer was only
+   slid off-screen, and its buttons and review list stayed reachable by keyboard while
+   invisible. floating-reviews.js un-hides it and forces a reflow before sliding it in, and
+   re-hides it after the slide-out, so the animation is unchanged. */
+.imagyn-floating-reviews__panel[hidden],
+.imagyn-floating-reviews__overlay[hidden] {
+  display: none;
+}
+
 .imagyn-floating-reviews__panel {
   position: fixed;
   top: 0;
@@ -236,6 +245,11 @@
 }
 
 /* ---------------------------------------------------------------- Review list */
+
+.imagyn-floating-reviews__body:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: -2px;
+}
 
 .imagyn-floating-reviews__body {
   flex: 1 1 auto;
@@ -424,6 +438,19 @@
 
   .imagyn-floating-reviews__tab--right {
     right: var(--imagyn-space-px-md, 16px);
+  }
+
+  /* At the end of the page (floating-reviews.js tuckAtPageEnd) the tab slides out of the way
+     of the theme's last links. */
+  .imagyn-floating-reviews__tab {
+    transition: transform var(--imagyn-duration-base, 200ms) var(--imagyn-easing, ease-out),
+      opacity var(--imagyn-duration-base, 200ms) var(--imagyn-easing, ease-out);
+  }
+
+  .imagyn-floating-reviews__tab--tucked {
+    transform: translateY(calc(100% + 32px));
+    opacity: 0;
+    pointer-events: none;
   }
 
   .imagyn-floating-reviews__tab--left {

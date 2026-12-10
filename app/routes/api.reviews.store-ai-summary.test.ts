@@ -30,6 +30,11 @@ vi.mock("../services/aiSummary.server", () => ({
   getStoreAiSummary: getStoreAiSummaryMock,
 }));
 
+// The in-app widget settings: defaults, read without a database.
+vi.mock("../services/widget.server", () => ({
+  getStorefrontWidgetCustomization: vi.fn(async () => (await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS),
+}));
+
 const { loader } = await import("./api.reviews.store-ai-summary");
 
 function requestFor(shop: string) {

@@ -4,9 +4,10 @@ import { getPublicStoreReviewSummary } from "../services/review.server";
 import { getVerifiedStoreMediaGallery } from "../services/reviewMedia.server";
 import { getStoreAiSummary } from "../services/aiSummary.server";
 import { getTrustCertification } from "../services/trustCertification.server";
-import { PILLAR_STATUS_LABEL, buildPillarViews } from "../services/trustCertification.presentation";
+import { PILLAR_STATUS_LABEL, SHOPPER_PILLAR_CRITERIA, buildPillarViews } from "../services/trustCertification.presentation";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
+import { getStorefrontWidgetCustomization } from "../services/widget.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
 // Public, unauthenticated, App-Proxy-verified read for the IMAGYN Trust Badge
@@ -41,7 +42,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const [trust, summary, media, storeAiSummary, appearance] = await Promise.all([
+  const [trust, summary, media, storeAiSummary, appearance, customization] = await Promise.all([
     getTrustCertification(store.id),
     getPublicStoreReviewSummary(store.id),
     getVerifiedStoreMediaGallery(store.id),
@@ -51,6 +52,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // product happened to get a ProductAiSummary most recently", despite its name).
     getStoreAiSummary(store.id),
     getStorefrontAppearance(store.id, "trust_badge"),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   // No calculation has ever run yet (e.g. a brand-new install whose Dashboard hasn't loaded
@@ -64,6 +66,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     title: pillar.title,
     status: pillar.status,
     statusLabel: PILLAR_STATUS_LABEL[pillar.status],
+    criterion: SHOPPER_PILLAR_CRITERIA[pillar.key] ?? null,
   }));
 
   return json({
@@ -87,5 +90,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         }
       : null,
     appearance,
+    customization: { trustBadge: customization.trustBadge },
   });
 };

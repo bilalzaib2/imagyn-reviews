@@ -21,15 +21,30 @@
 
   // Same markup/classes as ai-review-summary.js's renderAiSummary (product-level) — one
   // shared visual component, a different, store-scoped data source.
-  function renderAiSummary(aiSummary) {
-    var html = '<div class="imagyn-ai-summary">';
-    html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+  // In-app settings (data.customization.storeAiSummary): heading, alignment and the optional insight
+  // lists. Defaults are this block's look before those settings existed.
+  function resolveLook(saved) {
+    return {
+      showHeading: !saved || saved.showHeading !== false,
+      alignment: saved && saved.alignment === "left" ? "left" : "center",
+      showInsights: !!(saved && saved.showInsights),
+    };
+  }
+
+  function renderAiSummary(aiSummary, look) {
+    var html = '<div class="imagyn-ai-summary imagyn-ai-summary--align-' + look.alignment + '">';
+    if (look.showHeading) {
+      html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+    }
     html += '<p class="imagyn-ai-summary__text">' + escapeHtml(aiSummary.summary) + "</p>";
     html +=
       '<p class="imagyn-ai-summary__recommendation">Based on ' +
       aiSummary.reviewCountUsed +
       (aiSummary.reviewCountUsed === 1 ? " approved review" : " approved reviews") +
       "</p>";
+    if (look.showInsights) {
+      html += window.ImagynShared.renderAiInsights(aiSummary.positives, aiSummary.negatives);
+    }
     html += "</div>";
     return html;
   }
@@ -64,7 +79,7 @@
               return;
             }
 
-            root.innerHTML = renderAiSummary(data.storeAiSummary);
+            root.innerHTML = renderAiSummary(data.storeAiSummary, resolveLook(data.customization && data.customization.storeAiSummary));
           })
           .catch(function () {
             root.innerHTML = renderError();

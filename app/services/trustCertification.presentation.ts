@@ -10,6 +10,7 @@ import type { OverallStatus, PillarStatus, TrustCertificationSnapshot } from "./
 // source of truth, not two copies that could drift.
 export const MIN_VERIFIED_REVIEWS = 5;
 export const REVIEW_PRACTICES_THRESHOLD = 95;
+export const MIN_STORE_AGE_DAYS = 90; // ~3 months
 
 // Real copy only — every string here describes a genuine PillarStatus/OverallStatus value the
 // service layer can actually return, never an invented "looks nice" label. Shared between the
@@ -56,6 +57,16 @@ export const OVERALL_STATUS_SUMMARY: Record<OverallStatus, string> = {
   paused: "Certification display is paused on your storefront. Pillars keep calculating in the background.",
   not_certified: "At least one pillar is genuinely failing right now.",
   needs_permission: "Waiting on a Shopify permission before every pillar can be evaluated.",
+};
+
+// What each check requires, written for shoppers: shown in the storefront Trust Badge's details
+// panel. Deliberately not PillarView.detail, which speaks to the merchant (reasons, fixes). The
+// numbers come from the same constants the calculation uses, so the claim cannot drift from it.
+export const SHOPPER_PILLAR_CRITERIA: Record<string, string> = {
+  reviewPractices: `At least ${REVIEW_PRACTICES_THRESHOLD}% of verified reviews are published, once ${MIN_VERIFIED_REVIEWS} or more are collected`,
+  paymentMethods: "A real order has completed through a working payment method",
+  policy: "Shipping and refund policies state real terms and a timeframe",
+  storeHistory: `The store has been active for ${MIN_STORE_AGE_DAYS} days or more`,
 };
 
 export interface PillarView {

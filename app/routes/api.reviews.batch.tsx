@@ -4,6 +4,7 @@ import { getPublicReviewSummaryBatch } from "../services/review.server";
 import { getOrSyncProductsForStoreByIdentifiers } from "../services/product.server";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
+import { getStorefrontWidgetCustomization } from "../services/widget.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
 const MAX_IDENTIFIERS = 100;
@@ -53,7 +54,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const [products, appearance] = await Promise.all([
+  const [products, appearance, customization] = await Promise.all([
     // Falls back to a bounded, per-item lazy sync (see product.server.ts) for whichever
     // requested products aren't in our Product table yet — the fast path (everything
     // already synced) is unchanged: one DB read, no Shopify API calls.
@@ -68,6 +69,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // Store-level, not per-product — every Collection Rating Badge on the page resolves
     // the same tokens the Product Reviews widget and Product Rating Badge do.
     getStorefrontAppearance(store.id),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   const summaries = await getPublicReviewSummaryBatch(products.map((product) => product.id));
@@ -90,5 +92,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
   }
 
-  return json({ ok: true, byProductId, byHandle, appearance });
+  return json({
+    ok: true,
+    byProductId,
+    byHandle,
+    appearance,
+    customization: { collectionBadge: customization.collectionBadge },
+  });
 };

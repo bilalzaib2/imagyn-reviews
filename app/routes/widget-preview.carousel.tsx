@@ -196,9 +196,6 @@ export const loader = async (): Promise<Response> => {
       '<span class="imagyn-carousel__summary-stars" aria-hidden="true">' + renderStars(average) + "</span>" +
       '<span class="imagyn-carousel__summary-score" aria-hidden="true">' + average.toFixed(2) + "</span>" +
       '<span class="imagyn-carousel__summary-count" aria-hidden="true">(' + reviews.length + ")</span>" +
-      '<span class="imagyn-carousel__summary-badge">' +
-      '<span class="imagyn-carousel__summary-badge-label">Verified</span>' +
-      "</span>" +
       "</div>"
     );
   }

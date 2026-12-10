@@ -59,8 +59,9 @@
 .imagyn-store-reviews__heading {
   margin: 0;
   text-align: center;
-  font-size: var(--imagyn-font-size-lg, 20px);
-  font-weight: var(--imagyn-font-weight-semibold, 600);
+  font-family: var(--imagyn-section-heading-family, inherit);
+  font-size: var(--imagyn-section-heading-size, 26px);
+  font-weight: var(--imagyn-section-heading-weight, 600);
 }
 
 /* The three-part horizontal summary. auto/1fr/auto so the rating and CTA take only the
@@ -117,17 +118,6 @@
 /* Imagyn's own small brand mark beside "Based on N store reviews" — a quiet trust signal
    that this real aggregate comes from Imagyn's own review data, not a generic checkmark.
    currentColor keeps it the same muted tone as the count text it sits inside. */
-.imagyn-store-reviews__verified-icon {
-  /* Overrides this design system's own svg { display: block } reset — this icon sits
-     inline inside a text run (unlike other Imagyn icons, which live inside their own
-     flex container), so it needs to stay inline to avoid breaking onto its own line. */
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-inline-start: var(--imagyn-space-3xs, 0.2em);
-  vertical-align: -0.15em;
-  color: currentColor;
-}
 
 /* Wider distribution columns than the per-product widget's own histogram context — the
    star-glyph label needs the room, and a wider bar is the whole point of giving this its

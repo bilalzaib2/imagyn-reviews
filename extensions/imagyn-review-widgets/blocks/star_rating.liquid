@@ -18,6 +18,12 @@
   docs/STOREFRONT_DESIGN_SYSTEM.md. If that relocation can't find a suitable ancestor (a
   non-standard theme), this stays right here and still works, just narrower.
 {% endcomment %}
+{% comment %}
+  Every look and display setting below is emitted only when changed from its default. The
+  app's saved widget settings (Widgets → Product Reviews) are the base; a deliberate Theme
+  Editor change still wins, and a block placed and never touched follows the app. The
+  defaults here equal the app's own defaults, so an untouched store renders as before.
+{% endcomment %}
 <div class="imagyn-ratings-section" data-imagyn-ratings-section>
   <div class="imagyn-ratings-section__inner">
     <h2 class="imagyn-ratings-section__heading">{{ block.settings.section_heading | default: "Ratings & Reviews" | escape }}</h2>
@@ -26,20 +32,20 @@
       class="imagyn-reviews"
       data-imagyn-reviews
       data-product-id="{{ product.id }}"
-      data-show-average-rating="{{ block.settings.show_average_rating | escape }}"
-      data-show-review-count="{{ block.settings.show_review_count | escape }}"
-      data-show-write-review-button="{{ block.settings.show_write_review_button | escape }}"
-      data-show-ai-summary="{{ block.settings.show_ai_summary | escape }}"
-      data-reviews-per-page="{{ block.settings.reviews_per_page | escape }}"
-      data-star-color="{{ block.settings.star_color | escape }}"
-      data-button-color="{{ block.settings.button_color | escape }}"
-      data-background-color="{{ block.settings.background_color | escape }}"
-      data-border-color="{{ block.settings.border_color | escape }}"
-      data-border-radius="{{ block.settings.border_radius | escape }}"
-      data-heading-font-size="{{ block.settings.heading_size | escape }}"
-      data-body-font-size="{{ block.settings.body_size | escape }}"
-      data-layout="{{ block.settings.layout | escape }}"
-      data-show-load-more-button="{{ block.settings.show_load_more_button | escape }}"
+      {% if block.settings.show_average_rating != true %}data-show-average-rating="false"{% endif %}
+      {% if block.settings.show_review_count != true %}data-show-review-count="false"{% endif %}
+      {% if block.settings.show_write_review_button != true %}data-show-write-review-button="false"{% endif %}
+      {% if block.settings.show_ai_summary != true %}data-show-ai-summary="false"{% endif %}
+      {% if block.settings.reviews_per_page != 10 %}data-reviews-per-page="{{ block.settings.reviews_per_page | escape }}"{% endif %}
+      {% if block.settings.star_color != blank %}data-star-color="{{ block.settings.star_color | escape }}"{% endif %}
+      {% if block.settings.button_color != blank %}data-button-color="{{ block.settings.button_color | escape }}"{% endif %}
+      {% if block.settings.background_color != blank %}data-background-color="{{ block.settings.background_color | escape }}"{% endif %}
+      {% if block.settings.border_color != blank %}data-border-color="{{ block.settings.border_color | escape }}"{% endif %}
+      {% if block.settings.border_radius != 20 %}data-border-radius="{{ block.settings.border_radius | escape }}"{% endif %}
+      {% if block.settings.heading_size != 20 %}data-heading-font-size="{{ block.settings.heading_size | escape }}"{% endif %}
+      {% if block.settings.body_size != 14 %}data-body-font-size="{{ block.settings.body_size | escape }}"{% endif %}
+      {% if block.settings.layout != 'list' %}data-layout="{{ block.settings.layout | escape }}"{% endif %}
+      {% if block.settings.show_load_more_button != true %}data-show-load-more-button="false"{% endif %}
     >
       <div data-imagyn-summary></div>
       <div data-imagyn-attributes></div>

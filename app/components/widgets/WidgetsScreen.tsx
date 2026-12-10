@@ -1,7 +1,7 @@
 import { useLocation, useNavigation, useRevalidator } from "react-router";
 
 import { WIDGET_ARTWORK } from "./artwork";
-import { WIDGET_CARDS, type WidgetCardDef } from "./widgetCatalog.shared";
+import { WIDGET_CARDS, inAppEditorHref, type WidgetCardDef } from "./widgetCatalog.shared";
 import styles from "../../styles/app.widgets.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
 
@@ -126,7 +126,8 @@ function WidgetCard({
    * else is configured in the Theme Editor and gets the install action alone, rather than a
    * button that would go somewhere unrelated.
    */
-  const hasInAppEditor = card.key === "review-carousel";
+  const editorHref = inAppEditorHref(card.key, search);
+  const hasInAppEditor = editorHref !== null;
 
   return (
     <li className={styles.card}>
@@ -169,7 +170,7 @@ function WidgetCard({
             Upgrade to use
           </s-button>
         ) : hasInAppEditor ? (
-          <s-button variant="primary" href={`/app/widgets/carousel${search}`}>
+          <s-button variant="primary" href={editorHref ?? undefined}>
             Customize
           </s-button>
         ) : null}

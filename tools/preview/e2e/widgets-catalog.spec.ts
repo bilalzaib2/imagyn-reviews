@@ -98,18 +98,26 @@ test.describe("install status is never asserted without evidence", () => {
 });
 
 test.describe("every action goes somewhere real", () => {
-  // The Review Carousel is the only block with an in-app editor. Driving this off the card's
-  // `status: "editable"` field instead puts a Customize button on Product Reviews, whose only
-  // destination would be the carousel's own settings screen.
-  test("Customize appears on the one block that has an editor, and nowhere else", async ({ page }) => {
+  // Each Customize goes to that widget's own editor (inAppEditorHref in widgetCatalog.shared.ts).
+  // Driving this off the card's `status: "editable"` field instead once put a Customize button on
+  // Product Reviews whose only destination was the carousel's settings screen.
+  test("Customize appears on the blocks with an in-app editor, each to its own editor", async ({ page }) => {
     await page.goto(WIDGETS);
 
-    const customize = page.getByRole("link", { name: "Customize" });
-    await expect(customize).toHaveCount(1);
-    await expect(customize).toHaveAttribute("href", /\/app\/widgets\/carousel/);
+    const card = (title: string) => page.getByRole("listitem").filter({ hasText: title }).first();
+    for (const [title, href] of [
+      ["Review Carousel", /\/app\/widgets\/carousel/],
+      ["Trust Badge", /\/app\/widgets\/storefront\?widget=trustBadge/],
+      ["Product Rating Badge", /\/app\/widgets\/storefront\?widget=ratingBadge/],
+      ["Collection Rating Badge", /\/app\/widgets\/storefront\?widget=collectionBadge/],
+    ] as const) {
+      await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveAttribute("href", href);
+    }
 
-    const carousel = page.getByRole("listitem").filter({ hasText: "Review Carousel" }).first();
-    await expect(carousel.getByRole("link", { name: "Customize" })).toBeVisible();
+    // Configured only in the Theme Editor: the install action alone, no Customize to nowhere.
+    for (const title of ["Product Reviews Widget", "Store Reviews", "Floating Reviews"]) {
+      await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveCount(0);
+    }
   });
 
   test("Add to theme carries the block handle the deep link needs", async ({ page }) => {

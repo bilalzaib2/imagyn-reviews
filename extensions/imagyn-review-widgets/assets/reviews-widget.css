@@ -11,6 +11,20 @@
   color: var(--imagyn-color-text, var(--imagyn-text-color, inherit));
   background: var(--imagyn-color-surface, var(--imagyn-background-color, transparent));
   font-size: var(--imagyn-font-size-base, var(--imagyn-body-font-size, inherit));
+  /* The surface is painted (white by default) on themes whose own background is not, so the
+     content needs an inset or it sits flush against the panel's edge. */
+  padding: var(--imagyn-space-px-md, 16px);
+  border-radius: var(--imagyn-radius-md, 8px);
+}
+
+/* One alignment axis for the whole summary. The shared rules centre the recommendation line
+   and the AI summary for the standalone blocks; inside the full widget they sat centred
+   between a left-aligned button and a left-aligned rating. */
+.imagyn-reviews .imagyn-summary__recommend,
+.imagyn-reviews .imagyn-ai-summary,
+.imagyn-reviews .imagyn-ai-summary__heading {
+  text-align: left;
+  justify-items: start;
 }
 
 .imagyn-reviews__loading,

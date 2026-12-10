@@ -38,3 +38,12 @@
      it only centers this row's own content within whatever width it already has. */
   justify-content: center;
 }
+
+/* In-app size (Widgets → Collection Rating Badges). Standard is the original look. */
+.imagyn-card-badge[data-size="compact"] {
+  font-size: 0.85em;
+}
+
+.imagyn-card-badge[data-size="large"] {
+  font-size: 1.1em;
+}

@@ -27,7 +27,21 @@
     }
   }
 
-  function render(root, summary, widgetSettings, emptyState) {
+  // In-app settings (data.customization.ratingBadge, saved under Widgets in the app). The
+  // defaults are this badge's look before those settings existed.
+  var LOOK_DEFAULTS = { size: "standard", alignment: "left", showCount: true, showWriteButton: true };
+
+  function resolveLook(saved) {
+    var look = {};
+    for (var key in LOOK_DEFAULTS) {
+      if (Object.prototype.hasOwnProperty.call(LOOK_DEFAULTS, key)) {
+        look[key] = saved && saved[key] !== undefined ? saved[key] : LOOK_DEFAULTS[key];
+      }
+    }
+    return look;
+  }
+
+  function render(root, summary, widgetSettings, emptyState, look) {
     var totalReviews = (summary && summary.totalReviews) || 0;
     var averageRating = (summary && summary.averageRating) || 0;
 
@@ -41,7 +55,7 @@
     // so that check was a timing race that could hide this trigger on a fast/cached
     // response. If a page genuinely has no Reviews widget at all, the dispatched toggle
     // event below just has no listener and is a silent no-op.
-    var showWrite = !widgetSettings || widgetSettings.showWriteReviewButton !== false;
+    var showWrite = (!widgetSettings || widgetSettings.showWriteReviewButton !== false) && look.showWriteButton !== false;
 
     if (!showStats && !showEmptyText && !showWrite) {
       root.setAttribute("hidden", "");
@@ -49,6 +63,8 @@
     }
 
     root.removeAttribute("hidden");
+    root.setAttribute("data-size", look.size);
+    root.setAttribute("data-alignment", look.alignment);
 
     var html = "";
 
@@ -57,10 +73,9 @@
       var statsInner =
         '<span class="imagyn-rating-badge__stars" aria-hidden="true">' + renderStars(averageRating) + "</span>" +
         '<span class="imagyn-rating-badge__average">' + averageRating.toFixed(1) + "</span>" +
-        '<span class="imagyn-rating-badge__count">(' +
-        totalReviews +
-        (totalReviews === 1 ? " review" : " reviews") +
-        ")</span>";
+        (look.showCount !== false
+          ? '<span class="imagyn-rating-badge__count">(' + totalReviews + (totalReviews === 1 ? " review" : " reviews") + ")</span>"
+          : '<span class="imagyn-visually-hidden">from ' + totalReviews + (totalReviews === 1 ? " review" : " reviews") + "</span>");
 
       html += canScroll
         ? '<button type="button" class="imagyn-rating-badge__link" data-imagyn-badge-scroll>' + statsInner + "</button>"
@@ -146,7 +161,7 @@
             if (textColor) root.style.setProperty("--imagyn-badge-text-color", textColor);
           }
 
-          render(root, data.summary, data.widget, emptyState);
+          render(root, data.summary, data.widget, emptyState, resolveLook(data.customization && data.customization.ratingBadge));
         })
         .catch(function () {
           root.setAttribute("hidden", "");

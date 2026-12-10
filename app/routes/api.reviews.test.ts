@@ -39,6 +39,7 @@ vi.mock("../services/reviewMedia.server", () => ({
 
 vi.mock("../services/widget.server", () => ({
   getStorefrontWidgetSettings: vi.fn(async () => ({})),
+  getStorefrontWidgetCustomization: vi.fn(async () => (await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS),
 }));
 
 vi.mock("../services/permissions", () => ({

@@ -23,6 +23,18 @@ function isSettingsChild(path: string): boolean {
   return name.startsWith("app.settings.") && name !== "app.settings.tsx";
 }
 
+/**
+ * A route that renders a screen component whose <s-page heading="..."> is the page's heading
+ * (Polaris renders it as the top-level heading). Follows the route's own `...Screen` import, so
+ * a route cannot pass on a screen that has no heading.
+ */
+function rendersScreenWithPageHeading(src: string): boolean {
+  const match = src.match(/import \{[^}]*\b(\w+Screen)\b[^}]*\} from "(\.\.\/components\/[^"]+)"/);
+  if (!match || !src.includes(`<${match[1]} />`)) return false;
+  const screen = readFileSync(`app/${match[2].replace("../", "")}.tsx`, "utf8");
+  return /<s-page[^>]*\bheading="[^"]+"/.test(screen);
+}
+
 const SCREENS = globSync("app/routes/app*.tsx")
   .filter((path) => !path.includes(".test."))
   .filter(isScreen)
@@ -35,8 +47,8 @@ describe("screen headings", () => {
 
   it.each(SCREENS)("%s renders a top-level heading", (path) => {
     const src = readFileSync(path, "utf8");
-    // Either directly, or through PageHeader, which renders the h1 itself.
-    expect(/<h1[\s>]/.test(src) || src.includes("<PageHeader")).toBe(true);
+    // Directly, through PageHeader (which renders the h1), or a screen whose s-page has a heading.
+    expect(/<h1[\s>]/.test(src) || src.includes("<PageHeader") || rendersScreenWithPageHeading(src)).toBe(true);
   });
 
   it("the settings layout supplies one for its children", () => {

@@ -11,16 +11,13 @@
   // Imagyn's own small brand mark, same inlined emblem store-reviews.js uses for its verified
   // indicator — currentColor so it follows the surrounding text color rather than painting a
   // fixed dark circle regardless of the merchant's theme.
+  // The same check disc and label as every other Imagyn widget's Verified Buyer mark
+  // (ImagynShared.renderVerifiedBuyer), under this drawer's own class names because the drawer
+  // does not load the review-card stylesheet.
   var VERIFIED_ICON =
-    '<svg class="imagyn-floating-reviews__verified-icon" viewBox="0 0 54.86 54.58" aria-hidden="true" focusable="false">' +
-    '<circle cx="27.46" cy="7.01" r="7.01" fill="currentColor"/>' +
-    '<circle cx="27.4" cy="47.57" r="7.01" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="7.01" r="4.67" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="47.57" r="4.67" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="27.32" r="7.01" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="7.01" r="4.67" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="47.57" r="4.67" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="27.26" r="7.01" fill="currentColor"/>' +
+    '<svg class="imagyn-floating-reviews__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+    '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
+    '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
     "</svg>";
 
   // "true"/"false" arrive as literal strings from Liquid's {{ block.settings.x }} — a real
@@ -46,7 +43,7 @@
   // ---------------------------------------------------------------- Rendering
 
   function renderVerified() {
-    return '<span class="imagyn-floating-reviews__verified">' + VERIFIED_ICON + "Verified</span>";
+    return '<span class="imagyn-floating-reviews__verified">' + VERIFIED_ICON + "Verified Buyer</span>";
   }
 
   // Only real ReviewMedia rows of type "image" are rendered. Videos are deliberately skipped
@@ -187,7 +184,8 @@
 
     html += "</div>";
 
-    html += '<div class="imagyn-floating-reviews__body">';
+    // Focusable and named: a keyboard user can scroll the reviews (axe scrollable-region-focusable).
+    html += '<div class="imagyn-floating-reviews__body" tabindex="0" role="region" aria-label="Reviews">';
     if (data.reviews.length === 0) {
       html +=
         '<p class="imagyn-floating-reviews__empty">No reviews yet — be the first to share what you think.</p>';
@@ -230,6 +228,39 @@
   var FOCUSABLE =
     'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+  // On a phone the tab sits over the bottom of the page, where themes keep their last links
+  // (policies, copyright). Within the final stretch of the page it slides away, and returns
+  // as soon as the shopper scrolls back up. Desktop, where the tab sits on the side edge, is
+  // unaffected.
+  function tuckAtPageEnd(tab) {
+    var phone = window.matchMedia ? window.matchMedia("(max-width: 599px)") : null;
+    var pending = false;
+
+    function update() {
+      pending = false;
+      var nearEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 96;
+      var tucked = !!(phone && phone.matches && nearEnd && tab.getAttribute("aria-expanded") !== "true");
+      tab.classList.toggle("imagyn-floating-reviews__tab--tucked", tucked);
+      if (tucked) {
+        tab.setAttribute("tabindex", "-1");
+      } else {
+        tab.removeAttribute("tabindex");
+      }
+    }
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (pending) return;
+        pending = true;
+        window.requestAnimationFrame(update);
+      },
+      { passive: true },
+    );
+    window.addEventListener("resize", update);
+    update();
+  }
+
   function buildWidget(container, data, settings) {
     var visibility = settings.visibility;
     var side = settings.position === "left" ? "left" : "right";
@@ -259,6 +290,8 @@
     container.appendChild(tab);
     container.appendChild(overlay);
     container.appendChild(panel);
+
+    tuckAtPageEnd(tab);
 
     // Desktop-only vertical placement (the phone breakpoint pins the tab to the bottom edge
     // instead — see the CSS). Clamped so a merchant can never push the tab off-screen.

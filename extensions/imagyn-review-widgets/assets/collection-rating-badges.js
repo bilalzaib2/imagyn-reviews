@@ -214,7 +214,7 @@
     return topLevel.length > 0 ? topLevel[topLevel.length - 1] : null;
   }
 
-  function injectBadge(entry, summary) {
+  function injectBadge(entry, summary, look) {
     // Enforced directly, independent of the PROCESSED_ATTR bookkeeping in findCards: this
     // exact card must never end up with more than one badge, regardless of how it got here.
     if (entry.card.querySelector(".imagyn-card-badge")) {
@@ -231,7 +231,12 @@
     if (textColor) badge.style.setProperty("--imagyn-card-badge-text-color", textColor);
     badge.innerHTML =
       '<span class="imagyn-card-badge__stars" aria-hidden="true">' + renderStars(summary.averageRating) + "</span>" +
-      '<span class="imagyn-card-badge__count">(' + summary.totalReviews + ")</span>";
+      (look.showCount
+        ? '<span class="imagyn-card-badge__count">(' + summary.totalReviews + ")</span>"
+        : "") +
+      '<span class="imagyn-visually-hidden">Rated ' + summary.averageRating.toFixed(1) + " out of 5 from " +
+      summary.totalReviews + (summary.totalReviews === 1 ? " review" : " reviews") + "</span>";
+    if (look.size !== "standard") badge.setAttribute("data-size", look.size);
 
     // Immediately after the price block when one is detectable (findPriceAnchor); falls back
     // to right after the title/heading — the previous, still-correct behavior — for any card
@@ -239,8 +244,31 @@
     // badge entirely over a placement preference.
     var anchor = findPriceAnchor(entry.card) || entry.heading;
     anchor.parentElement.insertBefore(badge, anchor.nextSibling);
+    badge.style.justifyContent = justifyFor(look.alignment, anchor);
 
     return true;
+  }
+
+  // In-app settings (data.customization.collectionBadge). "center" was the only behaviour
+  // before; "auto" follows the card's own text alignment, read from the element the badge sits
+  // under, so it lines up with the price on left-aligned and centred themes alike.
+  var LOOK_DEFAULTS = { alignment: "center", size: "standard", showCount: true };
+
+  function resolveLook(saved) {
+    return {
+      alignment: saved && saved.alignment ? saved.alignment : LOOK_DEFAULTS.alignment,
+      size: saved && saved.size ? saved.size : LOOK_DEFAULTS.size,
+      showCount: !saved || saved.showCount !== false,
+    };
+  }
+
+  function justifyFor(alignment, anchor) {
+    var align = alignment;
+    if (align === "auto") {
+      var textAlign = window.getComputedStyle(anchor).textAlign;
+      align = textAlign === "center" ? "center" : textAlign === "right" || textAlign === "end" ? "right" : "left";
+    }
+    return align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center";
   }
 
   // One batched request for every card found in this pass, instead of one request per card.
@@ -277,8 +305,9 @@
           window.ImagynAppearance.apply(data.appearance);
         }
 
+        var look = resolveLook(data.customization && data.customization.collectionBadge);
         entries.forEach(function (entry) {
-          injectBadge(entry, data.byHandle[entry.handle]);
+          injectBadge(entry, data.byHandle[entry.handle], look);
         });
       })
       .catch(function () {

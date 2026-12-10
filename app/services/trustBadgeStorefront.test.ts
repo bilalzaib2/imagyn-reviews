@@ -19,55 +19,80 @@ const liquid = readFileSync(join(EXT, "blocks", "trust_badge.liquid"), "utf8");
 const schema = JSON.parse(liquid.split("{% schema %}")[1].split("{% endschema %}")[0]);
 const setting = (id: string) => schema.settings.find((entry: { id?: string }) => entry.id === id);
 
-describe("the seal design", () => {
+describe("the Verified Store seal", () => {
   it("is a choice in the Theme Editor, defaulting to the existing pill", () => {
     // Defaulting to the pill keeps every block already placed on a live store looking exactly
     // as it did; a merchant opts into the seal.
     expect(setting("design").options.map((option: { value: string }) => option.value)).toEqual(["pill", "seal"]);
     expect(setting("design").default).toBe("pill");
-    expect(liquid).toContain('data-design="{{ block.settings.design | escape }}"');
   });
 
-  it("only says Certified by Imagyn while the store is certified and the indicator is on", () => {
-    expect(js).toMatch(/renderSeal\(trust, isCertified && showCertification, attributes\)/);
-    expect(js).toMatch(/var subline = certified \? "Certified by Imagyn" : rating \+ " · " \+ countLabel/);
+  it("renders only for a store that is certified now, with the certification mark on", () => {
+    expect(js).toMatch(/if \(look\.design === "seal" && isCertified && look\.showCertification\) \{\s*html = renderSeal\(trust, attributes\);\s*\} else \{/);
+    // Its claim lines never vary with anything but the real figures.
+    expect(js).toContain('<span class="imagyn-trust-seal__title">Verified Store</span>');
+    expect(js).toContain('<span class="imagyn-trust-seal__subline">Certified by Imagyn</span>');
   });
 
   it("is never shown without verified reviews, or while certification is paused", () => {
-    // The seal goes through the same early return as the pill.
     const guard = js.indexOf("trust.paused || trust.verifiedReviewCount === 0");
     expect(guard).toBeGreaterThan(-1);
-    expect(guard).toBeLessThan(js.indexOf('root.getAttribute("data-design") === "seal"'));
+    expect(guard).toBeLessThan(js.indexOf('look.design === "seal"'));
   });
 
   it("keeps its visible words in the accessible name and hides only the drawing and glyphs", () => {
     expect(js).not.toMatch(/imagyn-trust-seal"[^>]*aria-label/);
     expect(js).toMatch(/<svg class="imagyn-trust-seal__mark"[^>]*aria-hidden="true"/);
     expect(js).toMatch(/imagyn-trust-seal__stars" aria-hidden="true"/);
-    // The spoken rating uses the shared visually-hidden utility, so the block must load it.
-    expect(js).toContain('imagyn-visually-hidden">');
     expect(liquid).toContain("'imagyn-utilities.css' | asset_url | stylesheet_tag");
   });
 
-  it("takes its disc colour from the block's Seal color setting", () => {
+  it("takes its disc colour from the saved Seal colour, black by default", () => {
     expect(setting("seal_color").type).toBe("color");
-    expect(liquid).toContain("--imagyn-trust-seal-color: {{ block.settings.seal_color | escape }}");
+    expect(js).toContain('root.style.setProperty("--imagyn-trust-seal-color", look.sealColor)');
     expect(css).toMatch(/\.imagyn-trust-seal__disc \{\s*fill: var\(--imagyn-trust-seal-color, #000000\)/);
   });
 });
 
-describe("the look settings reach the badge", () => {
-  it("copies Badge style, Badge size and Star style from the wrapper onto the button", () => {
-    // They are emitted on the wrapper but styled on the button; before this, none matched.
-    expect(js).toContain('["data-badge-style", "data-size", "data-star-style"]');
+describe("app settings and Theme Editor precedence", () => {
+  it("emits a look setting only when the merchant changed it from the block default", () => {
+    for (const [id, attribute, defaultValue] of [
+      ["design", "data-design", "'pill'"],
+      ["style", "data-badge-style", "'outline'"],
+      ["size", "data-size", "'standard'"],
+      ["star_style", "data-star-style", "'filled'"],
+      ["alignment", "data-alignment", "'left'"],
+    ]) {
+      expect(liquid).toContain(`{% if block.settings.${id} != ${defaultValue} %}${attribute}=`);
+      expect(setting(id).default).toBe(defaultValue.replace(/'/g, ""));
+    }
+    expect(liquid).toContain("{% if block.settings.show_certification != true %}data-show-certification=\"false\"{% endif %}");
+  });
+
+  it("uses the app's saved settings as the base and an emitted Theme Editor value on top", () => {
+    expect(js).toContain("var look = resolveLook(root, data.customization && data.customization.trustBadge);");
+    expect(js).toMatch(/if \(explicit === null \|\| explicit === ""\) \{\s*look\[key\] = base;/);
+  });
+
+  it("puts the look on the button the stylesheet styles", () => {
     expect(js).toMatch(/imagyn-trust-badge" data-imagyn-trust-badge-trigger aria-haspopup="dialog"' \+\s*attributes/);
   });
 
   it("paints Filled with a resolved ink, never the currentColor default", () => {
-    // --imagyn-color-text defaults to currentColor, which the filled rule turns white.
     expect(js).toContain('root.style.setProperty(\n      "--imagyn-trust-ink"');
     expect(css).toMatch(/\.imagyn-trust-badge\[data-badge-style="filled"\] \{\s*background: var\(--imagyn-trust-ink, #1e1f1c\)/);
-    expect(css).toMatch(/\.imagyn-trust-seal\[data-badge-style="filled"\] \{\s*background: var\(--imagyn-trust-ink, #1e1f1c\)/);
-    expect(css).not.toMatch(/background: var\(--imagyn-color-text, currentColor\);\s*color: var\(--imagyn-color-surface/);
+    expect(css).not.toContain("background: var(--imagyn-color-text, currentColor)");
+  });
+});
+
+describe("the details panel", () => {
+  it("states what each check requires and marks status by shape", () => {
+    expect(js).toContain("imagyn-trust-modal__pillar-criterion");
+    expect(js).toContain("(met ? PILLAR_MET_ICON : PILLAR_OPEN_ICON)");
+  });
+
+  it("gives video controls and escapes media URLs", () => {
+    expect(js).toContain("controls preload=\"metadata\"");
+    expect(js).toContain("escapeHtml(item.url)");
   });
 });

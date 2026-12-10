@@ -3,6 +3,7 @@ import { authenticate } from "../shopify.server";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
 import { getStoreAiSummary } from "../services/aiSummary.server";
+import { getStorefrontWidgetCustomization } from "../services/widget.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
 // Public, unauthenticated, App-Proxy-verified read backing the dedicated "Store AI Summary"
@@ -34,16 +35,23 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const [storeAiSummary, appearance] = await Promise.all([
+  const [storeAiSummary, appearance, customization] = await Promise.all([
     getStoreAiSummary(store.id),
     getStorefrontAppearance(store.id, "store_ai_summary"),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   return json({
     ok: true,
     appearance,
     storeAiSummary: storeAiSummary
-      ? { summary: storeAiSummary.summary, reviewCountUsed: storeAiSummary.reviewCountUsed }
+      ? {
+          summary: storeAiSummary.summary,
+          reviewCountUsed: storeAiSummary.reviewCountUsed,
+          positives: storeAiSummary.positives,
+          negatives: storeAiSummary.negatives,
+        }
       : null,
+    customization: { storeAiSummary: customization.storeAiSummary },
   });
 };

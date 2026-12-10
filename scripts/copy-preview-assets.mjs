@@ -36,6 +36,21 @@ const FILES = [
   "imagyn-component-video-carousel.css",
   "imagyn-component-floating-reviews.css",
   "imagyn-appearance.js",
+  // The storefront widgets edited in the app, previewed by widget-preview.storefront.tsx with
+  // their real scripts.
+  "imagyn-component-modal.css",
+  "imagyn-component-empty-state.css",
+  "imagyn-component-media-gallery.css",
+  "imagyn-component-lightbox.css",
+  "rating-badge.css",
+  "collection-rating-badges.css",
+  "reviews-widget.css",
+  "trust-badge.js",
+  "rating-badge.js",
+  "collection-rating-badges.js",
+  "ai-review-summary.js",
+  "store-ai-summary.js",
+  "reviews-widget.js",
 ];
 
 mkdirSync(TARGET_DIR, { recursive: true });

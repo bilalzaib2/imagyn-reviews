@@ -16,15 +16,30 @@
   // between these blocks: the two call sites' surrounding DOM/lifecycle are different
   // enough that a shared render helper would need its own indirection layer for no real
   // gain — see STOREFRONT_DESIGN_SYSTEM.md's per-block independence convention.
-  function renderAiSummary(aiSummary) {
-    var html = '<div class="imagyn-ai-summary">';
-    html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+  // In-app settings (data.customization.productAiSummary): heading, alignment and the optional insight
+  // lists. Defaults are this block's look before those settings existed.
+  function resolveLook(saved) {
+    return {
+      showHeading: !saved || saved.showHeading !== false,
+      alignment: saved && saved.alignment === "left" ? "left" : "center",
+      showInsights: !!(saved && saved.showInsights),
+    };
+  }
+
+  function renderAiSummary(aiSummary, look) {
+    var html = '<div class="imagyn-ai-summary imagyn-ai-summary--align-' + look.alignment + '">';
+    if (look.showHeading) {
+      html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+    }
     html += '<p class="imagyn-ai-summary__text">' + escapeHtml(aiSummary.summary) + "</p>";
     if (aiSummary.recommendation) {
       html +=
         '<p class="imagyn-ai-summary__recommendation"><strong>Recommended for:</strong> ' +
         escapeHtml(aiSummary.recommendation) +
         "</p>";
+    }
+    if (look.showInsights) {
+      html += window.ImagynShared.renderAiInsights(aiSummary.positives, aiSummary.negatives);
     }
     html += "</div>";
     return html;
@@ -59,7 +74,7 @@
             window.ImagynAppearance.apply(data.appearance);
           }
 
-          root.innerHTML = renderAiSummary(data.aiSummary);
+          root.innerHTML = renderAiSummary(data.aiSummary, resolveLook(data.customization && data.customization.productAiSummary));
           root.removeAttribute("hidden");
         })
         .catch(function () {

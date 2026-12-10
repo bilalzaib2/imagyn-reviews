@@ -49,15 +49,7 @@
       return "";
     }
 
-    return (
-      '<span class="imagyn-review-card__verified">' +
-      '<svg class="imagyn-review-card__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
-      '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
-      '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
-      "</svg>" +
-      '<span class="imagyn-review-card__verified-label">Verified Buyer</span>' +
-      "</span>"
-    );
+    return window.ImagynShared.renderVerifiedBuyer();
   }
 
   // A persistent anonymous identifier for "Was this helpful?" voting — this is what the
@@ -219,32 +211,10 @@
   // Bars render at 0% and are animated to their target width right after insertion (see
   // animateHistogramFills) — this is the "skeleton-to-content" motion exception
   // STOREFRONT_DESIGN_SYSTEM.md §10 sanctions, not an on-load animation of its own.
+  // Star-labelled rows from the shared renderer, the same rows Store Reviews and Floating
+  // Reviews draw — this widget was the only one still labelling them 5/4/3/2/1.
   function renderHistogram(ratingCounts) {
-    var maxCount = 0;
-    for (var star = 1; star <= 5; star++) {
-      if (ratingCounts[star] > maxCount) maxCount = ratingCounts[star];
-    }
-
-    var rows = "";
-    for (var value = 5; value >= 1; value--) {
-      var count = ratingCounts[value] || 0;
-      var fillPercent = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0;
-
-      rows +=
-        '<div class="imagyn-histogram__row">' +
-        '<span class="imagyn-histogram__label" aria-hidden="true">' + value + "</span>" +
-        '<span class="imagyn-histogram__track">' +
-        '<span class="imagyn-histogram__fill" aria-hidden="true" data-target-fill="' + fillPercent +
-        '" style="--imagyn-histogram-fill: 0%"></span>' +
-        "</span>" +
-        '<span class="imagyn-histogram__count" aria-hidden="true">' + count + "</span>" +
-        '<span class="imagyn-visually-hidden">' +
-        value + (value === 1 ? " star" : " stars") + ": " + count + (count === 1 ? " review" : " reviews") +
-        "</span>" +
-        "</div>";
-    }
-
-    return '<div class="imagyn-histogram">' + rows + "</div>";
+    return window.ImagynShared.renderHistogram(ratingCounts, { starLabels: true });
   }
 
   // Double rAF: setting the CSS variable in the same frame the element is inserted lets
@@ -381,7 +351,11 @@
     // api.reviews.tsx), and s.showAiSummary is this block's own Theme Editor "Show AI
     // Summary" setting — a merchant can turn this specific block instance off without
     // touching the admin-level surface setting other surfaces still use.
-    html += s.showAiSummary !== false ? renderAiSummary(aiSummary) : "";
+    // The standalone Product AI Summary block shows this same product's summary; with both
+    // placed (the usual set) the page read it twice. The block wins: it was placed on purpose,
+    // usually higher up the page.
+    var standaloneSummary = document.querySelector("[data-imagyn-ai-summary-block]");
+    html += s.showAiSummary !== false && !standaloneSummary ? renderAiSummary(aiSummary) : "";
 
     html += "</div>"; // summary
 
@@ -652,7 +626,9 @@
     var html =
       '<div class="imagyn-media-gallery">' +
       '<p class="imagyn-ratings-section__label">Customer photos</p>' +
-      '<div class="imagyn-media-gallery__track" role="list">' +
+      // No list role: the items are buttons, and a list's children must be list items (axe
+      // aria-required-children). The label above names the group.
+      '<div class="imagyn-media-gallery__track">' +
       items
         .map(function (item, index) {
           return renderMediaThumb(item, index, items.length, "imagyn-media-gallery__item", "imagyn-media-gallery__image");
@@ -728,10 +704,16 @@
               '<li class="imagyn-review-card" data-review-id="' + escapeHtml(review.id) + '">' +
               '<div class="imagyn-review-card__header">' +
               '<span class="imagyn-review-card__identity">' +
-              '<span class="imagyn-review-card__name">' + escapeHtml(review.reviewerName) + "</span>" +
+              // showReviewerName / showDate are the saved widget settings (both on by default,
+              // which is what every store showed before they were read).
+              (s.showReviewerName !== false
+                ? '<span class="imagyn-review-card__name">' + escapeHtml(review.reviewerName) + "</span>"
+                : "") +
               renderVerifiedBadge(review, s) +
               "</span>" +
-              '<span class="imagyn-review-card__date">' + formatDate(review.createdAt) + "</span>" +
+              (s.showDate !== false
+                ? '<span class="imagyn-review-card__date">' + formatDate(review.createdAt) + "</span>"
+                : "") +
               "</div>" +
               '<span class="imagyn-review-card__stars" aria-hidden="true">' + renderStars(review.rating) + "</span>" +
               '<span class="imagyn-visually-hidden">Rated ' + review.rating + " out of 5 stars</span>" +
@@ -959,7 +941,9 @@
             }
           }
 
-          var pageSize = s.reviewsPerPage > 0 ? s.reviewsPerPage : (data.reviews || []).length;
+          // 10 is the block's default; the block now emits data-reviews-per-page only when a
+          // merchant changed it, so an untouched block must still page at 10, not show all.
+          var pageSize = s.reviewsPerPage > 0 ? s.reviewsPerPage : 10;
           var visibleCount = pageSize;
 
           function render() {

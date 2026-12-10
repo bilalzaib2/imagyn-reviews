@@ -30,25 +30,10 @@
     }
   }
 
-  // Mirrors reviews-widget.js's renderVerifiedBadge exactly (same filled-circle-with-
-  // cutout-check icon, same imagyn-review-card__verified-icon/-label classes, same
-  // "Verified Buyer" label) — kept as its own small copy rather than a cross-script
-  // import, matching this extension's existing convention of each widget script being
-  // self-contained (see rating-badge.js/collection-rating-badges.js, which don't share
-  // helpers with reviews-widget.js either beyond window.ImagynShared/ImagynAppearance).
+  // The shared Verified Buyer mark (ImagynShared.renderVerifiedBuyer), drawn only for a review
+  // that is genuinely a verified purchase.
   function renderVerifiedBadge(review) {
-    if (!review.verifiedPurchase) {
-      return "";
-    }
-    return (
-      '<span class="imagyn-review-card__verified">' +
-      '<svg class="imagyn-review-card__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
-      '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
-      '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
-      "</svg>" +
-      '<span class="imagyn-review-card__verified-label">Verified Buyer</span>' +
-      "</span>"
-    );
+    return review.verifiedPurchase ? window.ImagynShared.renderVerifiedBuyer() : "";
   }
 
   var CHEVRON_LEFT = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -90,27 +75,14 @@
     };
   }
 
-  // Imagyn's own small brand mark (public/assets/imagyn-emblem.svg, inlined) — used to mark
-  // the store-wide rating summary as verified by Imagyn's own review collection, not a
-  // generic checkmark. currentColor (not the source file's hardcoded #070808) so it follows
-  // the badge's own text color like every other icon in this widget.
-  var IMAGYN_ICON =
-    '<svg class="imagyn-carousel__summary-icon" viewBox="0 0 54.86 54.58" aria-hidden="true" focusable="false">' +
-    '<circle cx="27.46" cy="7.01" r="7.01" fill="currentColor"/>' +
-    '<circle cx="27.4" cy="47.57" r="7.01" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="7.01" r="4.67" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="47.57" r="4.67" fill="currentColor"/>' +
-    '<circle cx="47.85" cy="27.32" r="7.01" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="7.01" r="4.67" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="47.57" r="4.67" fill="currentColor"/>' +
-    '<circle cx="7.01" cy="27.26" r="7.01" fill="currentColor"/>' +
-    "</svg>";
-
   // The store-wide summary row shown above the cards (real average + count across every
   // approved review, not just the ones featured in this carousel — see
   // getPublicStoreReviewSummary). Hidden entirely when the store genuinely has zero approved
   // reviews yet, same "never show a fake/empty metric" rule the per-product rating row above
   // follows.
+  // No "Verified" badge beside it: this average counts every approved review, not only
+  // verified purchases, so the label claimed something the number does not show. Verified
+  // figures belong to the Trust Badge, which counts verified purchases alone.
   function renderSummary(storeSummary) {
     if (!storeSummary || !storeSummary.totalReviews) {
       return "";
@@ -122,10 +94,6 @@
       '<span class="imagyn-carousel__summary-stars" aria-hidden="true">' + renderStars(average) + "</span>" +
       '<span class="imagyn-carousel__summary-score" aria-hidden="true">' + average.toFixed(2) + "</span>" +
       '<span class="imagyn-carousel__summary-count" aria-hidden="true">(' + count + ")</span>" +
-      '<span class="imagyn-carousel__summary-badge">' +
-      IMAGYN_ICON +
-      '<span class="imagyn-carousel__summary-badge-label">Verified</span>' +
-      "</span>" +
       '<span class="imagyn-visually-hidden">Average rating ' + average.toFixed(2) + " out of 5 from " + count +
       " review" + (count === 1 ? "" : "s") + "</span>" +
       "</div>"

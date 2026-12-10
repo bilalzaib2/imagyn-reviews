@@ -252,6 +252,19 @@
   -webkit-text-stroke: 1px var(--imagyn-trust-badge-star-color, var(--imagyn-trust-ink, #1e1f1c));
 }
 
+.imagyn-trust-seal__rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5em;
+}
+
+.imagyn-trust-seal__figures {
+  font-size: max(12px, calc(var(--imagyn-trust-seal-size) * 0.2));
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
 .imagyn-trust-seal__subline {
   font-size: max(12px, calc(var(--imagyn-trust-seal-size) * 0.22));
   line-height: 1.3;
@@ -341,7 +354,7 @@
 
 .imagyn-trust-modal__pillar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--imagyn-space-sm, 0.6em);
   padding: 0.55em 0;
@@ -350,6 +363,37 @@
 
 .imagyn-trust-modal__pillar:last-child {
   border-bottom: none;
+}
+
+/* The status mark's shape carries the state (filled tick = met, open circle = not yet), so
+   colour is never the only signal. */
+.imagyn-trust-modal__pillar-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-top: 0.1em;
+  color: var(--imagyn-trust-ink, #1e1f1c);
+}
+
+.imagyn-trust-modal__pillar-icon--open {
+  opacity: 0.55;
+}
+
+.imagyn-trust-modal__pillar-text {
+  display: grid;
+  gap: 0.15em;
+  flex: 1;
+  min-width: 0;
+}
+
+.imagyn-trust-modal__pillar-title {
+  font-weight: var(--imagyn-font-weight-medium, 500);
+}
+
+.imagyn-trust-modal__pillar-criterion {
+  font-size: var(--imagyn-font-size-xs, 12px);
+  line-height: 1.4;
+  opacity: 0.72;
 }
 
 .imagyn-trust-modal__pillar-status {

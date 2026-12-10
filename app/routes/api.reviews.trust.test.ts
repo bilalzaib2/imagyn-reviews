@@ -46,10 +46,16 @@ vi.mock("../services/trustCertification.server", () => ({
 
 vi.mock("../services/trustCertification.presentation", () => ({
   PILLAR_STATUS_LABEL: { met: "Met", not_met: "Not met", pending: "Calculating", needs_permission: "Pending" },
+  SHOPPER_PILLAR_CRITERIA: { reviewPractices: "At least 95% of verified reviews are published" },
   buildPillarViews: vi.fn(() => [
     { key: "reviewPractices", title: "Review Practices", status: "met" },
     { key: "paymentMethods", title: "Payment & Checkout Availability", status: "not_met" },
   ]),
+}));
+
+// The in-app widget settings: defaults, read without a database.
+vi.mock("../services/widget.server", () => ({
+  getStorefrontWidgetCustomization: vi.fn(async () => (await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS),
 }));
 
 const { loader } = await import("./api.reviews.trust");

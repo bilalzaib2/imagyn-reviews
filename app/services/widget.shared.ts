@@ -4,9 +4,14 @@ export type WidgetType =
   | "review-carousel"
   | "review-grid"
   | "masonry-grid"
-  | "floating-badge";
+  | "floating-badge"
+  // Store-wide row holding the in-app customization of the Trust Badge, badges and AI summary
+  // blocks (storefrontWidgets.shared.ts). Its WidgetSettings are the review-list defaults and
+  // unused; only `storefrontWidgets` matters.
+  | "storefront-widgets";
 
 import type { CarouselSettings } from "./carouselSettings.shared";
+import type { StorefrontWidgetCustomization } from "./storefrontWidgets.shared";
 
 export interface WidgetSettings {
   widgetName: string;
@@ -41,12 +46,9 @@ export interface WidgetSettings {
   padding: number;
   gap: number;
   alignment: string;
-  showAvatar: boolean;
-  avatarShape: string;
   showVerifiedBadge: boolean;
   showReviewerName: boolean;
   showDate: boolean;
-  showCountry: boolean;
   starSize: number;
   starFilled: boolean;
   starOutline: boolean;
@@ -69,9 +71,11 @@ export interface WidgetSettings {
    * ever had to be migrated. See carouselSettings.shared.ts.
    */
   carousel?: CarouselSettings;
+  /** Only on the `storefront-widgets` row; see storefrontWidgets.shared.ts. */
+  storefrontWidgets?: StorefrontWidgetCustomization;
 }
 
-const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
+const defaultSettingsByType: Record<Exclude<WidgetType, "storefront-widgets">, WidgetSettings> & Partial<Record<WidgetType, WidgetSettings>> = {
   "star-rating": {
     widgetName: "Star Rating",
     enabled: true,
@@ -96,12 +100,9 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
     padding: 20,
     gap: 16,
     alignment: "left",
-    showAvatar: false,
-    avatarShape: "circle",
     showVerifiedBadge: true,
     showReviewerName: true,
     showDate: true,
-    showCountry: false,
     starSize: 18,
     starFilled: true,
     starOutline: false,
@@ -141,12 +142,9 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
     padding: 24,
     gap: 18,
     alignment: "left",
-    showAvatar: true,
-    avatarShape: "circle",
     showVerifiedBadge: true,
     showReviewerName: true,
     showDate: true,
-    showCountry: true,
     starSize: 16,
     starFilled: true,
     starOutline: false,
@@ -186,12 +184,9 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
     padding: 24,
     gap: 20,
     alignment: "center",
-    showAvatar: true,
-    avatarShape: "circle",
     showVerifiedBadge: true,
     showReviewerName: true,
     showDate: true,
-    showCountry: true,
     starSize: 16,
     starFilled: true,
     starOutline: false,
@@ -231,12 +226,9 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
     padding: 20,
     gap: 20,
     alignment: "left",
-    showAvatar: true,
-    avatarShape: "rounded",
     showVerifiedBadge: true,
     showReviewerName: true,
     showDate: true,
-    showCountry: false,
     starSize: 16,
     starFilled: true,
     starOutline: false,
@@ -276,12 +268,9 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
     padding: 20,
     gap: 16,
     alignment: "left",
-    showAvatar: true,
-    avatarShape: "circle",
     showVerifiedBadge: true,
     showReviewerName: true,
     showDate: true,
-    showCountry: true,
     starSize: 16,
     starFilled: true,
     starOutline: false,
@@ -321,12 +310,9 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
     padding: 18,
     gap: 12,
     alignment: "center",
-    showAvatar: false,
-    avatarShape: "circle",
     showVerifiedBadge: false,
     showReviewerName: false,
     showDate: false,
-    showCountry: false,
     starSize: 14,
     starFilled: true,
     starOutline: false,
@@ -344,9 +330,14 @@ const defaultSettingsByType: Record<WidgetType, WidgetSettings> = {
   },
 };
 
+// The storefront-widgets row reuses the review-list defaults; its WidgetSettings fields are
+// never read.
+defaultSettingsByType["storefront-widgets"] = { ...defaultSettingsByType["review-list"], widgetName: "Storefront widgets" };
+
 export const cloneWidgetSettings = (settings: WidgetSettings): WidgetSettings => JSON.parse(JSON.stringify(settings)) as WidgetSettings;
 
-export const getDefaultWidgetSettings = (type: WidgetType): WidgetSettings => cloneWidgetSettings(defaultSettingsByType[type]);
+export const getDefaultWidgetSettings = (type: WidgetType): WidgetSettings =>
+  cloneWidgetSettings(defaultSettingsByType[type] ?? defaultSettingsByType["review-list"]);
 
 export const normalizeWidgetType = (type: string | null | undefined): WidgetType => {
   const candidate = type as WidgetType | undefined;

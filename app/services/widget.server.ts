@@ -6,6 +6,11 @@ import {
   type WidgetType,
 } from "./widget.shared";
 import { normalizeCarouselSettings, type CarouselSettings } from "./carouselSettings.shared";
+import {
+  STOREFRONT_WIDGETS_TYPE,
+  normalizeStorefrontWidgets,
+  type StorefrontWidgetCustomization,
+} from "./storefrontWidgets.shared";
 
 export interface WidgetRecord {
   id: string;
@@ -274,4 +279,42 @@ export async function saveCarouselCustomization(
   }
 
   return carousel;
+}
+
+// ---------------------------------------------------------------- Storefront widget customization
+
+/**
+ * The in-app customization of the Trust Badge, Product and Collection Rating Badges and the two
+ * AI summary blocks, always complete (see storefrontWidgets.shared.ts). Same tenant scoping as
+ * every other widget read: the store-wide row of this type, found by storeId.
+ */
+export async function getStorefrontWidgetCustomization(storeId: string): Promise<StorefrontWidgetCustomization> {
+  const storeScoped = await widgetService.listWidgets(storeId);
+  const row = storeScoped.find((widget) => widget.type === STOREFRONT_WIDGETS_TYPE && widget.productId === null);
+  return normalizeStorefrontWidgets(row?.settings.storefrontWidgets);
+}
+
+/** Saves it, normalized first: the database only ever holds values the storefront can render. */
+export async function saveStorefrontWidgetCustomization(
+  storeId: string,
+  input: unknown,
+): Promise<StorefrontWidgetCustomization> {
+  const storefrontWidgets = normalizeStorefrontWidgets(input);
+  const storeScoped = await widgetService.listWidgets(storeId);
+  const existing = storeScoped.find((widget) => widget.type === STOREFRONT_WIDGETS_TYPE && widget.productId === null);
+
+  if (existing) {
+    await widgetService.updateWidget(storeId, existing.id, {
+      settings: { ...existing.settings, storefrontWidgets },
+    });
+  } else {
+    await widgetService.createWidget({
+      storeId,
+      name: "Storefront widgets",
+      type: STOREFRONT_WIDGETS_TYPE,
+      settings: { ...getDefaultWidgetSettings(STOREFRONT_WIDGETS_TYPE), storefrontWidgets },
+    });
+  }
+
+  return storefrontWidgets;
 }

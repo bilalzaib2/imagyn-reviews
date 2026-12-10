@@ -221,9 +221,11 @@ describe("the customization screen is actually reachable", () => {
   });
 
   it("the Widgets dashboard links to the screen", () => {
+    // Both renderings of /app/widgets read one map of in-app editors.
     const widgets = readFileSync(join(ROOT, "app", "routes", "app.widgets.tsx"), "utf8");
-    expect(widgets).toContain("/app/widgets/carousel");
-    expect(widgets).toMatch(/card\.key === "review-carousel"/);
+    const catalog = readFileSync(join(ROOT, "app", "components", "widgets", "widgetCatalog.shared.ts"), "utf8");
+    expect(catalog).toContain('"review-carousel": "/app/widgets/carousel"');
+    expect(widgets).toContain("inAppEditorHref(card.key, location.search)");
   });
 });
 

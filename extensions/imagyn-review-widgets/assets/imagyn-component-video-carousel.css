@@ -61,8 +61,9 @@
 
 .imagyn-vcarousel__heading {
   margin: 0;
-  font-size: var(--imagyn-font-size-xl, 1.4rem);
-  font-weight: var(--imagyn-font-weight-semibold, 600);
+  font-family: var(--imagyn-section-heading-family, inherit);
+  font-size: var(--imagyn-section-heading-size, 26px);
+  font-weight: var(--imagyn-section-heading-weight, 600);
   line-height: var(--imagyn-line-height-tight, 1.25);
   letter-spacing: var(--imagyn-letter-spacing-tight, -0.01em);
 }
@@ -226,6 +227,13 @@
   transform: scale(1.06);
 }
 
+/* [hidden] must win over the grid below. Without this the "video isn't available" panel
+   covered every card's poster and play button, though the script only un-hides it after a
+   real playback error. */
+.imagyn-vcarousel__media-error[hidden] {
+  display: none;
+}
+
 .imagyn-vcarousel__media-error {
   position: absolute;
   inset: 0;
@@ -275,8 +283,18 @@
 }
 
 .imagyn-vcarousel__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   color: var(--imagyn-color-success, #1f7a45);
   font-weight: var(--imagyn-font-weight-medium, 500);
+}
+
+/* Same check disc as every other widget's Verified Buyer mark. */
+.imagyn-vcarousel__verified-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
 }
 
 .imagyn-vcarousel__product {

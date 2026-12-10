@@ -35,8 +35,9 @@
    hierarchy rather than boldness, matching the editorial reference. */
 .imagyn-ratings-section__heading {
   margin: 0 0 var(--imagyn-space-px-xl, 40px);
-  font-size: var(--imagyn-font-size-2xl, 34px);
-  font-weight: var(--imagyn-font-weight-regular, 400);
+  font-family: var(--imagyn-section-heading-family, inherit);
+  font-size: var(--imagyn-section-heading-size, 26px);
+  font-weight: var(--imagyn-section-heading-weight, 600);
   letter-spacing: var(--imagyn-letter-spacing-tight, 0.01em);
   text-align: center;
 }
@@ -75,7 +76,6 @@
   }
 
   .imagyn-ratings-section__heading {
-    font-size: var(--imagyn-font-size-xl, 26px);
     margin-bottom: var(--imagyn-space-px-lg, 24px);
   }
 }

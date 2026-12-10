@@ -58,8 +58,10 @@
 
     var poster = video.thumbnailUrl || (options.showProductImage ? review.product.featuredImage : null);
 
-    var html = '<li class="imagyn-vcarousel__slide" role="group" aria-roledescription="slide">';
-    html += '<article class="imagyn-vcarousel__card">';
+    // The <li> keeps its list role (a list's children must be list items); the slide semantics
+    // sit on the card inside it.
+    var html = '<li class="imagyn-vcarousel__slide">';
+    html += '<article class="imagyn-vcarousel__card" aria-roledescription="slide">';
 
     // Media. The <video> carries no src until play — see attachAndPlay.
     html += '<div class="imagyn-vcarousel__media">';
@@ -85,8 +87,10 @@
 
     if (options.showRating) {
       html +=
-        '<p class="imagyn-vcarousel__rating" aria-label="' + escapeHtml(review.rating + " out of 5 stars") + '">' +
-        '<span aria-hidden="true">' + renderStars(review.rating) + "</span></p>";
+        // Spoken through visually-hidden text: aria-label is not permitted on a <p>.
+        '<p class="imagyn-vcarousel__rating">' +
+        '<span aria-hidden="true">' + renderStars(review.rating) + "</span>" +
+        '<span class="imagyn-visually-hidden">' + escapeHtml(review.rating + " out of 5 stars") + "</span></p>";
     }
 
     if (options.showText && review.content) {
@@ -101,7 +105,12 @@
       // Rendered only when the review is genuinely verified against a real order — the
       // merchant's toggle can hide the badge but can never add it to an unverified review.
       if (options.showVerified && review.verifiedPurchase) {
-        html += '<span class="imagyn-vcarousel__verified">Verified Buyer</span>';
+        html +=
+          '<span class="imagyn-vcarousel__verified">' +
+          '<svg class="imagyn-vcarousel__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+          '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
+          '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
+          "</svg>Verified Buyer</span>";
       }
       html += "</p>";
     }

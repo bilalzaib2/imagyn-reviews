@@ -47,11 +47,32 @@
 }
 
 .imagyn-rating-badge__count {
-  opacity: 0.7;
+  /* Follows the shared muted token (0.8) rather than its own 0.7, which on a theme whose text
+     is already translucent (Dawn draws body text at 75%) fell under AA. */
+  opacity: var(--imagyn-color-text-muted-opacity, 0.8);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .imagyn-rating-badge__empty {
-  opacity: 0.6;
+  opacity: var(--imagyn-color-text-muted-opacity, 0.8);
+}
+
+/* In-app size and alignment (Widgets → Product Rating Badge). Standard is the original look. */
+.imagyn-rating-badge[data-size="compact"] {
+  font-size: 0.8em;
+}
+
+.imagyn-rating-badge[data-size="large"] {
+  font-size: 1.05em;
+}
+
+.imagyn-rating-badge[data-alignment="center"]:not([hidden]) {
+  display: flex;
+  justify-content: center;
+}
+
+.imagyn-rating-badge[data-alignment="right"]:not([hidden]) {
+  display: flex;
+  justify-content: flex-end;
 }

@@ -18,7 +18,7 @@ import {
 import { getOrSyncProductForStoreByShopifyId } from "../services/product.server";
 import { getGroupedProductIds } from "../services/productGroup.server";
 import { getStoreBySlug } from "../services/store.server";
-import { getStorefrontWidgetSettings } from "../services/widget.server";
+import { getStorefrontWidgetSettings, getStorefrontWidgetCustomization } from "../services/widget.server";
 import { getAiSummary } from "../services/aiSummary.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
 import { getStorePermissions } from "../services/permissions";
@@ -146,7 +146,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // overwhelming majority of products, which aren't grouped at all.
   const reviewProductIds = await getGroupedProductIds(product.id);
 
-  const [summary, result, widget, aiSummary, gallery, appearance] = await Promise.all([
+  const [summary, result, widget, aiSummary, gallery, appearance, customization] = await Promise.all([
     getPublicReviewSummary(reviewProductIds),
     getProductReviews(reviewProductIds, { status: ReviewStatus.APPROVED, limit: 50 }),
     getStorefrontWidgetSettings(store.id, product.id, "review-list", permissions.canUseMultipleWidgetThemes),
@@ -165,6 +165,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // "product_reviews" also covers the standalone Product AI Summary block, which hits
     // this exact same endpoint/request shape — see appearance.shared.ts's SurfaceKey.
     getStorefrontAppearance(store.id, "product_reviews"),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   const orderedReviews = sort === "helpful" ? rankByHelpfulness(result.reviews) : result.reviews;
@@ -183,9 +184,22 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // saved-widget-settings side is already coerced server-side above.
     permissions: { canUseAdvancedLayout: permissions.canUseMultipleWidgetThemes },
     appearance,
+    // positives/negatives are the stored "Loved" / "Could improve" lists generated with the
+    // summary — shown only when the merchant turns them on (customization.productAiSummary).
     aiSummary: aiSummary
-      ? { summary: aiSummary.summary, recommendation: aiSummary.recommendation }
+      ? {
+          summary: aiSummary.summary,
+          recommendation: aiSummary.recommendation,
+          positives: aiSummary.positives,
+          negatives: aiSummary.negatives,
+          reviewCountUsed: aiSummary.reviewCountUsed,
+        }
       : null,
+    // The in-app settings of the blocks that read this endpoint (storefrontWidgets.shared.ts).
+    customization: {
+      ratingBadge: customization.ratingBadge,
+      productAiSummary: customization.productAiSummary,
+    },
     gallery: gallery.map((item) => ({
       id: item.id,
       reviewId: item.reviewId,

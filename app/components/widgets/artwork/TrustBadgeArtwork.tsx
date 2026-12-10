@@ -38,7 +38,7 @@ export function TrustBadgeArtwork() {
         })}
         <path d={`M${SEAL.cx - 9} ${SEAL.cy + 1}l6 6 12-13`} className={styles.strokeIvory} />
 
-        <text x="146" y="104" fontSize="15.5" className={styles.textStrong}>Verified reviews</text>
+        <text x="146" y="104" fontSize="15.5" className={styles.textStrong}>Verified Store</text>
         <ArtworkStars x={146} y={113} size={12} className={styles.starsOnPaper} />
         <text x="146" y="146" fontSize="12" className={styles.textQuiet}>Certified by Imagyn</text>
       </g>

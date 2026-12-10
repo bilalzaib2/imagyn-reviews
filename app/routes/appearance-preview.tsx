@@ -262,7 +262,6 @@ const BLOCKS: PreviewBlock[] = [
       "</span>" +
       '<span class="imagyn-carousel__summary-score" aria-hidden="true">4.90</span>' +
       '<span class="imagyn-carousel__summary-count" aria-hidden="true">(128)</span>' +
-      '<span class="imagyn-carousel__summary-badge"><span class="imagyn-carousel__summary-badge-label">Verified</span></span>' +
       "</div>" +
       '<div class="imagyn-carousel__viewport">' +
       '<ul class="imagyn-carousel__track">' +

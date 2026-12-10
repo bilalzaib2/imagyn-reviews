@@ -6,6 +6,7 @@ import { ActionList, Checkbox, Frame, Popover, Toast } from "@shopify/polaris";
 
 import { Button } from "../components/ui/Button";
 import { Container } from "../components/ui/Container";
+import { PreviewFrame } from "../components/ui/PreviewFrame";
 import { SettingsBreadcrumb } from "../components/ui/SettingsBreadcrumb";
 import { Text } from "../components/ui/Text";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
@@ -18,7 +19,7 @@ import { widgetService } from "../services/widget.server";
 import { getDefaultWidgetSettings, type WidgetSettings, type WidgetType } from "../services/widget.shared";
 import type { WidgetRecord } from "../services/widget.server";
 import { detectWidgetInstallStatus, type WidgetInstallKey, type WidgetInstallStatus } from "../services/widgetInstallDetection.server";
-import { WIDGET_CARDS, type WidgetCardDef } from "../components/widgets/widgetCatalog.shared";
+import { WIDGET_CARDS, inAppEditorHref, type WidgetCardDef } from "../components/widgets/widgetCatalog.shared";
 import { WidgetsScreen } from "../components/widgets/WidgetsScreen";
 import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import shellStyles from "../styles/app.shell.module.css";
@@ -628,6 +629,26 @@ function TrustBadgeThumbnailPreview({ tokens }: { tokens: AppearanceTokens }) {
   );
 }
 
+// The Product Reviews editor's preview: the real storefront widget (reviews-widget.js and its
+// stylesheets, in widget-preview.storefront.tsx), fed the unsaved settings and the store's
+// Brand Studio tokens — not a drawing of it, so what the merchant tunes is what shoppers see.
+function ProductReviewsLivePreview({ tokens, settings }: { tokens: AppearanceTokens; settings: WidgetSettings }) {
+  const message = useMemo(
+    () => ({ source: "imagyn-widget-draft", widgetSettings: settings, customization: {}, appearance: tokens }),
+    [settings, tokens],
+  );
+
+  return (
+    <PreviewFrame
+      src="/widget-preview/storefront?widget=reviews"
+      message={message}
+      readySource="imagyn-widget-preview-ready"
+      title="Product Reviews preview"
+      caveat="Drawn by your storefront's own widget code with sample reviews."
+    />
+  );
+}
+
 function WidgetPreview({ tokens, settings }: { tokens: AppearanceTokens; settings: WidgetSettings }) {
   const layoutReviews = settings.layout === "grid" ? sampleReviews : sampleReviews.slice(0, settings.layout === "carousel" ? 2 : 3);
 
@@ -1048,8 +1069,8 @@ function LegacyWidgetsPage() {
                                 customization screen in this dashboard. Everything else is still
                                 configured in the Theme Editor, so it gets the install action
                                 alone rather than a Customize button that would go nowhere. */}
-                            {card.key === "review-carousel" ? (
-                              <a className={styles.widgetCustomizeAction} href={`/app/widgets/carousel${location.search}`}>
+                            {inAppEditorHref(card.key, location.search) ? (
+                              <a className={styles.widgetCustomizeAction} href={inAppEditorHref(card.key, location.search) ?? undefined}>
                                 Customize
                               </a>
                             ) : null}
@@ -1147,7 +1168,7 @@ function LegacyWidgetsPage() {
                       {draftSettings.enabled ? "Enabled" : "Disabled"}
                     </span>
                   </div>
-                  <WidgetPreview tokens={appearanceTokens} settings={{ ...draftSettings, widgetName: draftName }} />
+                  <ProductReviewsLivePreview settings={draftSettings} tokens={appearanceTokens} />
                   <p className={styles.previewNote}>
                     Colors, typography, and spacing come from{" "}
                     <a href={`/app/appearance${location.search}`}>Brand Studio</a>.
@@ -1225,6 +1246,12 @@ function LegacyWidgetsPage() {
                   <p className={styles.inspectorGroupLabel}>Trust signals</p>
                   <div className={styles.checkboxStack}>
                     <Checkbox label="Show verified buyer badge" checked={draftSettings.showVerifiedBadge} onChange={(value) => updateSetting("showVerifiedBadge", value)} />
+                  </div>
+
+                  <p className={styles.inspectorGroupLabel}>Review details</p>
+                  <div className={styles.checkboxStack}>
+                    <Checkbox label="Show reviewer name" checked={draftSettings.showReviewerName} onChange={(value) => updateSetting("showReviewerName", value)} />
+                    <Checkbox label="Show review date" checked={draftSettings.showDate} onChange={(value) => updateSetting("showDate", value)} />
                   </div>
 
                   <p className={styles.inspectorGroupLabel}>Actions</p>

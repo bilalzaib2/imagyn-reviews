@@ -96,6 +96,7 @@
   border-radius: var(--imagyn-radius-full, 999px);
   padding: var(--imagyn-space-2xs, 0.3em) var(--imagyn-space-md, 1em);
   margin: 0;
+  min-height: 28px;
   cursor: pointer;
   transition:
     border-color var(--imagyn-duration-fast, 120ms) var(--imagyn-easing, ease-out),
@@ -198,6 +199,64 @@
   opacity: var(--imagyn-color-text-muted-opacity, 0.6);
 }
 
+/* In-app alignment for the standalone AI summary blocks. Centre is the original look. */
+.imagyn-ai-summary--align-left,
+.imagyn-ai-summary--align-left .imagyn-ai-summary__heading {
+  justify-items: start;
+  text-align: left;
+}
+
+/* "Loved" / "Could improve": the stored positives and negatives, two short columns that stack
+   on a phone. The status mark is a shape (tick, dash), not only a colour. */
+.imagyn-ai-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--imagyn-space-md, 1em);
+  width: 100%;
+  max-width: 68ch;
+  text-align: left;
+}
+
+.imagyn-ai-insights__title {
+  margin: 0 0 var(--imagyn-space-2xs, 0.3em);
+  font-size: var(--imagyn-font-size-sm, 13px);
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+  color: var(--imagyn-color-text, inherit);
+}
+
+.imagyn-ai-insights__list {
+  display: grid;
+  gap: var(--imagyn-space-2xs, 0.3em);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--imagyn-font-size-sm, 13px);
+  line-height: var(--imagyn-line-height-base, 1.5);
+  color: var(--imagyn-color-text, inherit);
+}
+
+.imagyn-ai-insights__list li {
+  display: flex;
+  gap: 0.5em;
+}
+
+.imagyn-ai-insights__list li::before {
+  flex: none;
+  width: 1em;
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+  text-align: center;
+}
+
+.imagyn-ai-insights__group--loved li::before {
+  content: "✓";
+  color: var(--imagyn-color-success, #1a7f4b);
+}
+
+.imagyn-ai-insights__group--improve li::before {
+  content: "–";
+  opacity: 0.72;
+}
+
 /* Loading/error/empty text state for the standalone Store AI Summary block
    (store-ai-summary.js) — this block, unlike the per-product AI Review Summary block above,
    is placed on its own (no surrounding Reviews widget already showing a loading state), so
@@ -241,4 +300,11 @@
 .imagyn-summary__histogram-skeleton .imagyn-skeleton--text {
   height: 6px;
   border-radius: var(--imagyn-radius-full, 999px);
+}
+
+/* Touch screens: the Write a review pill becomes a full 44px target. */
+@media (pointer: coarse) {
+  .imagyn-summary__quickbar-write {
+    min-height: 44px;
+  }
 }

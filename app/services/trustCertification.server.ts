@@ -1,7 +1,7 @@
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import prisma from "../db.server";
 import { LIVE_REVIEW, ReviewStatus } from "./review.shared";
-import { MIN_VERIFIED_REVIEWS, REVIEW_PRACTICES_THRESHOLD } from "./trustCertification.presentation";
+import { MIN_STORE_AGE_DAYS, MIN_VERIFIED_REVIEWS, REVIEW_PRACTICES_THRESHOLD } from "./trustCertification.presentation";
 
 // IMAGYN Trust Certification — see the TrustCertification model's own header comment in
 // schema.prisma for the full architectural rationale. This file is the ONLY place any pillar
@@ -20,7 +20,6 @@ export type OverallStatus = "certified" | "pending" | "at_risk" | "paused" | "no
 // values live in trustCertification.presentation.ts (see its own comment); re-exported here
 // so every existing import of these two names from this file keeps working unchanged.
 export { MIN_VERIFIED_REVIEWS, REVIEW_PRACTICES_THRESHOLD };
-const MIN_STORE_AGE_DAYS = 90; // ~3 months
 
 export interface ReviewPracticesResult {
   status: PillarStatus;

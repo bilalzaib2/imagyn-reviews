@@ -16,17 +16,24 @@
   not_certified) renders the badge WITHOUT a certified claim, and a paused certification hides
   the badge entirely (data-imagyn-trust-badge stays hidden) — never a fake or stale claim.
 {% endcomment %}
+{% comment %}
+  Look settings are emitted only when changed from the block's default. The app's saved
+  settings (Widgets → Trust Badge) are the base; a deliberate Theme Editor choice still wins,
+  and a block placed and never touched follows the app. trust-badge.js resolves both.
+{% endcomment %}
 {% if block.settings.enabled %}
   <div
-    class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--{{ block.settings.alignment | escape }}"
+    class="imagyn-trust-badge-wrap"
     data-imagyn-trust-badge
-    data-design="{{ block.settings.design | escape }}"
-    data-badge-style="{{ block.settings.style | escape }}"
-    data-size="{{ block.settings.size | escape }}"
-    data-star-style="{{ block.settings.star_style | escape }}"
-    data-star-color="{{ block.settings.star_color | escape }}"
-    data-show-certification="{{ block.settings.show_certification | escape }}"
-    style="--imagyn-trust-badge-spacing: {{ block.settings.spacing | escape }}px;{% if block.settings.seal_color != blank %} --imagyn-trust-seal-color: {{ block.settings.seal_color | escape }};{% endif %}"
+    {% if block.settings.design != 'pill' %}data-design="{{ block.settings.design | escape }}"{% endif %}
+    {% if block.settings.style != 'outline' %}data-badge-style="{{ block.settings.style | escape }}"{% endif %}
+    {% if block.settings.size != 'standard' %}data-size="{{ block.settings.size | escape }}"{% endif %}
+    {% if block.settings.star_style != 'filled' %}data-star-style="{{ block.settings.star_style | escape }}"{% endif %}
+    {% if block.settings.star_color != blank %}data-star-color="{{ block.settings.star_color | escape }}"{% endif %}
+    {% if block.settings.seal_color != blank %}data-seal-color="{{ block.settings.seal_color | escape }}"{% endif %}
+    {% if block.settings.show_certification != true %}data-show-certification="false"{% endif %}
+    {% if block.settings.alignment != 'left' %}data-alignment="{{ block.settings.alignment | escape }}"{% endif %}
+    style="--imagyn-trust-badge-spacing: {{ block.settings.spacing | escape }}px;"
     hidden
   ></div>
 
@@ -46,10 +53,10 @@
       "label": "Design",
       "options": [
         { "value": "pill", "label": "Compact pill" },
-        { "value": "seal", "label": "Verified reviews seal" }
+        { "value": "seal", "label": "Verified Store seal" }
       ],
       "default": "pill",
-      "info": "The seal shows \"Certified by Imagyn\" only while your store is certified; otherwise it shows your verified rating and count."
+      "info": "Shown only while your store is certified; otherwise the badge shows the compact pill. Usually set in the app under Widgets."
     },
     { "type": "color", "id": "seal_color", "label": "Seal color", "info": "The seal's disc. Leave empty for black." },
     {

@@ -32,6 +32,11 @@
     "Segoe UI",
     sans-serif
   );
+  /* One section-heading scale for every widget heading (Product Reviews, Review Carousel,
+     Store Reviews, Video Carousel), in the theme's own heading font where it declares one. */
+  --imagyn-section-heading-family: var(--font-heading-family, inherit);
+  --imagyn-section-heading-size: var(--imagyn-font-size-xl, 26px);
+  --imagyn-section-heading-weight: var(--font-heading-weight, var(--imagyn-font-weight-semibold, 600));
 
   /* px, not rem: rem ties our sizing to the merchant theme's own <html> font-size
      (Dawn sets it to 62.5%, i.e. 1rem = 10px, not 16px) — px keeps Imagyn Reviews
@@ -78,7 +83,10 @@
 
   /* Color */
   --imagyn-color-text: currentColor;
-  --imagyn-color-text-muted-opacity: 0.6;
+  /* 0.8, not 0.6: muted text multiplies the theme's own text colour, which themes such as Dawn
+     already draw at 75%. At 0.6 the result (0.45 alpha) failed AA contrast on review counts;
+     0.8 keeps it secondary at about 5:1. */
+  --imagyn-color-text-muted-opacity: 0.8;
   --imagyn-color-star: #f5a623;
   --imagyn-color-star-empty: rgba(0, 0, 0, 0.15);
   --imagyn-color-border: rgba(0, 0, 0, 0.08);

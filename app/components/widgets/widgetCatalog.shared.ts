@@ -154,3 +154,26 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
     installDetectable: false,
   },
 ];
+
+/**
+ * Where a card's Customize action goes, or null when the widget has no in-app editor (it is
+ * configured in the Theme Editor, or, for Product Reviews, on the Widgets screen itself).
+ * One map, read by both renderings of /app/widgets, so the two cannot disagree.
+ */
+const IN_APP_EDITOR: Record<string, string> = {
+  "review-carousel": "/app/widgets/carousel",
+  "trust-badge": "/app/widgets/storefront?widget=trustBadge",
+  "product-rating-badge": "/app/widgets/storefront?widget=ratingBadge",
+  "collection-rating-badge": "/app/widgets/storefront?widget=collectionBadge",
+  "ai-review-summary": "/app/widgets/storefront?widget=productAiSummary",
+  "store-ai-summary": "/app/widgets/storefront?widget=storeAiSummary",
+};
+
+/** The card's editor URL with the embedded query string carried over, or null. */
+export function inAppEditorHref(cardKey: string, search: string): string | null {
+  const base = IN_APP_EDITOR[cardKey];
+  if (!base) return null;
+  const extra = search.replace(/^\?/, "");
+  if (!extra) return base;
+  return base.includes("?") ? `${base}&${extra}` : `${base}?${extra}`;
+}
