@@ -2,6 +2,7 @@ import { useLocation, useNavigation, useRevalidator } from "react-router";
 
 import { WIDGET_ARTWORK } from "./artwork";
 import { WIDGET_CARDS, inAppEditorHref, type WidgetCardDef } from "./widgetCatalog.shared";
+import { themeEditorHref } from "../../services/themeEditorLink.shared";
 import styles from "../../styles/app.widgets.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
 
@@ -19,6 +20,8 @@ export interface WidgetsScreenData {
   error: string | null;
   canUseVideoReviewsCarousel: boolean;
   installStatus: Partial<Record<string, InstallStatus>>;
+  /** The app's public client id, for the theme-editor deep links. */
+  apiKey: string;
 }
 
 const STATE_LABEL: Record<InstallState, string> = {
@@ -36,7 +39,7 @@ const STATE_TONE: Record<InstallState, "success" | "neutral" | "warning"> = {
 };
 
 export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
-  const { error, canUseVideoReviewsCarousel, installStatus } = data;
+  const { error, canUseVideoReviewsCarousel, installStatus, apiKey } = data;
 
   const location = useLocation();
   const navigation = useNavigation();
@@ -94,6 +97,7 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
                 status={installStatus[card.key]}
                 search={appContextSearch(location.search)}
                 locked={Boolean(card.requiresPro) && !canUseVideoReviewsCarousel}
+                apiKey={apiKey}
               />
             ))}
           </ul>
@@ -108,8 +112,10 @@ function WidgetCard({
   status,
   search,
   locked,
+  apiKey,
 }: {
   card: WidgetCardDef;
+  apiKey: string;
   status?: InstallStatus;
   search: string;
   locked: boolean;
@@ -178,7 +184,9 @@ function WidgetCard({
         {card.blockHandle ? (
           <s-button
             variant={hasInAppEditor || locked ? "tertiary" : "secondary"}
-            href={`/app/widgets/add-to-theme?handle=${encodeURIComponent(card.blockHandle)}`}
+            // App Bridge admin link, opened by the admin itself (themeEditorLink.shared.ts).
+            href={themeEditorHref(card.blockHandle, apiKey) ?? "shopify://admin/themes"}
+            target="_top"
           >
             Add to theme
           </s-button>

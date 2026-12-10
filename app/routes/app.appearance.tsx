@@ -11,6 +11,7 @@ import { Section } from "../components/ui/Section";
 import { UpgradePrompt } from "../components/ui/UpgradePrompt";
 import { SettingsBreadcrumb } from "../components/ui/SettingsBreadcrumb";
 import { validateRasterLogo } from "../services/logoUpload.shared";
+import { themeEditorHref } from "../services/themeEditorLink.shared";
 import { getStorageProvider } from "../services/storage/provider.server";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import { getOrCreateStore } from "../services/store.server";
@@ -42,6 +43,7 @@ import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.appearance.module.css";
 
 type LoaderData = {
+  apiKey: string;
   tokens: AppearanceTokens;
   preset: AppearancePreset;
   // Gates the Advanced section, Saved Themes, and One-Click Branding below — every other
@@ -89,6 +91,8 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     tokens: active?.tokens ?? getDefaultAppearanceTokens(),
     preset: active?.preset ?? "editorial",
     canUseBrandStudio: permissions.canUseBrandStudio,
+    // Public client id for the theme-editor deep link (themeEditorLink.shared.ts).
+    apiKey: process.env.SHOPIFY_API_KEY || "",
     savedThemes,
     surfaceOverrides,
   };
@@ -420,18 +424,14 @@ function LegacyAppearancePage() {
     canUseBrandStudio,
     savedThemes,
     surfaceOverrides,
+    apiKey,
   } = useLoaderData<typeof loader>();
   const location = useLocation();
-  // Same real, allow-listed deep-link route the Widgets page's own "Add to Theme"/"Open Theme
-  // Editor" actions use (app.widgets.add-to-theme.tsx) — reused here rather than duplicated,
+  // Same App Bridge theme-editor deep link the Widgets page uses (themeEditorLink.shared.ts),
   // so Brand Studio's color/typography controls and the actual storefront placement are one
   // click apart. Store Reviews specifically: it's the one widget whose own theme editor
   // settings (width/size/element visibility) live outside Brand Studio's reach entirely.
-  const storeReviewsThemeEditorHref = (() => {
-    const params = new URLSearchParams(location.search);
-    params.set("handle", "store_reviews");
-    return `/app/widgets/add-to-theme?${params.toString()}`;
-  })();
+  const storeReviewsThemeEditorHref = themeEditorHref("store_reviews", apiKey) ?? "shopify://admin/themes";
   const revalidator = useRevalidator();
   const fetcher = useFetcher<ActionData>();
   const themeFetcher = useFetcher<ActionData>();
@@ -833,7 +833,7 @@ function LegacyAppearancePage() {
                 Configure your brand once, then click Apply Brand Everywhere — every IMAGYN widget, Theme App
                 Block, and email inherits it automatically. Changes preview instantly on the right.
               </p>
-              <a className={styles.themeEditorShortcut} href={storeReviewsThemeEditorHref}>
+              <a className={styles.themeEditorShortcut} href={storeReviewsThemeEditorHref} target="_top">
                 Customize the Store Reviews widget in your Theme Editor →
               </a>
             </div>

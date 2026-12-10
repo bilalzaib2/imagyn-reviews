@@ -122,14 +122,19 @@ test.describe("every action goes somewhere real", () => {
     }
   });
 
-  test("Add to theme carries the block handle the deep link needs", async ({ page }) => {
+  // An App Bridge admin link opened by the admin itself. The old route link was fetched by React
+  // Router as client-side data and rendered "401 Unauthorized" inside the admin (production,
+  // 2026-12-11).
+  test("Add to theme is an App Bridge deep link into the theme editor", async ({ page }) => {
     await page.goto(WIDGETS);
 
     const card = page.getByRole("listitem").filter({ hasText: "Product Reviews Widget" });
-    await expect(card.getByRole("link", { name: "Add to theme" })).toHaveAttribute(
+    const link = card.getByRole("link", { name: "Add to theme" });
+    await expect(link).toHaveAttribute(
       "href",
-      /\/app\/widgets\/add-to-theme\?handle=star_rating/,
+      /^shopify:\/\/admin\/themes\/current\/editor\?template=product&addAppBlockId=[^&]+%2Fstar_rating&target=newAppsSection$/,
     );
+    await expect(link).toHaveAttribute("target", "_top");
   });
 
   test("a Pro block on a Free plan offers the upgrade instead of a dead control", async ({ page }) => {

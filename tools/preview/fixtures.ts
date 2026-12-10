@@ -542,6 +542,7 @@ export function widgetsLoaderData({ fresh = true, pro = true } = {}) {
     canUseVideoReviewsCarousel: pro,
     proPlan: { name: "Pro", price: 15, currencyCode: "USD" },
     appearanceTokens: getDefaultAppearanceTokens(),
+    apiKey: "preview-client-id",
     installStatus: Object.fromEntries(
       INSTALL_KEYS.map((key, index) => [
         key,

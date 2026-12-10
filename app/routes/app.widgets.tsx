@@ -20,6 +20,7 @@ import { getDefaultWidgetSettings, type WidgetSettings, type WidgetType } from "
 import type { WidgetRecord } from "../services/widget.server";
 import { detectWidgetInstallStatus, type WidgetInstallKey, type WidgetInstallStatus } from "../services/widgetInstallDetection.server";
 import { WIDGET_CARDS, inAppEditorHref, type WidgetCardDef } from "../components/widgets/widgetCatalog.shared";
+import { themeEditorHref } from "../services/themeEditorLink.shared";
 import { WidgetsScreen } from "../components/widgets/WidgetsScreen";
 import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import shellStyles from "../styles/app.shell.module.css";
@@ -47,6 +48,7 @@ type LoaderData = {
   proPlan: { name: string; price: number; currencyCode: string };
   appearanceTokens: AppearanceTokens;
   installStatus: Record<WidgetInstallKey, WidgetInstallStatus>;
+  apiKey: string;
 };
 
 // Reads the live plan definition rather than restating a price in the UI — billing/plans.ts
@@ -154,6 +156,9 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       proPlan: proPlanSummary(),
       appearanceTokens,
       installStatus,
+      // The app's public client id (also in every admin page's App Bridge tag); builds the
+      // theme-editor deep links (themeEditorLink.shared.ts).
+      apiKey: process.env.SHOPIFY_API_KEY || "",
     };
   } catch (error) {
     return {
@@ -165,6 +170,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       proPlan: proPlanSummary(),
       appearanceTokens: getDefaultAppearanceTokens(),
       installStatus: fallbackInstallStatus,
+      apiKey: process.env.SHOPIFY_API_KEY || "",
     };
   }
 };
@@ -804,7 +810,7 @@ function InstallStateAction({ status, addToThemeHref }: { status: WidgetInstallS
   }
   if (status.state === "not-installed") {
     return (
-      <a className={styles.themeEditorLink} href={addToThemeHref}>
+      <a className={styles.themeEditorLink} href={addToThemeHref} target="_top">
         Add to Theme
       </a>
     );
@@ -812,7 +818,7 @@ function InstallStateAction({ status, addToThemeHref }: { status: WidgetInstallS
   // Unknown must never claim "Add to Theme" — it may already be installed. "Open Theme
   // Editor" is neutral either way.
   return (
-    <a className={styles.themeEditorLink} href={addToThemeHref}>
+    <a className={styles.themeEditorLink} href={addToThemeHref} target="_top">
       Open Theme Editor
     </a>
   );
@@ -834,17 +840,12 @@ export default function WidgetsPage() {
 }
 
 function LegacyWidgetsPage() {
-  const { widgets, error, canUseMultipleWidgetThemes, canUseVideoReviewsCarousel, proPlan, appearanceTokens, installStatus } =
+  const { widgets, error, canUseMultipleWidgetThemes, canUseVideoReviewsCarousel, proPlan, appearanceTokens, installStatus, apiKey } =
     useLoaderData<typeof loader>();
   const location = useLocation();
-  // Carries embedded/host/shop context the same way app.billing.tsx's manageUrl does — this is
-  // a real top-level navigation (required to break out of the iframe), not a fetcher, so it
-  // needs that context in its own URL.
-  const addToThemeHref = (blockHandle: string) => {
-    const params = new URLSearchParams(location.search);
-    params.set("handle", blockHandle);
-    return `/app/widgets/add-to-theme?${params.toString()}`;
-  };
+  // App Bridge admin link (target="_top"), not the add-to-theme route: fetched as client-side
+  // data, that route's top-level redirect surfaced as "401 Unauthorized" inside the admin.
+  const addToThemeHref = (blockHandle: string) => themeEditorHref(blockHandle, apiKey) ?? "shopify://admin/themes";
   const fetcher = useFetcher<ActionData>();
   const navigation = useNavigation();
   const revalidator = useRevalidator();
@@ -1179,7 +1180,7 @@ function LegacyWidgetsPage() {
                     These settings apply to every Product Reviews block. A setting you change on a
                     block in Shopify&apos;s theme editor (layout, reviews per page, colours, sizes,
                     what to show) takes priority for that block.{" "}
-                    <a href={`/app/widgets/add-to-theme?handle=star_rating&${location.search.replace(/^\?/, "")}`}>Open the theme editor</a>
+                    <a href={themeEditorHref("star_rating", apiKey) ?? "shopify://admin/themes"} target="_top">Open the theme editor</a>
                   </p>
                 </div>
 
