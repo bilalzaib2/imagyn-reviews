@@ -3,6 +3,7 @@ import { authenticate } from "../shopify.server";
 import { getPublicStoreReviewSummary } from "../services/review.server";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
+import { getStorefrontWidgetCustomization } from "../services/widget.server";
 import { getStoreAiSummary } from "../services/aiSummary.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
@@ -37,7 +38,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const [summary, appearance, storeAiSummary] = await Promise.all([
+  const [summary, appearance, storeAiSummary, customization] = await Promise.all([
     getPublicStoreReviewSummary(store.id),
     getStorefrontAppearance(store.id, "store_reviews"),
     // Pure cache read (never generates) — only fetched at all when the merchant has actually
@@ -46,6 +47,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // enabled it, so the widget's own "render nothing until present" check needs no separate
     // enabled/disabled flag threaded through — the data's absence *is* the signal.
     store.aiSummaryOnStoreReviewsEnabled ? getStoreAiSummary(store.id) : Promise.resolve(null),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   return json({
@@ -55,5 +57,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     storeAiSummary: storeAiSummary
       ? { summary: storeAiSummary.summary, reviewCountUsed: storeAiSummary.reviewCountUsed }
       : null,
+    customization: { storeReviews: customization.storeReviews },
   });
 };

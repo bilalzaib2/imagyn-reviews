@@ -102,7 +102,7 @@ async function main() {
   record(
     session.accessToken?.startsWith("shpat_") ?? false,
     "token is shaped like an Admin API token",
-    `prefix=${session.accessToken?.slice(0, 6) ?? "none"}… length=${session.accessToken?.length ?? 0}`,
+    `length=${session.accessToken?.length ?? 0}`,
   );
 
   // `expiringOfflineAccessTokens` is enabled in app/shopify.server.ts, so an offline token

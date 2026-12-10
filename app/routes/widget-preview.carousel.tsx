@@ -236,6 +236,8 @@ export const loader = async (): Promise<Response> => {
     note.textContent = payload.note || "";
   }
 
+  var heardFromEditor = false;
+
   window.addEventListener("message", function (event) {
     // Only this app's own origin may drive this frame. The editor that legitimately posts here
     // is a route on the same app, so a same-origin check costs nothing — whereas without it
@@ -243,14 +245,24 @@ export const loader = async (): Promise<Response> => {
     // sender performs the mirror-image check by targeting window.location.origin, never "*".
     if (event.origin !== window.location.origin) return;
     if (!event.data || event.data.source !== "imagyn-carousel-draft") return;
+    heardFromEditor = true;
     render(event.data);
   });
 
   // Tells the editor the frame is listening. Without it the first message can be posted before
   // this script has run, and the preview stays empty until the merchant happens to change
   // something.
+  // Announced until the editor answers. The frame is server-rendered, so it can load and
+  // announce itself before the editor has hydrated and is listening; a single announcement was
+  // then lost and the preview stopped following the settings (same fix as
+  // widget-preview.storefront.tsx).
   if (window.parent !== window) {
-    window.parent.postMessage({ source: "imagyn-carousel-preview-ready" }, window.location.origin);
+    var attempts = 0;
+    (function announce() {
+      if (heardFromEditor || attempts++ > 40) return;
+      window.parent.postMessage({ source: "imagyn-carousel-preview-ready" }, window.location.origin);
+      setTimeout(announce, 250);
+    })();
   }
 })();
 </script>

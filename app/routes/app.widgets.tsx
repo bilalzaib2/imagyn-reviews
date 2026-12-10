@@ -1173,6 +1173,14 @@ function LegacyWidgetsPage() {
                     Colors, typography, and spacing come from{" "}
                     <a href={`/app/appearance${location.search}`}>Brand Studio</a>.
                   </p>
+                  {/* Precedence, stated: star_rating.liquid emits a Theme Editor value only when it
+                      differs from the block default, and such a value wins over these settings. */}
+                  <p className={styles.previewNote}>
+                    These settings apply to every Product Reviews block. A setting you change on a
+                    block in Shopify&apos;s theme editor (layout, reviews per page, colours, sizes,
+                    what to show) takes priority for that block.{" "}
+                    <a href={`/app/widgets/add-to-theme?handle=star_rating&${location.search.replace(/^\?/, "")}`}>Open the theme editor</a>
+                  </p>
                 </div>
 
                 <div className={styles.inspectorActionsBar}>

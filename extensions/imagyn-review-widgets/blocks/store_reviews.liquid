@@ -23,17 +23,20 @@
   change. Colors/typography/spacing come from the same centralized Appearance System (Brand
   Studio) every other Imagyn widget on this storefront already uses.
 {% endcomment %}
+{% comment %}
+  Look and display settings are emitted only when changed from the block default, so the app's saved settings (Widgets → Badges and summaries) apply to an untouched block; a deliberate Theme Editor change still wins. Text (heading, labels) is always emitted.
+{% endcomment %}
 <div
   data-imagyn-store-reviews
   data-heading="{{ block.settings.heading | escape }}"
   data-cta-label="{{ block.settings.cta_label | escape }}"
   data-cta-url="{{ routes.all_products_collection_url }}"
-  data-max-width="{{ block.settings.max_width | escape }}"
-  data-size="{{ block.settings.size | escape }}"
-  data-show-rating="{{ block.settings.show_rating | escape }}"
-  data-show-distribution="{{ block.settings.show_distribution | escape }}"
-  data-show-cta="{{ block.settings.show_cta | escape }}"
-  data-show-ai-summary="{{ block.settings.show_ai_summary | escape }}"
+  {% if block.settings.max_width != 1080 %}data-max-width="{{ block.settings.max_width | escape }}"{% endif %}
+  {% if block.settings.size != 'standard' %}data-size="{{ block.settings.size | escape }}"{% endif %}
+  {% if block.settings.show_rating != true %}data-show-rating="false"{% endif %}
+  {% if block.settings.show_distribution != true %}data-show-distribution="false"{% endif %}
+  {% if block.settings.show_cta != true %}data-show-cta="false"{% endif %}
+  {% if block.settings.show_ai_summary != true %}data-show-ai-summary="false"{% endif %}
 ></div>
 
 <script src="{{ 'imagyn-appearance.js' | asset_url }}" defer></script>

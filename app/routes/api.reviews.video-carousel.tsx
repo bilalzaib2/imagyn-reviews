@@ -3,6 +3,7 @@ import { authenticate } from "../shopify.server";
 import { getPublicReviewSummaryBatch, getVideoReviews } from "../services/review.server";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
+import { getStorefrontWidgetCustomization } from "../services/widget.server";
 import { getStorePermissions } from "../services/permissions";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
@@ -103,13 +104,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: true, locked: true, reviews: [], appearance: null });
   }
 
-  const [reviews, appearance] = await Promise.all([
+  const [reviews, appearance, customization] = await Promise.all([
     getVideoReviews(store.id, limit),
     // Its own Brand Studio surface, not the Review Carousel's — colour, typography and card
     // styling for this widget are configured there (global tokens, optionally overridden per
     // surface), which is why this block's Theme Editor schema deliberately carries no
     // competing colour controls of its own.
     getStorefrontAppearance(store.id, "video_reviews_carousel"),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   // Drop any review whose video didn't survive URL validation rather than shipping a card
@@ -128,6 +130,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ok: true,
     locked: false,
     appearance,
+    customization: { videoCarousel: customization.videoCarousel },
     reviews: playable.map((review) => ({
       id: review.id,
       reviewerName: review.reviewerName,

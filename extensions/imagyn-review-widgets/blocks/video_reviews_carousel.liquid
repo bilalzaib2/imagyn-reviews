@@ -25,23 +25,26 @@
   make the carousel a Largest-Contentful-Paint problem. Posters are what load on first paint;
   the video element's source is attached on play.
 {% endcomment %}
+{% comment %}
+  Look and display settings are emitted only when changed from the block default, so the app's saved settings (Widgets → Badges and summaries) apply to an untouched block; a deliberate Theme Editor change still wins. Text (heading, labels) is always emitted.
+{% endcomment %}
 <div
   class="imagyn-vcarousel imagyn-vcarousel--align-{{ block.settings.text_align | escape }} imagyn-vcarousel--width-{{ block.settings.width | escape }}"
   data-imagyn-video-carousel
   data-heading="{{ block.settings.heading | escape }}"
   data-subheading="{{ block.settings.subheading | escape }}"
   data-video-count="{{ block.settings.video_count | escape }}"
-  data-color-scheme="{{ block.settings.color_scheme | escape }}"
-  data-show-rating="{{ block.settings.show_rating | escape }}"
-  data-show-name="{{ block.settings.show_name | escape }}"
-  data-show-verified="{{ block.settings.show_verified | escape }}"
-  data-show-text="{{ block.settings.show_text | escape }}"
-  data-text-length="{{ block.settings.text_length | escape }}"
-  data-show-product="{{ block.settings.show_product | escape }}"
-  data-show-product-image="{{ block.settings.show_product_image | escape }}"
-  data-show-arrows="{{ block.settings.show_arrows | escape }}"
-  data-show-dots="{{ block.settings.show_dots | escape }}"
-  data-play-button-style="{{ block.settings.play_button_style | escape }}"
+  {% if block.settings.color_scheme != 'inherit' %}data-color-scheme="{{ block.settings.color_scheme | escape }}"{% endif %}
+  {% if block.settings.show_rating != true %}data-show-rating="false"{% endif %}
+  {% if block.settings.show_name != true %}data-show-name="false"{% endif %}
+  {% if block.settings.show_verified != true %}data-show-verified="false"{% endif %}
+  {% if block.settings.show_text != true %}data-show-text="false"{% endif %}
+  {% if block.settings.text_length != 120 %}data-text-length="{{ block.settings.text_length | escape }}"{% endif %}
+  {% if block.settings.show_product != true %}data-show-product="false"{% endif %}
+  {% if block.settings.show_product_image != true %}data-show-product-image="false"{% endif %}
+  {% if block.settings.show_arrows != true %}data-show-arrows="false"{% endif %}
+  {% if block.settings.show_dots != true %}data-show-dots="false"{% endif %}
+  {% if block.settings.play_button_style != 'solid' %}data-play-button-style="{{ block.settings.play_button_style | escape }}"{% endif %}
   data-empty-behavior="{{ block.settings.empty_behavior | escape }}"
   data-empty-message="{{ block.settings.empty_message | escape }}"
   style="--imagyn-vcarousel-cards-desktop: {{ block.settings.cards_desktop | escape }}; --imagyn-vcarousel-cards-tablet: {{ block.settings.cards_tablet | escape }}; --imagyn-vcarousel-cards-mobile: {{ block.settings.cards_mobile | escape }}; --imagyn-vcarousel-gap: {{ block.settings.card_spacing | escape }}px; --imagyn-vcarousel-radius: {{ block.settings.card_radius | escape }}px; --imagyn-vcarousel-ratio: {{ block.settings.media_ratio | replace: ':', ' / ' | escape }}; --imagyn-vcarousel-play-size: {{ block.settings.play_button_size | escape }}px;"

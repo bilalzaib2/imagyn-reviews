@@ -44,12 +44,6 @@
     return stars;
   }
 
-  function flag(root, name, fallback) {
-    var value = root.getAttribute(name);
-    if (value === null || value === "") return fallback;
-    return value !== "false";
-  }
-
   // ------------------------------------------------------------------ card markup
 
   function renderCard(review, options) {
@@ -300,17 +294,25 @@
       return;
     }
 
+    // The app's saved settings (payload.customization.videoCarousel) are the base; a value the
+    // merchant changed in the Theme Editor wins (the block emits only those). Layout — cards
+    // per row, spacing, corner radius, shape, width — stays in the Theme Editor.
+    var saved = (payload.customization && payload.customization.videoCarousel) || {};
+    var setting = window.ImagynShared.resolveSetting;
     var options = {
-      showRating: flag(root, "data-show-rating", true),
-      showName: flag(root, "data-show-name", true),
-      showVerified: flag(root, "data-show-verified", true),
-      showText: flag(root, "data-show-text", true),
-      textLength: Number(root.getAttribute("data-text-length")) || 120,
-      showProduct: flag(root, "data-show-product", true),
-      showProductImage: flag(root, "data-show-product-image", true),
-      showArrows: flag(root, "data-show-arrows", true),
-      showDots: flag(root, "data-show-dots", true),
+      showRating: setting(root, "data-show-rating", saved.showRating, true),
+      showName: setting(root, "data-show-name", saved.showName, true),
+      showVerified: setting(root, "data-show-verified", saved.showVerified, true),
+      showText: setting(root, "data-show-text", saved.showText, true),
+      textLength: setting(root, "data-text-length", saved.textLength, 120),
+      showProduct: setting(root, "data-show-product", saved.showProduct, true),
+      showProductImage: setting(root, "data-show-product-image", saved.showProductImage, true),
+      showArrows: setting(root, "data-show-arrows", saved.showArrows, true),
+      showDots: setting(root, "data-show-dots", saved.showDots, true),
     };
+    // The stylesheet reads these two off the root.
+    root.setAttribute("data-color-scheme", setting(root, "data-color-scheme", saved.colorScheme, "inherit"));
+    root.setAttribute("data-play-button-style", setting(root, "data-play-button-style", saved.playButtonStyle, "solid"));
 
     var heading = root.getAttribute("data-heading");
     var subheading = root.getAttribute("data-subheading");

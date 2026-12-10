@@ -57,12 +57,52 @@ export interface AiSummaryCustomization {
   showInsights: boolean;
 }
 
+export interface StoreReviewsCustomization {
+  size: BadgeSize;
+  /** px, 480–1200. */
+  maxWidth: number;
+  showRating: boolean;
+  showDistribution: boolean;
+  showCta: boolean;
+  showAiSummary: boolean;
+}
+
+export interface FloatingReviewsCustomization {
+  position: "right" | "left";
+  /** % from the top on desktop, 10–90. */
+  verticalPosition: number;
+  showRating: boolean;
+  showCount: boolean;
+  showDistribution: boolean;
+  showVerified: boolean;
+  showMedia: boolean;
+  closeOnOverlay: boolean;
+}
+
+export interface VideoCarouselCustomization {
+  colorScheme: "inherit" | "light" | "dark";
+  playButtonStyle: "solid" | "outline" | "minimal";
+  showRating: boolean;
+  showName: boolean;
+  showVerified: boolean;
+  showText: boolean;
+  /** Characters, 60–240. */
+  textLength: number;
+  showProduct: boolean;
+  showProductImage: boolean;
+  showArrows: boolean;
+  showDots: boolean;
+}
+
 export interface StorefrontWidgetCustomization {
   trustBadge: TrustBadgeCustomization;
   ratingBadge: RatingBadgeCustomization;
   collectionBadge: CollectionBadgeCustomization;
   productAiSummary: AiSummaryCustomization;
   storeAiSummary: AiSummaryCustomization;
+  storeReviews: StoreReviewsCustomization;
+  floatingReviews: FloatingReviewsCustomization;
+  videoCarousel: VideoCarouselCustomization;
 }
 
 export const STOREFRONT_WIDGETS_TYPE = "storefront-widgets" as const;
@@ -83,6 +123,32 @@ export const DEFAULT_STOREFRONT_WIDGETS: StorefrontWidgetCustomization = {
   collectionBadge: { alignment: "center", size: "standard", showCount: true },
   productAiSummary: { showHeading: true, alignment: "center", showInsights: false },
   storeAiSummary: { showHeading: true, alignment: "center", showInsights: false },
+  // The three below equal each block's own Theme Editor defaults, so an untouched block
+  // renders exactly as before.
+  storeReviews: { size: "standard", maxWidth: 1080, showRating: true, showDistribution: true, showCta: true, showAiSummary: true },
+  floatingReviews: {
+    position: "right",
+    verticalPosition: 50,
+    showRating: true,
+    showCount: true,
+    showDistribution: true,
+    showVerified: true,
+    showMedia: true,
+    closeOnOverlay: true,
+  },
+  videoCarousel: {
+    colorScheme: "inherit",
+    playButtonStyle: "solid",
+    showRating: true,
+    showName: true,
+    showVerified: true,
+    showText: true,
+    textLength: 120,
+    showProduct: true,
+    showProductImage: true,
+    showArrows: true,
+    showDots: true,
+  },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -106,6 +172,12 @@ function record(value: unknown): Record<string, unknown> {
 const SIZES = ["compact", "standard", "large"] as const;
 const ALIGNMENTS = ["left", "center", "right"] as const;
 
+function bounded(value: unknown, min: number, max: number, fallback: number, step = 1): number {
+  const number = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(number / step) * step));
+}
+
 function normalizeSummary(raw: unknown, defaults: AiSummaryCustomization): AiSummaryCustomization {
   const input = record(raw);
   return {
@@ -126,6 +198,9 @@ export function normalizeStorefrontWidgets(raw: unknown): StorefrontWidgetCustom
   const trust = record(input.trustBadge);
   const rating = record(input.ratingBadge);
   const collection = record(input.collectionBadge);
+  const store = record(input.storeReviews);
+  const floating = record(input.floatingReviews);
+  const video = record(input.videoCarousel);
 
   return {
     trustBadge: {
@@ -151,6 +226,37 @@ export function normalizeStorefrontWidgets(raw: unknown): StorefrontWidgetCustom
     },
     productAiSummary: normalizeSummary(input.productAiSummary, d.productAiSummary),
     storeAiSummary: normalizeSummary(input.storeAiSummary, d.storeAiSummary),
+    storeReviews: {
+      size: pick(store.size, SIZES, d.storeReviews.size),
+      maxWidth: bounded(store.maxWidth, 480, 1200, d.storeReviews.maxWidth, 20),
+      showRating: flag(store.showRating, d.storeReviews.showRating),
+      showDistribution: flag(store.showDistribution, d.storeReviews.showDistribution),
+      showCta: flag(store.showCta, d.storeReviews.showCta),
+      showAiSummary: flag(store.showAiSummary, d.storeReviews.showAiSummary),
+    },
+    floatingReviews: {
+      position: pick(floating.position, ["right", "left"] as const, d.floatingReviews.position),
+      verticalPosition: bounded(floating.verticalPosition, 10, 90, d.floatingReviews.verticalPosition, 5),
+      showRating: flag(floating.showRating, d.floatingReviews.showRating),
+      showCount: flag(floating.showCount, d.floatingReviews.showCount),
+      showDistribution: flag(floating.showDistribution, d.floatingReviews.showDistribution),
+      showVerified: flag(floating.showVerified, d.floatingReviews.showVerified),
+      showMedia: flag(floating.showMedia, d.floatingReviews.showMedia),
+      closeOnOverlay: flag(floating.closeOnOverlay, d.floatingReviews.closeOnOverlay),
+    },
+    videoCarousel: {
+      colorScheme: pick(video.colorScheme, ["inherit", "light", "dark"] as const, d.videoCarousel.colorScheme),
+      playButtonStyle: pick(video.playButtonStyle, ["solid", "outline", "minimal"] as const, d.videoCarousel.playButtonStyle),
+      showRating: flag(video.showRating, d.videoCarousel.showRating),
+      showName: flag(video.showName, d.videoCarousel.showName),
+      showVerified: flag(video.showVerified, d.videoCarousel.showVerified),
+      showText: flag(video.showText, d.videoCarousel.showText),
+      textLength: bounded(video.textLength, 60, 240, d.videoCarousel.textLength, 10),
+      showProduct: flag(video.showProduct, d.videoCarousel.showProduct),
+      showProductImage: flag(video.showProductImage, d.videoCarousel.showProductImage),
+      showArrows: flag(video.showArrows, d.videoCarousel.showArrows),
+      showDots: flag(video.showDots, d.videoCarousel.showDots),
+    },
   };
 }
 

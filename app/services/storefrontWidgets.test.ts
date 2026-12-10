@@ -209,3 +209,57 @@ describe("accessibility details found on the live test storefront", () => {
     expect(read(ASSETS, "imagyn-tokens.css")).toContain("--imagyn-color-text-muted-opacity: 0.8;");
   });
 });
+
+describe("Store Reviews, Floating Reviews and the Video Carousel follow the app", () => {
+  it.each([
+    ["api.reviews.store.tsx", "customization: { storeReviews: customization.storeReviews }"],
+    ["api.reviews.floating.tsx", "customization: { floatingReviews },"],
+    ["api.reviews.video-carousel.tsx", "customization: { videoCarousel: customization.videoCarousel },"],
+  ])("%s sends its saved settings", (file, expected) => {
+    expect(read(ROOT, "app", "routes", file)).toContain(expected);
+  });
+
+  it.each([
+    ["store-reviews.js", 'setting(container, "data-show-distribution", saved.showDistribution, true)'],
+    ["floating-reviews.js", 'setting(container, "data-position", s.position, "right")'],
+    ["video-reviews-carousel.js", 'root.setAttribute("data-color-scheme", setting(root, "data-color-scheme", saved.colorScheme, "inherit"));'],
+  ])("%s resolves Theme Editor value, then the app's, then the default", (file, expected) => {
+    expect(read(ASSETS, file)).toContain(expected);
+  });
+
+  it.each([
+    ["store_reviews.liquid", "{% if block.settings.show_distribution != true %}data-show-distribution=\"false\"{% endif %}"],
+    ["floating_reviews.liquid", "{% if block.settings.position != 'right' %}data-position="],
+    ["video_reviews_carousel.liquid", "{% if block.settings.color_scheme != 'inherit' %}data-color-scheme="],
+  ])("%s emits a setting only when changed from its default", (file, expected) => {
+    expect(read(BLOCKS, file)).toContain(expected);
+  });
+
+  it("the resolver reads booleans and numbers by the default's type", () => {
+    const shared = read(ASSETS, "imagyn-appearance.js");
+    expect(shared).toContain('if (typeof fallback === "boolean") return explicit !== "false";');
+    expect(shared).toContain("if (explicit === null || explicit === \"\") return base;");
+  });
+
+  it("a DOMContentLoaded listener never hands init the Event as its scope", () => {
+    for (const file of ["store-reviews.js", "floating-reviews.js"]) {
+      expect(read(ASSETS, file)).not.toContain('addEventListener("DOMContentLoaded", init)');
+    }
+  });
+});
+
+describe("the preview frame can load everything it asks for", () => {
+  it("every stylesheet and script it references is copied for the admin", () => {
+    const frame = read(ROOT, "app", "routes", "widget-preview.storefront.tsx");
+    const copied = read(ROOT, "scripts", "copy-preview-assets.mjs");
+    const referenced = new Set([...frame.matchAll(/"([a-z-]+\.(?:css|js))"/g)].map((match) => match[1]));
+    expect(referenced.size).toBeGreaterThan(15);
+    for (const file of referenced) expect(copied, file).toContain(`"${file}"`);
+  });
+
+  it("both preview frames keep announcing until the editor answers", () => {
+    for (const file of ["widget-preview.storefront.tsx", "widget-preview.carousel.tsx"]) {
+      expect(read(ROOT, "app", "routes", file)).toMatch(/if \(heardFromEditor \|\| attempts\+\+ > 40\) return;/);
+    }
+  });
+});

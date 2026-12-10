@@ -33,7 +33,8 @@ type Section = keyof StorefrontWidgetCustomization;
 type Control =
   | { key: string; label: string; hint?: string; kind: "select"; options: Array<[string, string]> }
   | { key: string; label: string; hint?: string; kind: "switch" }
-  | { key: string; label: string; hint?: string; kind: "color"; emptyLabel: string };
+  | { key: string; label: string; hint?: string; kind: "color"; emptyLabel: string }
+  | { key: string; label: string; hint?: string; kind: "range"; min: number; max: number; step: number; suffix: string };
 
 const SIZE_OPTIONS: Array<[string, string]> = [
   ["compact", "Compact"],
@@ -126,6 +127,69 @@ export const STOREFRONT_WIDGET_SECTIONS: Array<{
     ],
   },
   {
+    key: "storeReviews",
+    label: "Store Reviews",
+    description: "Your store-wide rating and distribution, usually on the homepage.",
+    preview: "storeReviews",
+    controls: [
+      { key: "size", label: "Size", kind: "select", options: SIZE_OPTIONS },
+      { key: "maxWidth", label: "Maximum width", kind: "range", min: 480, max: 1200, step: 20, suffix: "px" },
+      { key: "showRating", label: "Show the overall rating", kind: "switch" },
+      { key: "showDistribution", label: "Show the rating distribution", kind: "switch" },
+      { key: "showCta", label: "Show “Write a review”", kind: "switch" },
+      {
+        key: "showAiSummary",
+        label: "Show the store AI summary",
+        hint: "Hidden automatically when a Store AI Summary block is on the same page, so it never shows twice.",
+        kind: "switch",
+      },
+    ],
+  },
+  {
+    key: "floatingReviews",
+    label: "Floating Reviews",
+    description: "A reviews tab on every page that opens a drawer. Switch the embed on or off in the theme editor.",
+    preview: "floating",
+    controls: [
+      { key: "position", label: "Tab position", kind: "select", options: [["right", "Right edge"], ["left", "Left edge"]] },
+      {
+        key: "verticalPosition",
+        label: "Height on desktop",
+        hint: "Phones always show the tab at the bottom edge.",
+        kind: "range",
+        min: 10,
+        max: 90,
+        step: 5,
+        suffix: "%",
+      },
+      { key: "showRating", label: "Show the rating", kind: "switch" },
+      { key: "showCount", label: "Show the review count", kind: "switch" },
+      { key: "showDistribution", label: "Show the rating breakdown", kind: "switch" },
+      { key: "showVerified", label: "Show Verified Buyer marks", hint: "Only ever on reviews from a verified purchase.", kind: "switch" },
+      { key: "showMedia", label: "Show customer photos", kind: "switch" },
+      { key: "closeOnOverlay", label: "Close when the shopper clicks outside", kind: "switch" },
+    ],
+  },
+  {
+    key: "videoCarousel",
+    label: "Video Reviews Carousel",
+    description: "Customer video reviews in a swipeable row. Layout (cards per row, spacing, shape) stays in the theme editor.",
+    preview: "video",
+    controls: [
+      { key: "colorScheme", label: "Colours", kind: "select", options: [["inherit", "Follow Brand Studio"], ["light", "Light"], ["dark", "Dark"]] },
+      { key: "playButtonStyle", label: "Play button", kind: "select", options: [["solid", "Solid"], ["outline", "Outline"], ["minimal", "Minimal"]] },
+      { key: "showRating", label: "Show the star rating", kind: "switch" },
+      { key: "showName", label: "Show the reviewer's name", kind: "switch" },
+      { key: "showVerified", label: "Show Verified Buyer marks", hint: "Only ever on reviews from a verified purchase.", kind: "switch" },
+      { key: "showText", label: "Show the review text", kind: "switch" },
+      { key: "textLength", label: "Review text length", kind: "range", min: 60, max: 240, step: 10, suffix: " characters" },
+      { key: "showProduct", label: "Show the product", kind: "switch" },
+      { key: "showProductImage", label: "Show the product image", kind: "switch" },
+      { key: "showArrows", label: "Show arrows", kind: "switch" },
+      { key: "showDots", label: "Show dots", kind: "switch" },
+    ],
+  },
+  {
     key: "productAiSummary",
     label: "Product AI Summary",
     description: "What reviewers of one product agree on, placed anywhere on its page.",
@@ -190,7 +254,7 @@ export function StorefrontWidgetsScreen() {
   );
 
   return (
-    <s-page heading="Badges and summaries" inlineSize="large">
+    <s-page heading="Widget settings" inlineSize="large">
       <ContextualSaveBar
         id="storefront-widgets-save-bar"
         open={dirty}
@@ -350,6 +414,36 @@ function ControlRow({
   }
 
   const fieldId = `${idPrefix}-${control.key}`;
+
+  if (control.kind === "range") {
+    return (
+      <div className={styles.row}>
+        <label className={styles.rangeRow} htmlFor={fieldId}>
+          <span className={styles.controlLabel}>
+            {control.label}
+            {control.hint ? <span className={styles.controlHint}>{control.hint}</span> : null}
+          </span>
+          <span className={styles.rangeControl}>
+            <input
+              id={fieldId}
+              type="range"
+              className={styles.rangeInput}
+              min={control.min}
+              max={control.max}
+              step={control.step}
+              value={Number(value)}
+              onChange={(event) => onChange(Number(event.target.value))}
+            />
+            <output className={styles.rangeValue} htmlFor={fieldId}>
+              {String(value)}
+              {control.suffix}
+            </output>
+          </span>
+        </label>
+      </div>
+    );
+  }
+
   const hex = typeof value === "string" ? value : null;
 
   return (

@@ -110,12 +110,14 @@ test.describe("every action goes somewhere real", () => {
       ["Trust Badge", /\/app\/widgets\/storefront\?widget=trustBadge/],
       ["Product Rating Badge", /\/app\/widgets\/storefront\?widget=ratingBadge/],
       ["Collection Rating Badge", /\/app\/widgets\/storefront\?widget=collectionBadge/],
+      ["Store Reviews", /\/app\/widgets\/storefront\?widget=storeReviews/],
+      ["Floating Reviews", /\/app\/widgets\/storefront\?widget=floatingReviews/],
     ] as const) {
       await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveAttribute("href", href);
     }
 
-    // Configured only in the Theme Editor: the install action alone, no Customize to nowhere.
-    for (const title of ["Product Reviews Widget", "Store Reviews", "Floating Reviews"]) {
+    // Product Reviews is edited on the Widgets screen itself, not a separate editor.
+    for (const title of ["Product Reviews Widget"]) {
       await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveCount(0);
     }
   });

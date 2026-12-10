@@ -27,23 +27,26 @@
   "floating_reviews" surface key and applied by imagyn-appearance.js — this block defines no
   colors or fonts of its own.
 {% endcomment %}
+{% comment %}
+  Look and display settings are emitted only when changed from the block default, so the app's saved settings (Widgets → Badges and summaries) apply to an untouched block; a deliberate Theme Editor change still wins. Text (heading, labels) is always emitted.
+{% endcomment %}
 <div
   class="imagyn-floating-reviews"
   data-imagyn-floating-reviews
   data-enabled="{{ block.settings.enabled | escape }}"
   data-product-id="{% if product %}{{ product.id }}{% endif %}"
-  data-position="{{ block.settings.position | escape }}"
-  data-vertical-position="{{ block.settings.vertical_position | escape }}"
+  {% if block.settings.position != 'right' %}data-position="{{ block.settings.position | escape }}"{% endif %}
+  {% if block.settings.vertical_position != 50 %}data-vertical-position="{{ block.settings.vertical_position | escape }}"{% endif %}
   data-label="{{ block.settings.label | escape }}"
   data-heading="{{ block.settings.heading | escape }}"
   data-cta-label="{{ block.settings.cta_label | escape }}"
   data-cta-url="{% if product %}{{ product.url }}{% else %}{{ routes.all_products_collection_url }}{% endif %}"
-  data-show-rating="{{ block.settings.show_rating | escape }}"
-  data-show-count="{{ block.settings.show_count | escape }}"
-  data-show-distribution="{{ block.settings.show_distribution | escape }}"
-  data-show-verified="{{ block.settings.show_verified | escape }}"
-  data-show-media="{{ block.settings.show_media | escape }}"
-  data-close-on-overlay="{{ block.settings.close_on_overlay | escape }}"
+  {% if block.settings.show_rating != true %}data-show-rating="false"{% endif %}
+  {% if block.settings.show_count != true %}data-show-count="false"{% endif %}
+  {% if block.settings.show_distribution != true %}data-show-distribution="false"{% endif %}
+  {% if block.settings.show_verified != true %}data-show-verified="false"{% endif %}
+  {% if block.settings.show_media != true %}data-show-media="false"{% endif %}
+  {% if block.settings.close_on_overlay != true %}data-close-on-overlay="false"{% endif %}
 ></div>
 
 {% comment %}

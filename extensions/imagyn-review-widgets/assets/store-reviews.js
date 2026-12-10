@@ -36,14 +36,6 @@
     );
   }
 
-  // "true"/"false" arrive as literal strings from Liquid's {{ block.settings.x }} — a real
-  // boolean setting always renders one of those two words, never blank, so an explicit
-  // string check (not truthy-string-coercion, which would treat "false" as truthy) is the
-  // correct read here.
-  function isOn(value) {
-    return value !== "false";
-  }
-
   // 2026-09-09 layout redesign: replaces the old single centered, narrow (22rem-capped)
   // column with a wide three-part horizontal grid — rating, distribution, CTA — matching a
   // mature review platform's store-review summary (studied for product-experience/hierarchy
@@ -95,13 +87,17 @@
     var heading = container.getAttribute("data-heading") || "";
     var ctaLabel = container.getAttribute("data-cta-label") || "";
     var ctaUrl = container.getAttribute("data-cta-url") || "";
-    var maxWidth = container.getAttribute("data-max-width");
-    var size = container.getAttribute("data-size") || "standard";
+    // In-app settings (data.customization.storeReviews) as the base; a value the merchant
+    // changed in the Theme Editor wins (the block emits only those). Defaults equal the block's.
+    var saved = (data.customization && data.customization.storeReviews) || {};
+    var setting = window.ImagynShared.resolveSetting;
+    var maxWidth = setting(container, "data-max-width", saved.maxWidth, 1080);
+    var size = setting(container, "data-size", saved.size, "standard");
     var visibility = {
-      rating: isOn(container.getAttribute("data-show-rating")),
-      distribution: isOn(container.getAttribute("data-show-distribution")),
-      cta: isOn(container.getAttribute("data-show-cta")),
-      aiSummary: isOn(container.getAttribute("data-show-ai-summary")),
+      rating: setting(container, "data-show-rating", saved.showRating, true),
+      distribution: setting(container, "data-show-distribution", saved.showDistribution, true),
+      cta: setting(container, "data-show-cta", saved.showCta, true),
+      aiSummary: setting(container, "data-show-ai-summary", saved.showAiSummary, true),
     };
 
     if (maxWidth) {
@@ -155,15 +151,23 @@
       });
   }
 
-  function init() {
-    var containers = document.querySelectorAll("[data-imagyn-store-reviews]");
+  function init(scope) {
+    var containers = (scope || document).querySelectorAll("[data-imagyn-store-reviews]");
     for (var i = 0; i < containers.length; i++) {
       initWidget(containers[i]);
     }
   }
 
+  // The Theme Editor re-renders a section in place; draw the new block again.
+  document.addEventListener("shopify:section:load", function (event) {
+    init(event.target);
+  });
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    // Wrapped: init takes an optional scope, and a listener would hand it the Event.
+    document.addEventListener("DOMContentLoaded", function () {
+      init();
+    });
   } else {
     init();
   }

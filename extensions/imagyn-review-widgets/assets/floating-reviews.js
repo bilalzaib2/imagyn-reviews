@@ -428,21 +428,26 @@
     }
   }
 
-  function readSettings(container) {
+  // The app's saved settings (data.customization.floatingReviews) are the base; a value the
+  // merchant changed in the Theme Editor wins (the embed emits only those). The words — tab
+  // label, heading, button label — stay per-theme Theme Editor text.
+  function readSettings(container, saved) {
+    var s = saved || {};
+    var setting = window.ImagynShared.resolveSetting;
     return {
-      position: container.getAttribute("data-position") || "right",
-      verticalPosition: container.getAttribute("data-vertical-position") || "50",
+      position: setting(container, "data-position", s.position, "right"),
+      verticalPosition: String(setting(container, "data-vertical-position", s.verticalPosition, 50)),
       label: container.getAttribute("data-label") || "Reviews",
       heading: container.getAttribute("data-heading") || "Reviews",
       ctaLabel: container.getAttribute("data-cta-label") || "",
       ctaUrl: container.getAttribute("data-cta-url") || "",
-      closeOnOverlayClick: isOn(container.getAttribute("data-close-on-overlay")),
+      closeOnOverlayClick: setting(container, "data-close-on-overlay", s.closeOnOverlay, true),
       visibility: {
-        rating: isOn(container.getAttribute("data-show-rating")),
-        count: isOn(container.getAttribute("data-show-count")),
-        distribution: isOn(container.getAttribute("data-show-distribution")),
-        verified: isOn(container.getAttribute("data-show-verified")),
-        media: isOn(container.getAttribute("data-show-media")),
+        rating: setting(container, "data-show-rating", s.showRating, true),
+        count: setting(container, "data-show-count", s.showCount, true),
+        distribution: setting(container, "data-show-distribution", s.showDistribution, true),
+        verified: setting(container, "data-show-verified", s.showVerified, true),
+        media: setting(container, "data-show-media", s.showMedia, true),
       },
     };
   }
@@ -457,7 +462,6 @@
       return;
     }
 
-    var settings = readSettings(container);
     // Present only on a product page (see floating_reviews.liquid) — the endpoint decides
     // whether to answer with product or store scope from this alone.
     var productId = container.getAttribute("data-product-id") || "";
@@ -486,7 +490,7 @@
           window.ImagynAppearance.apply(data.appearance, container);
         }
 
-        buildWidget(container, data, settings);
+        buildWidget(container, data, readSettings(container, data.customization && data.customization.floatingReviews));
       })
       .catch(function () {
         // Fails quietly, same reasoning as store-reviews.js/review-carousel.js's own catch — a
@@ -496,15 +500,23 @@
       });
   }
 
-  function init() {
-    var containers = document.querySelectorAll("[data-imagyn-floating-reviews]");
+  function init(scope) {
+    var containers = (scope || document).querySelectorAll("[data-imagyn-floating-reviews]");
     for (var i = 0; i < containers.length; i++) {
       initWidget(containers[i]);
     }
   }
 
+  // A re-rendered section (Theme Editor, the app's preview) gets a fresh embed to draw.
+  document.addEventListener("shopify:section:load", function (event) {
+    init(event.target);
+  });
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    // Wrapped: init takes an optional scope, and a listener would hand it the Event.
+    document.addEventListener("DOMContentLoaded", function () {
+      init();
+    });
   } else {
     init();
   }

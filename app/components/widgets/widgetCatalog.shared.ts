@@ -167,6 +167,9 @@ const IN_APP_EDITOR: Record<string, string> = {
   "collection-rating-badge": "/app/widgets/storefront?widget=collectionBadge",
   "ai-review-summary": "/app/widgets/storefront?widget=productAiSummary",
   "store-ai-summary": "/app/widgets/storefront?widget=storeAiSummary",
+  "store-reviews": "/app/widgets/storefront?widget=storeReviews",
+  "floating-reviews": "/app/widgets/storefront?widget=floatingReviews",
+  "video-reviews-carousel": "/app/widgets/storefront?widget=videoCarousel",
 };
 
 /** The card's editor URL with the embedded query string carried over, or null. */

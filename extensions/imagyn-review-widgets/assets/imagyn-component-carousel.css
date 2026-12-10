@@ -259,6 +259,23 @@
   gap: var(--imagyn-space-md, 1em);
 }
 
+/* A text-only card stands beside photo cards of the same height. Its rows end level with
+   theirs (below), and the space above them carries a large, quiet opening quotation mark
+   instead of reading as a missing image. Decorative: the empty alt text keeps it out of the
+   accessibility tree. */
+.imagyn-carousel__slide .imagyn-review-card:not(.imagyn-review-card--media) .imagyn-carousel__content::before {
+  content: "\201C";
+  content: "\201C" / "";
+  display: block;
+  flex: none;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 4.5em;
+  line-height: 0.9;
+  height: 0.55em;
+  color: var(--imagyn-color-text, currentColor);
+  opacity: 0.14;
+}
+
 /* flex-end, not center: a media card pushes its text group to the bottom (margin-top: auto
    below), so a text-only card beside it ends its rows at the same place. Centred, it left a
    band of blank card above the title and its stars sat at a different height. */

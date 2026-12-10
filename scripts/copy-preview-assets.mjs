@@ -51,6 +51,10 @@ const FILES = [
   "ai-review-summary.js",
   "store-ai-summary.js",
   "reviews-widget.js",
+  "imagyn-component-store-reviews.css",
+  "store-reviews.js",
+  "floating-reviews.js",
+  "video-reviews-carousel.js",
 ];
 
 mkdirSync(TARGET_DIR, { recursive: true });

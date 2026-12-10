@@ -346,6 +346,21 @@
       var body = list("Loved", positives, "loved") + list("Could improve", negatives, "improve");
       return body ? '<div class="imagyn-ai-insights">' + body + "</div>" : "";
     },
+    // One setting's value: a Theme Editor attribute when the block emitted one (blocks emit a
+    // setting only when the merchant changed it from its default), else the app's saved value
+    // (Widgets in the app), else the default. The default's type decides how the attribute is
+    // read: "false" is the only false boolean, a number must parse.
+    resolveSetting: function (root, attribute, saved, fallback) {
+      var base = saved === undefined || saved === null ? fallback : saved;
+      var explicit = root.getAttribute(attribute);
+      if (explicit === null || explicit === "") return base;
+      if (typeof fallback === "boolean") return explicit !== "false";
+      if (typeof fallback === "number") {
+        var number = Number(explicit);
+        return isFinite(number) ? number : base;
+      }
+      return explicit;
+    },
     escapeHtml: escapeHtml,
   };
 })();

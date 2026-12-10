@@ -11,6 +11,7 @@ import { getStoreBySlug } from "../services/store.server";
 import { getOrSyncProductForStoreByShopifyId } from "../services/product.server";
 import { getGroupedProductIds } from "../services/productGroup.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
+import { getStorefrontWidgetCustomization } from "../services/widget.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
 // How many reviews the drawer loads. The floating drawer is a scannable summary surface, not
@@ -83,7 +84,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const appearance = await getStorefrontAppearance(store.id, "floating_reviews");
+  const [appearance, customization] = await Promise.all([
+    getStorefrontAppearance(store.id, "floating_reviews"),
+    getStorefrontWidgetCustomization(store.id),
+  ]);
+  // The tab's in-app settings (storefrontWidgets.shared.ts), on both response shapes.
+  const floatingReviews = customization.floatingReviews;
 
   if (shopifyProductId) {
     // Falls back to a lazy, on-demand single-product sync for a product that hasn't been
@@ -110,6 +116,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           productName: product.name,
           summary,
           appearance,
+          customization: { floatingReviews },
           reviews: result.reviews.map(serializeReview),
         });
       }
@@ -127,6 +134,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     productName: null,
     summary,
     appearance,
+    customization: { floatingReviews },
     reviews: result.reviews.map(serializeReview),
   });
 };

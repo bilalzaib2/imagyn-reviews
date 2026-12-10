@@ -15,7 +15,7 @@
 import { PREVIEW_FIXTURE } from "../services/storefrontWidgets.shared";
 import { SHOPPER_PILLAR_CRITERIA } from "../services/trustCertification.presentation";
 
-type PreviewWidget = "trust" | "rating" | "collection" | "productAi" | "storeAi" | "reviews";
+type PreviewWidget = "trust" | "rating" | "collection" | "productAi" | "storeAi" | "reviews" | "storeReviews" | "floating" | "video";
 
 const WIDGETS: Record<PreviewWidget, { styles: string[]; scripts: string[]; markup: string }> = {
   trust: {
@@ -55,6 +55,34 @@ const WIDGETS: Record<PreviewWidget, { styles: string[]; scripts: string[]; mark
     styles: ["imagyn-component-ratings-section.css", "imagyn-component-summary.css"],
     scripts: ["store-ai-summary.js"],
     markup: '<div class="imagyn-store-ai-summary" data-imagyn-store-ai-summary hidden></div>',
+  },
+  storeReviews: {
+    styles: ["imagyn-component-histogram.css", "imagyn-component-summary.css", "imagyn-component-store-reviews.css"],
+    scripts: ["store-reviews.js"],
+    markup: '<div data-imagyn-store-reviews data-heading="Store Reviews" data-cta-label="Write a Review" data-cta-url="#"></div>',
+  },
+  floating: {
+    styles: ["imagyn-component-histogram.css", "imagyn-component-floating-reviews.css"],
+    scripts: ["floating-reviews.js"],
+    // The tab renders at the frame's edge; opening it shows the drawer's settings.
+    markup:
+      '<p class="frame-product">Your storefront page</p>' +
+      '<div class="imagyn-floating-reviews" data-imagyn-floating-reviews data-enabled="true" data-label="Reviews" ' +
+      'data-heading="Reviews" data-cta-label="Write a Review" data-cta-url="#"></div>',
+  },
+  video: {
+    styles: ["imagyn-component-video-carousel.css"],
+    scripts: ["video-reviews-carousel.js"],
+    // video_reviews_carousel.liquid with its layout settings at their defaults.
+    markup:
+      '<div class="imagyn-vcarousel imagyn-vcarousel--align-left imagyn-vcarousel--width-wide" data-imagyn-video-carousel ' +
+      'data-heading="See it from real customers" data-video-count="12" data-empty-behavior="hide" ' +
+      'style="--imagyn-vcarousel-cards-desktop: 4; --imagyn-vcarousel-cards-tablet: 2; --imagyn-vcarousel-cards-mobile: 1.2; ' +
+      '--imagyn-vcarousel-gap: 16px; --imagyn-vcarousel-radius: 14px; --imagyn-vcarousel-ratio: 9 / 16; --imagyn-vcarousel-play-size: 56px;">' +
+      '<div class="imagyn-vcarousel__header" data-imagyn-vcarousel-header hidden></div>' +
+      '<div class="imagyn-vcarousel__viewport" data-imagyn-vcarousel-viewport><ul class="imagyn-vcarousel__track" data-imagyn-vcarousel-track></ul></div>' +
+      '<div class="imagyn-vcarousel__controls" data-imagyn-vcarousel-controls hidden></div>' +
+      '<div class="imagyn-vcarousel__dots" data-imagyn-vcarousel-dots hidden></div></div>',
   },
   reviews: {
     styles: [
@@ -206,6 +234,50 @@ ${styles}
       return respond({ ok: true, byProductId: {}, byHandle: byHandle, appearance: draft.appearance, customization: { collectionBadge: c.collectionBadge } });
     }
 
+    if (path.indexOf("/apps/reviews/store") === 0 && path.indexOf("/apps/reviews/store-ai-summary") !== 0) {
+      return respond({
+        ok: true,
+        summary: totals(),
+        appearance: draft.appearance,
+        storeAiSummary: { summary: FIXTURE.summary, reviewCountUsed: FIXTURE.reviewCountUsed },
+        customization: { storeReviews: c.storeReviews },
+      });
+    }
+
+    if (path.indexOf("/apps/reviews/floating") === 0) {
+      return respond({
+        ok: true,
+        scope: "store",
+        productName: null,
+        summary: totals(),
+        appearance: draft.appearance,
+        customization: { floatingReviews: c.floatingReviews },
+        reviews: FIXTURE.reviews.map(function (review) {
+          return { id: review.id, reviewerName: review.reviewerName, rating: review.rating, title: review.title, content: review.content, verifiedPurchase: review.verifiedPurchase, createdAt: daysAgo(review.daysAgo), media: [] };
+        }),
+      });
+    }
+
+    if (path.indexOf("/apps/reviews/video-carousel") === 0) {
+      return respond({
+        ok: true,
+        locked: false,
+        appearance: draft.appearance,
+        customization: { videoCarousel: c.videoCarousel },
+        reviews: FIXTURE.reviews.map(function (review, index) {
+          return {
+            id: review.id,
+            reviewerName: review.reviewerName,
+            rating: review.rating,
+            content: review.content,
+            verifiedPurchase: review.verifiedPurchase,
+            media: [{ type: "VIDEO", url: "/preview-media/sample-video.mp4", thumbnailUrl: null }],
+            product: { id: "p" + index, name: "Everyday Tote", handle: "everyday-tote", featuredImage: null, averageRating: 4.7, totalReviews: 128 },
+          };
+        }),
+      });
+    }
+
     if (path.indexOf("/apps/reviews/vote") === 0) {
       return respond({ ok: false, error: "Voting is disabled in the preview." });
     }
@@ -258,6 +330,10 @@ ${styles}
       var align = draft.cardAlign === "center" ? "center" : "left";
       stage.style.setProperty("--frame-card-align", align);
     }
+    // A floating embed already drawn by an earlier draft leaves its tab behind; start clean.
+    document.querySelectorAll(".imagyn-floating-reviews__tab, .imagyn-floating-reviews__panel, .imagyn-floating-reviews__overlay").forEach(function (el) {
+      el.remove();
+    });
     stage.innerHTML = MARKUP;
     stage.dispatchEvent(new CustomEvent("shopify:section:load", { bubbles: true }));
   }
