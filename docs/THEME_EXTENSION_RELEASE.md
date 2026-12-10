@@ -1,3 +1,35 @@
+# App version `imagyn-reviews-106` — network access, released 2026-12-10
+
+Configuration-only release: `shopify.app.toml` gains `[network_access]` (required since
+2026-12-08 for apps with a theme app extension or app proxy; Shopify rejects deploys without
+it). Extension code is byte-identical to 105. Rollback: release 105.
+
+```toml
+[network_access]
+allowed_sources = ["https://s3.amazonaws.com/me.judge.review-images/"]
+```
+
+How the list was built:
+
+- Every storefront script request goes to `/apps/reviews` on the store's own domain (app proxy),
+  so `app.imagyn.co` is never contacted from the browser.
+- A read-only production query of every URL in review media, appearance tokens, brand overrides
+  and widget settings found three origins: `cdn.shopify.com` (Shopify, not listable),
+  Judge.me's path-style S3 bucket (imported reviews, one store), and `picsum.photos` (seeded
+  placeholder images on the Verve Online dev store only — not declared).
+- No storefront link points at a host of ours, so `allowed_navigation_hosts` is not declared.
+
+Tested on `imagyn-netaccess-test.myshopify.com`, a dev store created with the
+`network_access_testing` feature preview (Verve Online cannot get the preview: it is chosen at
+store creation). `shopify app dev` ran against a local database with disposable seeded reviews.
+On the live storefront, with the `Content-Security-Policy-Report-Only` header present and
+listing the Judge.me bucket: Review Carousel, Floating Reviews (tab and drawer) and Product
+Reviews rendered; every Shopify CDN and Judge.me image loaded; no `securitypolicyviolation`
+fired. Negative control: an image from undeclared `picsum.photos` fired `img-src` as expected.
+The dev preview was cleaned afterwards.
+
+---
+
 # Theme extension release — `imagyn-reviews-105`, released 2026-11-27
 
 `extensions/imagyn-review-widgets` changes reach storefronts only through
