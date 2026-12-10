@@ -52,7 +52,7 @@ describe("the seal design", () => {
   it("takes its disc colour from the block's Seal color setting", () => {
     expect(setting("seal_color").type).toBe("color");
     expect(liquid).toContain("--imagyn-trust-seal-color: {{ block.settings.seal_color | escape }}");
-    expect(css).toMatch(/\.imagyn-trust-seal__disc \{\s*fill: var\(--imagyn-trust-seal-color, #1f3a34\)/);
+    expect(css).toMatch(/\.imagyn-trust-seal__disc \{\s*fill: var\(--imagyn-trust-seal-color, #000000\)/);
   });
 });
 

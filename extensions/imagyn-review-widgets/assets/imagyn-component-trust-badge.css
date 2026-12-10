@@ -143,8 +143,8 @@
 /* --- "Verified reviews" seal (design: seal) ---
    A pill-shaped card led by the seal mark: a deep disc ringed with eight dots around a tick,
    then the title, the verified stars and one honest line beneath. The disc is the only dark
-   mass; it follows --imagyn-trust-seal-color (the block's Seal colour) and defaults to a deep
-   forest that reads on any light theme. Sizes scale from one --imagyn-trust-seal-size. */
+   mass; it follows --imagyn-trust-seal-color (the block's Seal colour) and defaults to
+   black, which reads on any light theme. Sizes scale from one --imagyn-trust-seal-size. */
 .imagyn-trust-seal {
   --imagyn-trust-seal-size: 56px;
   display: inline-flex;
@@ -207,7 +207,7 @@
 }
 
 .imagyn-trust-seal__disc {
-  fill: var(--imagyn-trust-seal-color, #1f3a34);
+  fill: var(--imagyn-trust-seal-color, #000000);
 }
 
 .imagyn-trust-seal__dot {
