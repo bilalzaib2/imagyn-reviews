@@ -1,3 +1,19 @@
+# App versions `imagyn-reviews-108` and `-109`, released 2026-12-10
+
+- **108** (config only): `allowed_navigation_hosts = []` declared explicitly. Tested hypothesis:
+  the Dev Dashboard's "Allowed sources required" banner stayed after 106/107 although the
+  active version's form shows the Judge.me source. It stayed after 108 too, so the banner's
+  condition is not visible to us; raise it with Shopify partner support.
+- **109**: the seal's disc defaults to black (owner request). Seal remains opt-in.
+
+Widget audit on `imagyn-netaccess-test` (live storefront, local DB, 1280 and 390px): Product
+Reviews, Rating Badge, Product AI Summary, Collection Rating Badges, Review Carousel, Store
+Reviews, Store AI Summary, Floating Reviews and Trust Badge (seal) all rendered real data; no
+horizontal overflow, page errors or CSP reports. Video Reviews Carousel correctly hid itself
+(no video reviews; its default empty state) — playback is not yet verified with a real video.
+
+---
+
 # App version `imagyn-reviews-107` — Trust Badge seal, released 2026-12-10
 
 Commit `c9f7b45`. Only the Trust Badge changes (`trust-badge.js`, its stylesheet and
