@@ -1,5 +1,6 @@
 {{ 'imagyn-tokens.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-typography.css' | asset_url | stylesheet_tag }}
+{{ 'imagyn-utilities.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-modal.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-histogram.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-trust-badge.css' | asset_url | stylesheet_tag }}
@@ -19,12 +20,13 @@
   <div
     class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--{{ block.settings.alignment | escape }}"
     data-imagyn-trust-badge
+    data-design="{{ block.settings.design | escape }}"
     data-badge-style="{{ block.settings.style | escape }}"
     data-size="{{ block.settings.size | escape }}"
     data-star-style="{{ block.settings.star_style | escape }}"
     data-star-color="{{ block.settings.star_color | escape }}"
     data-show-certification="{{ block.settings.show_certification | escape }}"
-    style="--imagyn-trust-badge-spacing: {{ block.settings.spacing | escape }}px;"
+    style="--imagyn-trust-badge-spacing: {{ block.settings.spacing | escape }}px;{% if block.settings.seal_color != blank %} --imagyn-trust-seal-color: {{ block.settings.seal_color | escape }};{% endif %}"
     hidden
   ></div>
 
@@ -38,6 +40,18 @@
   "target": "section",
   "settings": [
     { "type": "checkbox", "id": "enabled", "label": "Show Trust Badge", "default": true },
+    {
+      "type": "select",
+      "id": "design",
+      "label": "Design",
+      "options": [
+        { "value": "pill", "label": "Compact pill" },
+        { "value": "seal", "label": "Verified reviews seal" }
+      ],
+      "default": "pill",
+      "info": "The seal shows \"Certified by Imagyn\" only while your store is certified; otherwise it shows your verified rating and count."
+    },
+    { "type": "color", "id": "seal_color", "label": "Seal color", "info": "The seal's disc. Leave empty for deep forest." },
     {
       "type": "select",
       "id": "alignment",

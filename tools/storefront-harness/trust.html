@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Imagyn Trust Badge — storefront harness</title>
+
+    <!--
+      Local stand-in for a storefront page that loads the REAL trust_badge assets by relative
+      path, with the same wrapper element and data attributes trust_badge.liquid emits. Only the
+      /apps/reviews/trust response is a fixture. This verifies the extension code; it is NOT
+      production storefront verification.
+
+      ?certified=0 answers as a store that is not certified, to check the seal never claims it.
+    -->
+    <link rel="stylesheet" href="/extensions/imagyn-review-widgets/assets/imagyn-tokens.css" />
+    <link rel="stylesheet" href="/extensions/imagyn-review-widgets/assets/imagyn-typography.css" />
+    <link rel="stylesheet" href="/extensions/imagyn-review-widgets/assets/imagyn-utilities.css" />
+    <link rel="stylesheet" href="/extensions/imagyn-review-widgets/assets/imagyn-component-modal.css" />
+    <link rel="stylesheet" href="/extensions/imagyn-review-widgets/assets/imagyn-component-histogram.css" />
+    <link rel="stylesheet" href="/extensions/imagyn-review-widgets/assets/imagyn-component-trust-badge.css" />
+
+    <style>
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f6f5f2;
+        color: #1e1f1c;
+      }
+      h2 {
+        font-size: 13px;
+        font-weight: 500;
+        color: #666b63;
+        margin: 28px 0 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Seal · standard · elevated</h2>
+    <div class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--left" data-imagyn-trust-badge data-design="seal" data-badge-style="elevated" data-size="standard" data-star-style="filled" data-show-certification="true" hidden></div>
+
+    <h2>Seal · large · centred</h2>
+    <div class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--center" data-imagyn-trust-badge data-design="seal" data-badge-style="outline" data-size="large" data-star-style="filled" data-show-certification="true" hidden></div>
+
+    <h2>Seal · compact · filled · gold stars</h2>
+    <div class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--left" data-imagyn-trust-badge data-design="seal" data-badge-style="filled" data-size="compact" data-star-style="filled" data-star-color="#d7be6a" data-show-certification="true" style="--imagyn-trust-seal-color: #245247" hidden></div>
+
+    <h2>Seal · certification indicator turned off</h2>
+    <div class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--left" data-imagyn-trust-badge data-design="seal" data-badge-style="outline" data-size="standard" data-star-style="outline" data-show-certification="false" hidden></div>
+
+    <h2>Pill · filled · large (Badge style and size now apply)</h2>
+    <div class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--left" data-imagyn-trust-badge data-design="pill" data-badge-style="filled" data-size="large" data-star-style="filled" data-show-certification="true" hidden></div>
+
+    <h2>Pill · outline · compact</h2>
+    <div class="imagyn-trust-badge-wrap imagyn-trust-badge-wrap--left" data-imagyn-trust-badge data-design="pill" data-badge-style="outline" data-size="compact" data-star-style="outline" data-show-certification="true" hidden></div>
+
+    <script>
+      (function () {
+        var certified = new URLSearchParams(location.search).get("certified") !== "0";
+        var payload = {
+          ok: true,
+          store: { name: "Hearth & Hue" },
+          trust: {
+            status: certified ? "certified" : "pending",
+            paused: false,
+            verifiedReviewCount: 128,
+            verifiedAverageRating: 4.8,
+            pillars: [
+              { key: "verified", title: "Verified purchases", status: "met", statusLabel: "Met" },
+              { key: "policy", title: "Transparent shipping & refund policy", status: certified ? "met" : "pending", statusLabel: "" },
+            ],
+          },
+          ratingDistribution: { 5: 104, 4: 18, 3: 4, 2: 1, 1: 1 },
+          media: [],
+          storeAiSummary: null,
+          appearance: null,
+        };
+        var realFetch = window.fetch;
+        window.fetch = function (url, options) {
+          if (String(url).indexOf("/apps/reviews/trust") === 0) {
+            return Promise.resolve(new Response(JSON.stringify(payload), { headers: { "Content-Type": "application/json" } }));
+          }
+          return realFetch.call(window, url, options);
+        };
+      })();
+    </script>
+
+    <!-- Same two scripts, same order, as trust_badge.liquid. -->
+    <script src="/extensions/imagyn-review-widgets/assets/imagyn-appearance.js"></script>
+    <script src="/extensions/imagyn-review-widgets/assets/trust-badge.js"></script>
+  </body>
+</html>

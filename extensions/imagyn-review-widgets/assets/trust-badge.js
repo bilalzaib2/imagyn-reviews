@@ -14,6 +14,28 @@
     '<path d="M7.2 10.2l1.8 1.8 3.8-3.8" stroke="var(--imagyn-color-surface,#fff)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
     "</svg>";
 
+  // The "Verified reviews" seal: eight dots from IMAGYN's own mark ringed around a tick, the
+  // same drawing as the Trust Badge showcase artwork (app/components/widgets/artwork/
+  // TrustBadgeArtwork.tsx). Large dots sit on the axes, small ones between them. Purely
+  // decorative — the button's accessible name carries the meaning.
+  var SEAL_MARK = (function () {
+    var dots = "";
+    for (var i = 0; i < 8; i++) {
+      var angle = (i * Math.PI) / 4;
+      var onAxis = i % 2 === 0;
+      dots +=
+        '<circle cx="' + (40 + Math.cos(angle) * 25).toFixed(2) + '" cy="' + (40 + Math.sin(angle) * 25).toFixed(2) +
+        '" r="' + (onAxis ? 3.6 : 2.2) + '" class="imagyn-trust-seal__dot' + (onAxis ? "" : " imagyn-trust-seal__dot--minor") + '"/>';
+    }
+    return (
+      '<svg class="imagyn-trust-seal__mark" viewBox="0 0 80 80" aria-hidden="true" focusable="false">' +
+      '<circle cx="40" cy="40" r="40" class="imagyn-trust-seal__disc"/>' +
+      dots +
+      '<path d="M31 41l6 6 12-13" class="imagyn-trust-seal__tick"/>' +
+      "</svg>"
+    );
+  })();
+
   var PILLAR_STATUS_LABEL = {
     met: "Met",
     not_met: "Not met",
@@ -193,6 +215,46 @@
     return html;
   }
 
+  function countLabel(count) {
+    return count + (count === 1 ? " verified review" : " verified reviews");
+  }
+
+  // The block's look settings live on the wrapper (trust_badge.liquid), but the stylesheet
+  // styles the button. Copied across here; before this, Badge style, Badge size and Star
+  // style changed nothing on the storefront because no rule could match them.
+  function lookAttributes(root) {
+    return ["data-badge-style", "data-size", "data-star-style"]
+      .map(function (name) {
+        var value = root.getAttribute(name);
+        return value ? " " + name + '="' + escapeHtml(value) + '"' : "";
+      })
+      .join("");
+  }
+
+  // "Certified by Imagyn" is the seal's strongest claim, so it appears only while the store
+  // is certified right now. Otherwise the same line states the verified figures plainly — the
+  // seal never implies a certification the store does not hold.
+  function renderSeal(trust, certified, attributes) {
+    var rating = trust.verifiedAverageRating.toFixed(1);
+    var subline = certified ? "Certified by Imagyn" : rating + " · " + countLabel(trust.verifiedReviewCount);
+    var label = "Rated " + rating + " out of 5 from " + countLabel(trust.verifiedReviewCount) + ".";
+
+    // The visible words stay in the accessible name (no aria-label overriding them); only the
+    // star glyphs are hidden, replaced by a spoken rating.
+    return (
+      '<button type="button" class="imagyn-trust-seal" data-imagyn-trust-badge-trigger aria-haspopup="dialog"' +
+      attributes + ">" +
+      SEAL_MARK +
+      '<span class="imagyn-trust-seal__text">' +
+      '<span class="imagyn-trust-seal__title">Verified reviews</span>' +
+      '<span class="imagyn-trust-seal__stars" aria-hidden="true">' + renderStars(trust.verifiedAverageRating) + "</span>" +
+      '<span class="imagyn-visually-hidden">' + escapeHtml(label) + "</span>" +
+      '<span class="imagyn-trust-seal__subline">' + escapeHtml(subline) + "</span>" +
+      "</span>" +
+      "</button>"
+    );
+  }
+
   function renderBadge(root, data, showCertification) {
     var trust = data.trust;
 
@@ -204,8 +266,29 @@
     root.removeAttribute("hidden");
 
     var isCertified = trust.status === "certified";
+    var attributes = lookAttributes(root);
+
+    // "Filled" paints the badge in the text colour. --imagyn-color-text defaults to
+    // currentColor, which the filled rule itself turns white, so a store without a Brand
+    // Studio text colour got white on white. Resolve the real ink once, as a concrete colour.
+    var brandInk = getComputedStyle(root).getPropertyValue("--imagyn-color-text").trim();
+    root.style.setProperty(
+      "--imagyn-trust-ink",
+      brandInk && brandInk !== "currentColor" ? brandInk : getComputedStyle(root).color,
+    );
+
+    if (root.getAttribute("data-design") === "seal") {
+      root.innerHTML = renderSeal(trust, isCertified && showCertification, attributes);
+      var sealTrigger = root.querySelector("[data-imagyn-trust-badge-trigger]");
+      sealTrigger.addEventListener("click", function () {
+        getModal().open(renderModalBody(data), sealTrigger);
+      });
+      return;
+    }
+
     var html =
-      '<button type="button" class="imagyn-trust-badge" data-imagyn-trust-badge-trigger aria-haspopup="dialog">' +
+      '<button type="button" class="imagyn-trust-badge" data-imagyn-trust-badge-trigger aria-haspopup="dialog"' +
+      attributes + ">" +
       '<span class="imagyn-trust-badge__stars" aria-hidden="true">' + renderStars(trust.verifiedAverageRating) + "</span>" +
       '<span class="imagyn-trust-badge__rating">' + trust.verifiedAverageRating.toFixed(1) + "</span>" +
       '<span class="imagyn-trust-badge__count">(' +
