@@ -1,3 +1,26 @@
+# App version `imagyn-reviews-107` — Trust Badge seal, released 2026-12-10
+
+Commit `c9f7b45`. Only the Trust Badge changes (`trust-badge.js`, its stylesheet and
+`trust_badge.liquid`). Rollback: release 106.
+
+- **New, opt-in:** a Design setting (default "Compact pill", so placed blocks look the same)
+  adds the "Verified reviews" seal, drawn from the Trust Badge showcase artwork. Its line reads
+  "Certified by Imagyn" only while the store is certified and the indicator is on; otherwise
+  "4.8 · 128 verified reviews". New Seal color setting for the disc.
+- **Fixed, visible to merchants who changed these settings:** Badge style, Badge size and Star
+  style never applied (set on the wrapper, styled on the button). Filled badges and the
+  Certified chip rendered white on white whenever Brand Studio had no text colour, because
+  `--imagyn-color-text` defaults to `currentColor`; they now use a resolved ink. The pill's
+  count rose from 4.37:1 to AA contrast. The block now loads `imagyn-utilities.css`.
+
+Verified: `tools/storefront-harness/trust.html` (certified and `?certified=0`, 1100 and 390px,
+axe clean, dialog opens and returns focus); then on the real storefront of
+`imagyn-netaccess-test` through `shopify app dev` with a local database — the seal rendered
+"4.7 · 3 verified reviews" for a non-certified store, no CSP report. After release, a live
+merchant storefront still loaded its Imagyn widgets with no console errors.
+
+---
+
 # App version `imagyn-reviews-106` — network access, released 2026-12-10
 
 Configuration-only release: `shopify.app.toml` gains `[network_access]` (required since
