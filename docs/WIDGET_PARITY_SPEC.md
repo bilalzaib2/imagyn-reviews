@@ -1,6 +1,6 @@
 # Widget parity review and implementation spec
 
-**Date:** 2026-12-10 · **Status:** review only, nothing implemented · **Live app version:** `imagyn-reviews-109`
+**Date:** 2026-12-10 · **Status:** implemented and released 2026-12-10 (app version 110) — see THEME_EXTENSION_RELEASE.md · **Live app version:** `imagyn-reviews-109`
 
 Reviewed: the ten storefront widgets on the live storefront of `imagyn-netaccess-test`
 (Dawn-family theme, 1280 and 390px, seeded local data), the extension source

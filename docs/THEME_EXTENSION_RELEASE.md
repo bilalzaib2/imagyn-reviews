@@ -1,3 +1,30 @@
+# Release 2026-12-10 — widget parity: Railway `2176f5de`, app version `imagyn-reviews-110`, website `e38cbe6`
+
+Implements docs/WIDGET_PARITY_SPEC.md (P0–P2) with the owner's decisions. Commit `314dbda`,
+merged with main as `03f93bf`.
+
+| | Live | Rollback |
+|---|---|---|
+| Railway | `2176f5de` (`03f93bf`), no migrations | `046599fe` (`fc5e747`) |
+| App version | `imagyn-reviews-110` | `shopify app release --version imagyn-reviews-109 --allow-updates` |
+| reviews.imagyn.co | `e38cbe6` | promote `dpl_APu3wa2xX5MJFvfh3CbnGQK9jFVt` in Vercel |
+
+Backward compatibility: new settings live on one store-wide widget row (`storefront-widgets`),
+defaults reproduce the previous look, and blocks now emit a Theme Editor value only when it
+differs from the block default (defaults equal the app's own), so an untouched block renders as
+before and a deliberately changed one still wins. Two intended visible changes for everyone:
+the carousel's store-wide "Verified" badge is gone (it was not a verified-only figure), and the
+video carousel's "not available" panel no longer covers every card (bug).
+
+Verified on `imagyn-netaccess-test` (live storefront, local database): all ten widgets at 1280
+and 390px, including a video review submitted through the storefront form, uploaded to Shopify's
+CDN and played in the Video Reviews Carousel; Theme Editor placement; the in-app editor and its
+live preview; seal only when certified; no CSP reports; axe (serious/critical) clean; no
+[hidden] element displayed. After release a live merchant storefront served the 110 assets with
+no errors.
+
+---
+
 # App versions `imagyn-reviews-108` and `-109`, released 2026-12-10
 
 - **108** (config only): `allowed_navigation_hosts = []` declared explicitly. Tested hypothesis:
