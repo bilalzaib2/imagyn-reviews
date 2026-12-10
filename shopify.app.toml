@@ -13,6 +13,20 @@ url = "https://app.imagyn.co/api/reviews"
 subpath = "reviews"
 prefix = "apps"
 
+# Required since 2026-12-08 for apps with a theme app extension or an app proxy: Shopify rejects
+# deploys without it. Audited 2026-12-10 against extensions/imagyn-review-widgets/assets/*.js:
+# every request the storefront scripts make goes to /apps/reviews on the store's own domain
+# (the app proxy above), so app.imagyn.co is never contacted from the browser and is not
+# listed. Customer photos and videos are re-hosted through Shopify Files (cdn.shopify.com,
+# which Shopify forbids listing). The one external source is imported media: reviews migrated
+# from Judge.me keep their photo URLs, which point at Judge.me's own path-style S3 bucket
+# (seen in /api/public/v1/reviews). No storefront link leaves the store for a host of ours, so
+# allowed_navigation_hosts is not declared.
+[network_access]
+allowed_sources = [
+  "https://s3.amazonaws.com/me.judge.review-images/"
+]
+
 [webhooks]
 # Matches ApiVersion.July26 in app/shopify.server.ts — the newest version the installed
 # @shopify/shopify-api SDK actually supports today. This was previously set to "2026-10",
