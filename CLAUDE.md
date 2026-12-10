@@ -248,3 +248,12 @@ GDPR
 Shopify App Store Submission
 
 Always build with these future features in mind.
+
+---
+
+# Public website design
+
+The public sign-in page (`app/routes/_index/`) follows the `imagyn-reviews-web-design` skill,
+not the embedded-admin design system. The skill lives in the marketing site's repository
+(`bilalzaib2/imagyn-website`, checked out at `~/Code/imagyn-website`) under
+`.claude/skills/imagyn-reviews-web-design/`. The marketing site itself is reviews.imagyn.co.

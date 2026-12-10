@@ -8,6 +8,7 @@ import "@shopify/polaris/build/esm/styles.css";
 import "../../app/styles/design-system.css";
 
 import DashboardPage from "../../app/routes/app._index";
+import EntryPage from "../../app/routes/_index/route";
 import ReviewsPage from "../../app/routes/app.reviews";
 import QuestionsPage from "../../app/routes/app.questions";
 import AppearancePage from "../../app/routes/app.appearance";
@@ -111,6 +112,9 @@ const SCREENS: Record<
     element: <DesignFoundations />,
     data: {},
   },
+  // The public sign-in page at app.imagyn.co — not an embedded screen, but the same harness is
+  // the only way to look at it without a Shopify session or a database.
+  entry: { label: "Public entry page", path: "/entry", element: <EntryPage />, data: { showForm: true } },
   dashboard: { label: "Dashboard", path: "/app", element: <DashboardPage />, data: dashboardLoaderData() },
   "carousel-customize": {
     label: "Widgets → Review Carousel → Customize",
