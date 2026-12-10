@@ -1,3 +1,27 @@
+# Release 2026-12-11 — Railway `242de6f0`, app version `imagyn-reviews-111`, website `3b35f3e`
+
+Commit `e9f90a0`. Rollback: Railway `2176f5de`; `shopify app release --version imagyn-reviews-110 --allow-updates`.
+
+- In-app settings for Store Reviews, Floating Reviews and the Video Reviews Carousel (same
+  precedence as 110: blocks emit a value only when changed; app values otherwise; defaults equal
+  the blocks'). Text and per-placement layout stay in the Theme Editor.
+- Text-only carousel cards: a quiet decorative quotation mark fills the space beside photo cards.
+- Both admin preview frames repeat their ready message until the editor answers.
+- Fixed: DOMContentLoaded handed init the Event (store-reviews.js, floating-reviews.js).
+
+Verified on `imagyn-netaccess-test` (live storefront, local database) with non-default saved
+settings: all applied at 1280 and 390px; all widgets render; video plays from Shopify's CDN; no
+CSP reports; axe clean; no [hidden] element displayed; preview frames follow drafts. After
+release a live merchant storefront served the 111 assets with its own configuration unchanged.
+
+Security review (Shopify app security check, CLI 5.2.3): 56 "unauthenticated endpoint" findings
+are admin routes behind authenticateAdminDeduped (awaits authenticate.admin) and two token-checked
+public pages; 51 innerHTML findings are the untracked prototype (30) and storefront sinks whose data
+is escaped, browser-generated or enum-limited, plus email HTML that passes sanitizeEmailHtml. The
+one script logging a token prefix now logs the length only. Dependency automation is not set up.
+
+---
+
 # Release 2026-12-10 — widget parity: Railway `2176f5de`, app version `imagyn-reviews-110`, website `e38cbe6`
 
 Implements docs/WIDGET_PARITY_SPEC.md (P0–P2) with the owner's decisions. Commit `314dbda`,
