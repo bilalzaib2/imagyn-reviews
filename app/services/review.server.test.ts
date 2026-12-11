@@ -427,3 +427,35 @@ describe("merchant reply", () => {
     await expect(getStoreReview("store_1", "review_1")).resolves.toBeNull();
   });
 });
+
+// Verified Buyer always carries its evidence (Review.verificationSource).
+describe("createReview — verification evidence", () => {
+  it("refuses Verified Buyer without evidence", async () => {
+    await expect(
+      createReview("store_1", { productId: "product_1", rating: 5, content: "Nice", reviewerName: "Sam", verifiedPurchase: true }),
+    ).rejects.toThrow("only with verification evidence");
+  });
+
+  it("records the source and order when evidence is given", async () => {
+    const db = (await import("../db.server")).default as unknown as { review: { create: { mock: { calls: Array<[{ data: Record<string, unknown> }]> } } } };
+    await createReview("store_1", {
+      productId: "product_1",
+      rating: 5,
+      content: "Nice",
+      reviewerName: "Sam",
+      verifiedPurchase: true,
+      verification: { source: "order_backed", orderId: "5001" },
+    });
+    const data = db.review.create.mock.calls.at(-1)![0].data;
+    expect(data).toMatchObject({ verifiedPurchase: true, verificationSource: "order_backed", verifiedOrderId: "5001" });
+    expect(data.verifiedAt).toBeInstanceOf(Date);
+  });
+
+  it("an unverified review records no evidence", async () => {
+    const db = (await import("../db.server")).default as unknown as { review: { create: { mock: { calls: Array<[{ data: Record<string, unknown> }]> } } } };
+    await createReview("store_1", { productId: "product_1", rating: 4, content: "Fine", reviewerName: "Sam" });
+    const data = db.review.create.mock.calls.at(-1)![0].data;
+    expect(data.verifiedPurchase).toBe(false);
+    expect(data).not.toHaveProperty("verificationSource");
+  });
+});

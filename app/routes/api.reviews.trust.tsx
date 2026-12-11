@@ -6,6 +6,7 @@ import {
   getPublishedVerifiedRatingCounts,
   getTrustCertification,
   isTrustSnapshotDisplayable,
+  showsCertifiedMark,
 } from "../services/trustCertification.server";
 import { PILLAR_STATUS_LABEL, SHOPPER_PILLAR_CRITERIA, buildPillarViews } from "../services/trustCertification.presentation";
 import { getStoreBySlug } from "../services/store.server";
@@ -72,13 +73,24 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // at risk or failing a requirement is not advertised as such on its own storefront; the
   // badge then shows only the verified figures. The criteria are sent only with a certified
   // status, where every one of them is met.
-  const certified = trust.status === "certified" && !trust.paused;
-  const pillars = certified
+  //
+  // `mark` is what the Trust Badge may show:
+  //   "certified"  every requirement met
+  //   "at_risk"    certified, a requirement now failing, inside the grace period: the mark
+  //                stays and the panel says which requirement needs attention and by when
+  //   "none"       no certification claim at all
+  // `certified` / `status` are what the 115 script reads. They are true only when every
+  // requirement is met, so a script that does not know about "at_risk" shows no seal rather
+  // than one that says all four requirements pass.
+  const showsMark = showsCertifiedMark(trust);
+  const mark = !showsMark ? "none" : trust.status === "at_risk" ? "at_risk" : "certified";
+  const fullyCertified = mark === "certified";
+  const pillars = showsMark
     ? buildPillarViews(trust, null).map((pillar) => ({
         key: pillar.key,
         title: pillar.title,
         status: pillar.status,
-        statusLabel: PILLAR_STATUS_LABEL[pillar.status],
+        statusLabel: pillar.status === "met" ? PILLAR_STATUS_LABEL.met : "Needs attention",
         criterion: SHOPPER_PILLAR_CRITERIA[pillar.key] ?? null,
       }))
     : [];
@@ -87,13 +99,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ok: true,
     store: { name: store.name },
     trust: {
-      // "certified" or "not_certified" only; the merchant-side states stay in the admin.
-      status: certified ? "certified" : "not_certified",
-      certified,
+      mark,
+      status: fullyCertified ? "certified" : "not_certified",
+      certified: fullyCertified,
       paused: trust.paused,
       verifiedReviewCount: trust.verifiedReviewCount,
       verifiedAverageRating: trust.verifiedAverageRating,
       lastCheckedAt: trust.lastCheckedAt.toISOString(),
+      certifiedSince: showsMark && trust.certifiedAt ? trust.certifiedAt.toISOString() : null,
+      graceEndsAt: mark === "at_risk" && trust.graceEndsAt ? trust.graceEndsAt.toISOString() : null,
       pillars,
     },
     // Published verified reviews only, matching the verified average it sits beside.

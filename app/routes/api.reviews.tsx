@@ -29,6 +29,12 @@ import { evaluateReview, getModerationSettings, sendHeldReviewNotification } fro
 import { sendNewReviewNotification } from "../services/reviewNotifications.server";
 import { checkAndRecordSubmission } from "../services/reviewSubmissionThrottle.server";
 import { syncProductStructuredDataInBackground } from "../services/structuredData/sync.server";
+import { parseWebReviewPolicy } from "../services/reviewVerification.shared";
+import {
+  AWAITING_CONFIRMATION,
+  sendReviewConfirmationEmail,
+  shouldRequestConfirmation,
+} from "../services/reviewVerification.server";
 
 // Shared with api.reviews.batch.tsx so the two public review endpoints respond identically.
 export function json(data: unknown, init?: ResponseInit) {
@@ -202,6 +208,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // saved-widget-settings side is already coerced server-side above.
     permissions: { canUseAdvancedLayout: permissions.canUseMultipleWidgetThemes },
     pagination,
+    // How the storefront form behaves (Store.webReviewPolicy): hidden when "off"; email required
+    // and a confirmation note under "confirmed_buyers"; a confirmation note when emails go out.
+    reviewForm: {
+      policy: parseWebReviewPolicy(store.webReviewPolicy),
+      confirmsEmail: parseWebReviewPolicy(store.webReviewPolicy) === "confirmed_buyers" || store.webReviewEmailConfirmation,
+    },
     appearance,
     // positives/negatives are the stored "Loved" / "Could improve" lists generated with the
     // summary — shown only when the merchant turns them on (customization.productAiSummary).
@@ -327,6 +339,19 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
+  // Who may write a review here (Settings > Publishing & moderation). Enforced on the server:
+  // the widget also hides or adjusts the form, but a hand-made POST must get the same answer.
+  const policy = parseWebReviewPolicy(store.webReviewPolicy);
+  if (policy === "off") {
+    return json(
+      { ok: false, error: "This store collects reviews from customers through review requests after an order." },
+      { status: 403 },
+    );
+  }
+  if (policy === "confirmed_buyers" && !customerEmail) {
+    return json({ ok: false, error: "An email address is required, so we can confirm your review." }, { status: 400 });
+  }
+
   const product = await getOrSyncProductForStoreByShopifyId(productId, store.id, admin);
 
   if (!product) {
@@ -352,6 +377,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       verifiedPurchase: false,
     });
 
+    // Under "confirmed buyers" nothing publishes until the author confirms an email that matches
+    // an order; reviewVerification.server.ts runs the Moderation Rules again at that point.
+    const awaitingConfirmation = policy === "confirmed_buyers";
+
     const review = await createReview(store.id, {
       productId: product.id,
       rating,
@@ -359,13 +388,27 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       content,
       reviewerName: customerName,
       reviewerEmail: customerEmail || null,
-      autoApprove: decision.autoApprove,
-      moderationStatus: decision.moderationStatus,
-      moderationReason: decision.moderationReason,
+      autoApprove: awaitingConfirmation ? false : decision.autoApprove,
+      moderationStatus: awaitingConfirmation ? AWAITING_CONFIRMATION : decision.moderationStatus,
+      moderationReason: awaitingConfirmation
+        ? "Waiting for the reviewer to confirm an email address that matches an order."
+        : decision.moderationReason,
     });
 
+    const confirmationRequested = shouldRequestConfirmation(policy, store.webReviewEmailConfirmation, customerEmail || null);
+    if (confirmationRequested) {
+      void sendReviewConfirmationEmail({
+        storeId: store.id,
+        storeName: store.name,
+        reviewId: review.id,
+        email: customerEmail,
+        productName: product.name,
+        policy,
+      });
+    }
+
     const heldNotificationSentTo =
-      decision.moderationStatus === "held" && moderationSettings.notifyOnHold && moderationSettings.notifyEmail
+      !awaitingConfirmation && decision.moderationStatus === "held" && moderationSettings.notifyOnHold && moderationSettings.notifyEmail
         ? moderationSettings.notifyEmail
         : null;
 
@@ -395,7 +438,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     // A review a Moderation Rule published immediately changes the product's rating in search
     // results; keep the structured data in step without waiting for an admin edit.
-    if (decision.autoApprove) {
+    if (decision.autoApprove && !awaitingConfirmation) {
       syncProductStructuredDataInBackground(store.domain, product.id);
     }
 
@@ -439,6 +482,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           createdAt: review.createdAt,
         },
         media,
+        // What the widget tells the shopper after submitting.
+        confirmation: { emailSent: confirmationRequested, required: awaitingConfirmation },
       },
       { status: 201 },
     );

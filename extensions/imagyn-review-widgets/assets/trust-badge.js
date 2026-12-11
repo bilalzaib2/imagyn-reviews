@@ -147,7 +147,7 @@
       (pillar.criterion ? '<span class="imagyn-trust-modal__pillar-criterion">' + escapeHtml(pillar.criterion) + "</span>" : "") +
       "</span>" +
       '<span class="imagyn-trust-modal__pillar-status' + metClass + '">' +
-      escapeHtml(PILLAR_STATUS_LABEL[pillar.status] || pillar.statusLabel) +
+      escapeHtml(pillar.statusLabel || PILLAR_STATUS_LABEL[pillar.status]) +
       "</span>" +
       "</li>"
     );
@@ -165,9 +165,10 @@
     }
   }
 
-  // Certified only when the server says so. `certified` is the current field; `status` is
-  // read too so a cached older response still renders.
+  // Whether the Imagyn Certified mark may show. `mark` ("certified", "at_risk" or "none") is the
+  // current field; `certified` / `status` are read when an older response has no `mark`.
   function isCertifiedStore(trust) {
+    if (trust.mark) return trust.mark === "certified" || trust.mark === "at_risk";
     return trust.certified === true || (trust.certified === undefined && trust.status === "certified");
   }
 
@@ -203,10 +204,20 @@
     // certified shows its verified rating and nothing about certification.
     if (isCertified && trust.pillars && trust.pillars.length > 0) {
       var checked = formatCheckedDate(trust.lastCheckedAt);
+      var deadline = formatCheckedDate(trust.graceEndsAt);
       html += '<p class="imagyn-trust-modal__section-title">Imagyn Certified</p>';
-      html +=
-        '<p class="imagyn-trust-modal__summary-text">This store meets all four requirements below. ' +
-        "They are checked automatically every day, and the mark comes off the store if any stops being met.</p>";
+      if (trust.mark === "at_risk") {
+        // Said plainly: the store holds the mark for a limited time while a requirement fails.
+        html +=
+          '<p class="imagyn-trust-modal__summary-text">This store was certified, but the latest check found a ' +
+          "requirement that is no longer met. It keeps the mark" +
+          (deadline ? " until " + escapeHtml(deadline) : " for a short grace period") +
+          "; if the requirement is still not met then, the mark comes off.</p>";
+      } else {
+        html +=
+          '<p class="imagyn-trust-modal__summary-text">This store meets all four requirements below. ' +
+          "They are checked automatically every day, and the mark comes off the store if any stops being met.</p>";
+      }
       html += '<ul class="imagyn-trust-modal__pillars">' + trust.pillars.map(renderPillarRow).join("") + "</ul>";
       html +=
         '<p class="imagyn-trust-modal__stat-label">' +

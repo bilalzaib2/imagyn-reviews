@@ -13,6 +13,8 @@ let trustRecord: {
   verifiedReviewCount: number;
   verifiedAverageRating: number;
   lastCheckedAt: Date;
+  certifiedAt?: Date | null;
+  graceEndsAt?: Date | null;
 } | null;
 let storeAiSummaryRecord: { summary: string; positives: string[]; negatives: string[]; reviewCountUsed: number } | null;
 
@@ -51,6 +53,7 @@ vi.mock("../services/trustCertification.server", async () => {
     // Verified-only distribution: deliberately different from any all-reviews figure.
     getPublishedVerifiedRatingCounts: vi.fn(async () => ({ 1: 0, 2: 0, 3: 0, 4: 2, 5: 7 })),
     isTrustSnapshotDisplayable: actual.isTrustSnapshotDisplayable,
+    showsCertifiedMark: actual.showsCertifiedMark,
   };
 });
 
@@ -119,6 +122,26 @@ describe("api.reviews.trust loader — Trust Badge data", () => {
     expect(json.trust.pillars).toEqual([]);
   });
 
+  // Inside the grace period the mark stays, and the panel is told which requirement needs
+  // attention and by when. The 115 script (which reads `certified`) sees no certification.
+  it("keeps the mark for an at-risk store inside its grace period, and says so", async () => {
+    const graceEndsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    trustRecord = { ...trustRecord!, status: "at_risk", graceEndsAt, certifiedAt: new Date("2026-10-01T00:00:00Z") };
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.trust.mark).toBe("at_risk");
+    expect(json.trust.graceEndsAt).toBe(graceEndsAt.toISOString());
+    expect(json.trust.certified).toBe(false);
+    expect(json.trust.status).toBe("not_certified");
+    expect(json.trust.pillars.map((p: { statusLabel: string }) => p.statusLabel)).toEqual(["Met", "Needs attention"]);
+  });
+
+  it("removes the mark once the grace period has ended", async () => {
+    trustRecord = { ...trustRecord!, status: "at_risk", graceEndsAt: new Date(Date.now() - 1000) };
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.trust.mark).toBe("none");
+    expect(json.trust.pillars).toEqual([]);
+  });
+
   it.each(["at_risk", "pending", "needs_permission"])("reports a %s store to shoppers only as not certified", async (status) => {
     trustRecord = { ...trustRecord!, status };
     const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
@@ -173,6 +196,7 @@ describe("api.reviews.trust loader — Trust Badge data", () => {
 
     expect(json.trust.status).toBe("certified");
     expect(json.trust.certified).toBe(true);
+    expect(json.trust.mark).toBe("certified");
     expect(json.trust.verifiedReviewCount).toBe(100);
     expect(json.trust.pillars).toHaveLength(2);
     expect(typeof json.trust.lastCheckedAt).toBe("string");

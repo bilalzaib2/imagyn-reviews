@@ -21,9 +21,15 @@ vi.mock("../db.server", () => ({
             .filter((row) => !where.storeId || !where.storeId.notIn.includes(row.storeId))
             .slice(0, take),
       ),
+      update: vi.fn(async ({ where, data }: { where: { storeId: string }; data: { recheckFailedAt: Date } }) => {
+        recheckFailures.push({ storeId: where.storeId, at: data.recheckFailedAt });
+        return {};
+      }),
     },
   },
 }));
+
+const recheckFailures: Array<{ storeId: string; at: Date }> = [];
 
 // Every store's Admin API is unreachable here (uninstalled, or Shopify withholding data).
 vi.mock("../shopify.server", () => ({
@@ -58,6 +64,8 @@ describe("runTrustCertificationSweep", () => {
     // After the back-off they are tried again.
     expect((await runTrustCertificationSweep(new Date(start.getTime() + 7 * HOUR))).due).toBe(2);
     expect(adminCalls).toEqual(["a.myshopify.com", "b.myshopify.com", "a.myshopify.com", "b.myshopify.com"]);
+    // Each failure is recorded for the merchant's Trust page.
+    expect(recheckFailures.map((failure) => failure.storeId)).toEqual(["store_a", "store_b", "store_a", "store_b"]);
   });
 
   it("does not touch a store checked within the last day", async () => {

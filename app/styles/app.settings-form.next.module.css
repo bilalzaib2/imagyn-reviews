@@ -625,3 +625,12 @@
     justify-items: start;
   }
 }
+
+/* What the selected option above it does, in one sentence. Sits under an s-select, which has
+   no details slot that can change with the selection. */
+.fieldNote {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}

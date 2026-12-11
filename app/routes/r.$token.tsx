@@ -173,6 +173,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
       reviewerName,
       reviewerEmail: result.request.email,
       verifiedPurchase,
+      verification: verifiedPurchase ? { source: "order_backed", orderId: result.request.shopifyOrderId } : undefined,
       autoApprove: decision.autoApprove,
       moderationStatus: decision.moderationStatus,
       moderationReason: decision.moderationReason,

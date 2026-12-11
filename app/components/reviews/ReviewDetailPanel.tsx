@@ -12,6 +12,7 @@ import { Link as RouterLink } from "react-router";
 
 import { StarRating } from "./StarRating";
 import { VerifiedBadge } from "./VerifiedBadge";
+import { verificationEvidenceLabel } from "../../services/reviewVerification.shared";
 import { ImportedBadge } from "./ImportedBadge";
 import { FeaturedBadge } from "./FeaturedBadge";
 import { RewardBadge } from "./RewardBadge";
@@ -319,6 +320,20 @@ export function ReviewDetailPanel({
                   {reviewHideReasonLabel(review.hiddenReason) ?? review.hiddenReason}
                   {review.hiddenAt ? ` · ${formatShortDate(review.hiddenAt)}` : ""}
                 </dd>
+              </div>
+            ) : null}
+            {/* The evidence behind Verified Buyer (Review.verificationSource), so a merchant can
+                see why a review carries the mark. A verified review with no source predates
+                evidence being recorded and is labelled as such rather than guessed at. */}
+            {review.verifiedPurchase ? (
+              <div className={styles.metaRow}>
+                <dt className={styles.metaLabel}>Verified</dt>
+                <dd className={styles.metaValue}>{verificationEvidenceLabel(review.verificationSource)}</dd>
+              </div>
+            ) : review.emailConfirmedAt ? (
+              <div className={styles.metaRow}>
+                <dt className={styles.metaLabel}>Email</dt>
+                <dd className={styles.metaValue}>Confirmed, but no matching order was found</dd>
               </div>
             ) : null}
             {review.importSource ? (

@@ -22,6 +22,7 @@ import { REVIEW_WORKSPACE_TABS } from "../components/ui/reviewWorkspaceTabs";
 import { Container } from "../components/ui/Container";
 import { Section } from "../components/ui/Section";
 import { Banner } from "../components/ui/Banner";
+import { verificationEvidenceLabel } from "../services/reviewVerification.shared";
 import { ReviewStatusBadge } from "../components/reviews/ReviewStatusBadge";
 import { VerifiedBadge } from "../components/reviews/VerifiedBadge";
 import { ImportedBadge } from "../components/reviews/ImportedBadge";
@@ -1719,6 +1720,14 @@ function LegacyReviewsPage() {
                             <span className={styles.detailMetaValue}>
                               {reviewHideReasonLabel(selectedReview.hiddenReason) ?? selectedReview.hiddenReason}
                               {selectedReview.hiddenAt ? ` · ${formatShortDate(selectedReview.hiddenAt)}` : ""}
+                            </span>
+                          </div>
+                        ) : null}
+                        {selectedReview.verifiedPurchase ? (
+                          <div className={styles.detailMetaRow}>
+                            <span className={styles.detailMetaLabel}>Verified</span>
+                            <span className={styles.detailMetaValue}>
+                              {verificationEvidenceLabel(selectedReview.verificationSource)}
                             </span>
                           </div>
                         ) : null}

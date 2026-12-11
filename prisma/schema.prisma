@@ -132,6 +132,17 @@ model Store {
   moderationNotifyOnHold    Boolean @default(false)
   moderationNotifyEmail     String?
 
+  /// Who may write a review from the storefront form (reviews-widget.js):
+  ///   everyone          any visitor (the behaviour before this setting existed)
+  ///   confirmed_buyers  any visitor may submit, but the review waits unpublished until its
+  ///                     author confirms their email and it matches an order for the product
+  ///   off               the storefront form is hidden; reviews come only from review requests
+  webReviewPolicy             String  @default("everyone")
+  /// Send a confirmation email to storefront reviewers who left an address, so a confirmed
+  /// address that matches an order earns Verified Buyer. Off by default: it is a new email to
+  /// the merchant's customers, so a merchant turns it on. Always on under confirmed_buyers.
+  webReviewEmailConfirmation  Boolean @default(false)
+
   // Merchant notification for every NEW customer-submitted review (see
   // app/services/reviewNotifications.server.ts). Deliberately separate from
   // moderationNotifyOnHold/moderationNotifyEmail above rather than folded into them: those
@@ -534,6 +545,26 @@ model Review {
   // why the two fields must never be conflated. Null = the source made no verification claim
   // at all (most platforms' documented export/import schemas don't have one).
   sourceVerified Boolean?
+
+  /// The evidence behind `verifiedPurchase`, recorded when the mark is set (2026-12-12 on).
+  /// `verifiedPurchase` stays the one field every query reads; this says why it is true.
+  ///   order_backed      submitted from a review request created for a real Shopify order
+  ///   email_confirmed   a storefront review whose author confirmed their email address, and
+  ///                     that address has an order containing this product
+  ///   imported_verified reserved: an imported review matched to a Shopify order. Not
+  ///                     assigned by any code path yet; imports remain unverified.
+  ///   manually_verified reserved: never assigned by the app. Merchants cannot verify reviews.
+  ///   legacy_seeded     marked verified before evidence was recorded (seeded data, or the
+  ///                     admin checkbox that existed until 2026-12-12). Preserved as-is.
+  /// Null on a review that is not verified, and on verified reviews until the backfill
+  /// (scripts/backfill-verification-source.mjs) labels them.
+  verificationSource String?
+  /// The Shopify order (legacy numeric id) behind an order_backed or email_confirmed review.
+  verifiedOrderId    String?
+  verifiedAt         DateTime?
+  /// When a storefront reviewer confirmed their email address from the confirmation email.
+  /// Set even when no order matched; only an order match makes the review Verified Buyer.
+  emailConfirmedAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1026,6 +1057,18 @@ model TrustCertification {
   // "not_certified" (never has been).
   everCertified Boolean   @default(false)
   certifiedAt   DateTime?
+
+  /// Lifecycle (2026-12-12). When a certified store first fails a requirement, failingSince is
+  /// set and graceEndsAt is 7 days later; the store is "at_risk" and keeps the mark until then,
+  /// with shoppers told a requirement needs attention. Both clear when every requirement passes
+  /// again. A store still failing at graceEndsAt loses the mark.
+  failingSince DateTime?
+  graceEndsAt  DateTime?
+  /// The last status the merchant was emailed about, so each change is announced once.
+  lastNotifiedStatus String?
+  lastNotifiedAt     DateTime?
+  /// Set when a scheduled recheck could not reach Shopify; cleared by the next success.
+  recheckFailedAt DateTime?
 
   lastCheckedAt DateTime @default(now())
   createdAt     DateTime @default(now())

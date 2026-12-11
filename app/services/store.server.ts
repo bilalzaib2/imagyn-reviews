@@ -1,3 +1,4 @@
+import type { WebReviewPolicy } from "./reviewVerification.shared";
 import prisma from "../db.server";
 
 function getShopName(shop: string) {
@@ -191,6 +192,9 @@ export async function updateModerationSettings(
     moderationBannedWords: string;
     moderationNotifyOnHold: boolean;
     moderationNotifyEmail: string | null;
+    /** Omitted by a form that does not show it (the legacy screen), leaving it unchanged. */
+    webReviewPolicy?: WebReviewPolicy;
+    webReviewEmailConfirmation?: boolean;
   },
 ) {
   return prisma.store.update({
@@ -198,6 +202,8 @@ export async function updateModerationSettings(
       id,
     },
     data: {
+      ...(data.webReviewPolicy !== undefined ? { webReviewPolicy: data.webReviewPolicy } : {}),
+      ...(data.webReviewEmailConfirmation !== undefined ? { webReviewEmailConfirmation: data.webReviewEmailConfirmation } : {}),
       moderationRulesEnabled: data.moderationRulesEnabled,
       moderationMinRating: Math.min(Math.max(Math.round(data.moderationMinRating), 1), 5),
       moderationRequireVerified: data.moderationRequireVerified,

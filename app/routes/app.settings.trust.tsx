@@ -135,6 +135,15 @@ function LegacySettingsTrustPage() {
           <div>
             <StatusBadge tone={OVERALL_STATUS_TONE[trust.status]}>{OVERALL_STATUS_LABEL[trust.status]}</StatusBadge>
             <p className={styles.mutedText}>{OVERALL_STATUS_SUMMARY[trust.status]}</p>
+            {trust.status === "at_risk" && trust.graceEndsAt ? (
+              <p className={styles.mutedText}>Grace period ends {formatTimestamp(trust.graceEndsAt)}.</p>
+            ) : null}
+            {trust.recheckFailedAt ? (
+              <p className={styles.mutedText}>
+                The last daily check couldn&apos;t reach Shopify ({formatTimestamp(trust.recheckFailedAt)}). The result
+                shown is from the last successful check.
+              </p>
+            ) : null}
           </div>
           <span className={styles.mutedText}>Last checked {formatTimestamp(trust.lastCheckedAt)} · checked daily</span>
         </div>

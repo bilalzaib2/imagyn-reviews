@@ -11,6 +11,10 @@ import type { OverallStatus, PillarStatus, TrustCertificationSnapshot } from "./
 export const MIN_VERIFIED_REVIEWS = 5;
 export const REVIEW_PRACTICES_THRESHOLD = 95;
 export const MIN_STORE_AGE_DAYS = 90; // ~3 months
+// How long a certified store keeps the mark after a requirement starts failing, so a temporary
+// lapse (a pending review queue, a policy being rewritten) can be fixed before shoppers lose the
+// seal. Shoppers are told a requirement needs attention for the whole of it.
+export const CERTIFICATION_GRACE_DAYS = 7;
 
 // Real copy only — every string here describes a genuine PillarStatus/OverallStatus value the
 // service layer can actually return, never an invented "looks nice" label. Shared between the
@@ -53,9 +57,9 @@ export const OVERALL_STATUS_TONE: Record<OverallStatus, BadgeTone> = {
 export const OVERALL_STATUS_SUMMARY: Record<OverallStatus, string> = {
   certified: "All four Imagyn Certified requirements are met right now.",
   pending: "Still collecting the data needed to check every requirement.",
-  at_risk: "Previously certified, but a requirement is failing right now. Shoppers no longer see the Imagyn Certified mark until it passes again.",
+  at_risk: "A requirement is failing. Your store keeps the Imagyn Certified mark until the end of the grace period below; if it is still failing then, the mark comes off.",
   paused: "Imagyn Certified is hidden on your storefront. The requirements keep being checked every day.",
-  not_certified: "At least one requirement isn't met yet, so shoppers don't see the Imagyn Certified mark.",
+  not_certified: "At least one requirement isn't met, so shoppers don't see the Imagyn Certified mark. It returns as soon as a daily check finds every requirement met.",
   needs_permission: "Waiting on a Shopify permission before every requirement can be checked.",
 };
 

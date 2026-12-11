@@ -102,6 +102,29 @@ export function TrustScreen() {
         </s-section>
       ) : null}
 
+      {/* The lifecycle, stated where the merchant looks first: the deadline while at risk, and
+          an honest note when the last daily check could not reach Shopify. */}
+      {trust.status === "at_risk" && trust.graceEndsAt ? (
+        <s-section>
+          <s-banner tone="warning" heading={`Fix this by ${formatTimestamp(trust.graceEndsAt)} to keep the mark`}>
+            <s-paragraph>
+              A requirement below is no longer met. Shoppers still see the Imagyn Certified mark until then, and are
+              told a requirement needs attention. If it is still not met, the mark comes off your storefront.
+            </s-paragraph>
+          </s-banner>
+        </s-section>
+      ) : null}
+      {trust.recheckFailedAt ? (
+        <s-section>
+          <s-banner tone="info" heading="The last daily check couldn't reach Shopify">
+            <s-paragraph>
+              It was tried on {formatTimestamp(trust.recheckFailedAt)}. The result below is from the last successful
+              check. If no check succeeds for three days, shoppers stop seeing the badge until one does.
+            </s-paragraph>
+          </s-banner>
+        </s-section>
+      ) : null}
+
       <s-section heading="Where you stand">
         <div className={styles.statusHero}>
           <div className={styles.statusHeroBody}>

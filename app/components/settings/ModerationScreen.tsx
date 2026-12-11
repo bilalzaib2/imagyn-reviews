@@ -24,6 +24,11 @@ import { useFetcher, useLoaderData } from "react-router";
 import { BackLink } from "../ui/BackLink";
 import { ContextualSaveBar } from "../ui/ContextualSaveBar";
 import { showToast } from "../ui/toast";
+import {
+  WEB_REVIEW_POLICIES,
+  WEB_REVIEW_POLICY_LABEL,
+  type WebReviewPolicy,
+} from "../../services/reviewVerification.shared";
 import styles from "../../styles/app.settings-form.next.module.css";
 
 /** Exactly what app/routes/app.settings.moderation.tsx's loader returns. */
@@ -39,6 +44,8 @@ export interface ModerationScreenData {
     notifyEmail: string;
   };
   newReviewNotification: { enabled: boolean; email: string };
+  /** Optional so an older fixture without it reads as the default policy. */
+  webReviews?: { policy: WebReviewPolicy; emailConfirmation: boolean };
 }
 
 type ModerationActionData = { ok: boolean; error?: string; message?: string };
@@ -52,7 +59,8 @@ const MIN_RATING_OPTIONS = [
 ];
 
 export function ModerationScreen() {
-  const { moderation, newReviewNotification } = useLoaderData() as ModerationScreenData;
+  const { moderation, newReviewNotification, webReviews = { policy: "everyone", emailConfirmation: false } } =
+    useLoaderData() as ModerationScreenData;
   const fetcher = useFetcher<ModerationActionData>();
   const saving = fetcher.state !== "idle";
 
@@ -66,6 +74,8 @@ export function ModerationScreen() {
   const [notifyEmail, setNotifyEmail] = useState(moderation.notifyEmail);
   const [notifyNewReview, setNotifyNewReview] = useState(newReviewNotification.enabled);
   const [newReviewEmail, setNewReviewEmail] = useState(newReviewNotification.email);
+  const [webPolicy, setWebPolicy] = useState<WebReviewPolicy>(webReviews.policy);
+  const [webConfirmation, setWebConfirmation] = useState(webReviews.emailConfirmation);
 
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.error : null;
 
@@ -85,7 +95,9 @@ export function ModerationScreen() {
     notifyOnHold !== moderation.notifyOnHold ||
     notifyEmail !== moderation.notifyEmail ||
     notifyNewReview !== newReviewNotification.enabled ||
-    newReviewEmail !== newReviewNotification.email;
+    newReviewEmail !== newReviewNotification.email ||
+    webPolicy !== webReviews.policy ||
+    webConfirmation !== webReviews.emailConfirmation;
 
   const save = () => {
     const formData = new FormData();
@@ -100,6 +112,8 @@ export function ModerationScreen() {
     formData.set("moderationNotifyEmail", notifyEmail);
     formData.set("newReviewNotifyEnabled", String(notifyNewReview));
     formData.set("newReviewNotifyEmail", newReviewEmail);
+    formData.set("webReviewPolicy", webPolicy);
+    formData.set("webReviewEmailConfirmation", String(webConfirmation));
     fetcher.submit(formData, { method: "post" });
   };
 
@@ -114,6 +128,8 @@ export function ModerationScreen() {
     setNotifyEmail(moderation.notifyEmail);
     setNotifyNewReview(newReviewNotification.enabled);
     setNewReviewEmail(newReviewNotification.email);
+    setWebPolicy(webReviews.policy);
+    setWebConfirmation(webReviews.emailConfirmation);
   };
 
   return (
@@ -143,6 +159,40 @@ export function ModerationScreen() {
           </s-banner>
         </s-section>
       ) : null}
+
+      {/* Who may write a review from the storefront, and how one becomes Verified Buyer.
+          Enforced by api.reviews.tsx; the storefront form follows it. */}
+      <s-section heading="Storefront reviews">
+        <s-select
+          label="Who can write a review on your storefront"
+          value={webPolicy}
+          onChange={(event) => setWebPolicy((event.target as HTMLSelectElement).value as WebReviewPolicy)}
+        >
+          {WEB_REVIEW_POLICIES.map((policy) => (
+            <s-option key={policy} value={policy}>
+              {WEB_REVIEW_POLICY_LABEL[policy]}
+            </s-option>
+          ))}
+        </s-select>
+        <p className={styles.fieldNote}>
+          {webPolicy === "off"
+            ? "The write-a-review form is hidden. Customers review from the link in their review request."
+            : webPolicy === "confirmed_buyers"
+              ? "An email is required. The review waits unpublished until the customer confirms it from their inbox and it matches one of their orders from the last 60 days; your rules above then decide whether it goes live."
+              : "Storefront reviews are published by your rules above. They show the Verified Buyer mark only after the email is confirmed and matches an order."}
+        </p>
+
+        {webPolicy === "everyone" ? (
+          <div className={styles.group}>
+            <s-checkbox
+              label="Email reviewers a link to confirm their review"
+              details="Sent when a reviewer leaves an email. A confirmed email that matches an order from the last 60 days earns the Verified Buyer mark. Customers who unsubscribed are never emailed."
+              checked={webConfirmation}
+              onChange={(event) => setWebConfirmation((event.target as HTMLInputElement).checked)}
+            />
+          </div>
+        ) : null}
+      </s-section>
 
       <s-section heading="Automatic publishing">
         <s-switch

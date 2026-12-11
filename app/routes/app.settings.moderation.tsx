@@ -13,6 +13,12 @@ import {
   updateNewReviewNotificationSettings,
 } from "../services/store.server";
 import { getModerationSettings } from "../services/moderationRules.server";
+import {
+  parseWebReviewPolicy,
+  WEB_REVIEW_POLICIES,
+  WEB_REVIEW_POLICY_LABEL,
+  type WebReviewPolicy,
+} from "../services/reviewVerification.shared";
 import { getNewReviewNotificationSettings } from "../services/reviewNotifications.server";
 import { ModerationScreen } from "../components/settings/ModerationScreen";
 import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
@@ -35,6 +41,7 @@ type LoaderData = {
     enabled: boolean;
     email: string;
   };
+  webReviews: { policy: WebReviewPolicy; emailConfirmation: boolean };
 };
 
 type ActionData = {
@@ -65,6 +72,10 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     newReviewNotification: {
       enabled: newReviewNotification.enabled,
       email: newReviewNotification.email ?? "",
+    },
+    webReviews: {
+      policy: parseWebReviewPolicy(store.webReviewPolicy),
+      emailConfirmation: store.webReviewEmailConfirmation,
     },
   };
 };
@@ -110,6 +121,13 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
       moderationBannedWords: String(formData.get("moderationBannedWords") || ""),
       moderationNotifyOnHold: notifyOnHold,
       moderationNotifyEmail: notifyEmail || null,
+      // Sent only by the screen that shows these controls; absent means "leave as is".
+      ...(formData.has("webReviewPolicy")
+        ? {
+            webReviewPolicy: parseWebReviewPolicy(String(formData.get("webReviewPolicy"))),
+            webReviewEmailConfirmation: formData.get("webReviewEmailConfirmation") === "true",
+          }
+        : {}),
     });
     return { ok: true, message: "Settings saved." };
   } catch (error) {
@@ -133,7 +151,7 @@ export default function SettingsModerationPage() {
 }
 
 function LegacySettingsModerationPage() {
-  const { moderation, newReviewNotification } = useLoaderData<typeof loader>();
+  const { moderation, newReviewNotification, webReviews } = useLoaderData<typeof loader>();
   const moderationFetcher = useFetcher<ActionData>();
   const isSavingModeration = moderationFetcher.state !== "idle";
 
@@ -148,6 +166,8 @@ function LegacySettingsModerationPage() {
   const [notifyEmail, setNotifyEmail] = useState(moderation.notifyEmail);
   const [newReviewNotifyEnabled, setNewReviewNotifyEnabled] = useState(newReviewNotification.enabled);
   const [newReviewNotifyEmail, setNewReviewNotifyEmail] = useState(newReviewNotification.email);
+  const [webPolicy, setWebPolicy] = useState<string>(webReviews.policy);
+  const [webConfirmation, setWebConfirmation] = useState(webReviews.emailConfirmation);
 
   useEffect(() => {
     if (!moderationFetcher.data) return;
@@ -172,6 +192,8 @@ function LegacySettingsModerationPage() {
     formData.set("moderationNotifyEmail", notifyEmail);
     formData.set("newReviewNotifyEnabled", String(newReviewNotifyEnabled));
     formData.set("newReviewNotifyEmail", newReviewNotifyEmail);
+    formData.set("webReviewPolicy", webPolicy);
+    formData.set("webReviewEmailConfirmation", String(webConfirmation));
     moderationFetcher.submit(formData, { method: "post" });
   };
 
@@ -189,7 +211,9 @@ function LegacySettingsModerationPage() {
     notifyOnHold !== moderation.notifyOnHold ||
     notifyEmail !== moderation.notifyEmail ||
     newReviewNotifyEnabled !== newReviewNotification.enabled ||
-    newReviewNotifyEmail !== newReviewNotification.email;
+    newReviewNotifyEmail !== newReviewNotification.email ||
+    webPolicy !== webReviews.policy ||
+    webConfirmation !== webReviews.emailConfirmation;
 
   const handleDiscardModeration = () => {
     setModerationEnabled(moderation.enabled);
@@ -202,6 +226,8 @@ function LegacySettingsModerationPage() {
     setNotifyEmail(moderation.notifyEmail);
     setNewReviewNotifyEnabled(newReviewNotification.enabled);
     setNewReviewNotifyEmail(newReviewNotification.email);
+    setWebPolicy(webReviews.policy);
+    setWebConfirmation(webReviews.emailConfirmation);
   };
 
   return (
@@ -213,6 +239,33 @@ function LegacySettingsModerationPage() {
         onSave={handleSaveModeration}
         onDiscard={handleDiscardModeration}
       />
+      <Section
+        title="Storefront reviews"
+        description="Who can write a review on your storefront, and how a storefront review earns the Verified Buyer mark."
+      >
+        <Select
+          label="Who can write a review on your storefront"
+          options={WEB_REVIEW_POLICIES.map((policy) => ({ label: WEB_REVIEW_POLICY_LABEL[policy], value: policy }))}
+          value={webPolicy}
+          onChange={setWebPolicy}
+          helpText={
+            webPolicy === "off"
+              ? "The write-a-review form is hidden. Customers review from the link in their review request."
+              : webPolicy === "confirmed_buyers"
+                ? "An email is required, and the review waits unpublished until the customer confirms it and it matches one of their orders from the last 60 days."
+                : "Storefront reviews show the Verified Buyer mark only after the email is confirmed and matches an order."
+          }
+        />
+        {webPolicy === "everyone" ? (
+          <Checkbox
+            label="Email reviewers a link to confirm their review"
+            helpText="A confirmed email that matches an order from the last 60 days earns the Verified Buyer mark."
+            checked={webConfirmation}
+            onChange={setWebConfirmation}
+          />
+        ) : null}
+      </Section>
+
       <Section
         title="Moderation Rules"
         description="Automatically publish trustworthy reviews and hold the rest for your review — reducing manual moderation without a complex rules builder."

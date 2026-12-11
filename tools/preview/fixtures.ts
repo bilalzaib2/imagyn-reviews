@@ -456,6 +456,7 @@ export function settingsModerationLoaderData({ enabled = true } = {}) {
       notifyEmail: "owner@verveoutdoor.com",
     },
     newReviewNotification: { enabled: true, email: "owner@verveoutdoor.com" },
+    webReviews: { policy: "everyone", emailConfirmation: false },
   };
 }
 

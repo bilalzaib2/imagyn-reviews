@@ -1,7 +1,7 @@
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import prisma from "../db.server";
 import { LIVE_REVIEW, ReviewStatus } from "./review.shared";
-import { MIN_STORE_AGE_DAYS, MIN_VERIFIED_REVIEWS, REVIEW_PRACTICES_THRESHOLD } from "./trustCertification.presentation";
+import { CERTIFICATION_GRACE_DAYS, MIN_STORE_AGE_DAYS, MIN_VERIFIED_REVIEWS, REVIEW_PRACTICES_THRESHOLD } from "./trustCertification.presentation";
 
 // IMAGYN Trust Certification — see the TrustCertification model's own header comment in
 // schema.prisma for the full architectural rationale. This file is the ONLY place any pillar
@@ -253,6 +253,93 @@ export interface TrustCertificationSnapshot {
   everCertified: boolean;
   certifiedAt: Date | null;
   lastCheckedAt: Date;
+  /** When a certified store first failed a requirement; null while every requirement passes. */
+  failingSince: Date | null;
+  /** The end of the grace period: the mark comes off if a requirement still fails then. */
+  graceEndsAt: Date | null;
+  /** The last scheduled recheck that could not reach Shopify; null after a success. */
+  recheckFailedAt: Date | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Imagyn Certified lifecycle.
+//
+//   certified       every requirement met
+//   at_risk         was certified, a requirement now fails, and the grace period has not ended:
+//                   the mark stays and shoppers are told a requirement needs attention
+//   not_certified   failing with no grace left (a store that lost the mark), or never certified
+//   pending         still collecting what a requirement needs (never certified yet)
+//   needs_permission a Shopify permission is missing: the mark comes off at once, since
+//                   nothing can be checked
+//   paused          the merchant hid the badge; requirements keep being checked
+//
+// Pure, so the grace rules are tested without a database.
+
+export interface LifecycleState {
+  status: OverallStatus;
+  failingSince: Date | null;
+  graceEndsAt: Date | null;
+}
+
+export function applyCertificationLifecycle(
+  pillars: TrustPillars,
+  previous: { status: string; everCertified: boolean; failingSince: Date | null; graceEndsAt: Date | null; paused: boolean } | null,
+  now: Date,
+): LifecycleState {
+  const paused = previous?.paused ?? false;
+  const statuses = [pillars.reviewPractices.status, pillars.paymentMethods.status, pillars.policy.status, pillars.storeHistory.status];
+  const allMet = statuses.every((status) => status === "met");
+
+  if (allMet) {
+    return { status: paused ? "paused" : "certified", failingSince: null, graceEndsAt: null };
+  }
+
+  // Without a permission nothing can be checked, so nothing can be claimed: no grace.
+  if (statuses.includes("needs_permission")) {
+    return { status: paused ? "paused" : "needs_permission", failingSince: null, graceEndsAt: null };
+  }
+
+  // "at_risk" written before 2026-12-12 meant "lost the mark" and has no failingSince. It must
+  // not open a fresh grace period: that would put the seal back on a store that had lost it.
+  const wasCertified = previous?.status === "certified" || (previous?.status === "at_risk" && previous.failingSince !== null);
+  // A certified store that starts failing (a requirement not met, or one it can no longer
+  // establish, such as verified reviews dipping under the minimum) gets the grace period once,
+  // measured from the first failing check.
+  if (wasCertified || (paused && previous?.failingSince)) {
+    const failingSince = previous?.failingSince ?? now;
+    const graceEndsAt = previous?.graceEndsAt ?? new Date(failingSince.getTime() + CERTIFICATION_GRACE_DAYS * 24 * 60 * 60 * 1000);
+    if (now < graceEndsAt) {
+      return { status: paused ? "paused" : "at_risk", failingSince, graceEndsAt };
+    }
+    return { status: paused ? "paused" : "not_certified", failingSince, graceEndsAt };
+  }
+
+  if (statuses.includes("not_met")) {
+    return { status: paused ? "paused" : "not_certified", failingSince: previous?.failingSince ?? null, graceEndsAt: previous?.graceEndsAt ?? null };
+  }
+  return { status: paused ? "paused" : "pending", failingSince: null, graceEndsAt: null };
+}
+
+/** Whether shoppers may see the Imagyn Certified mark: certified, or at risk inside its grace. */
+export function showsCertifiedMark(snapshot: Pick<TrustCertificationSnapshot, "status" | "paused" | "graceEndsAt">, now: Date = new Date()): boolean {
+  if (snapshot.paused) return false;
+  if (snapshot.status === "certified") return true;
+  return snapshot.status === "at_risk" && snapshot.graceEndsAt !== null && now < snapshot.graceEndsAt;
+}
+
+export type CertificationNotice = "certified" | "at_risk" | "lost";
+
+/** Which email, if any, a status change deserves. Each status is announced once. */
+export function certificationNoticeFor(
+  previousStatus: string | null,
+  nextStatus: OverallStatus,
+  lastNotifiedStatus: string | null,
+): CertificationNotice | null {
+  if (previousStatus === nextStatus) return null;
+  if (nextStatus === "at_risk" && lastNotifiedStatus !== "at_risk") return "at_risk";
+  if (nextStatus === "not_certified" && (previousStatus === "at_risk" || previousStatus === "certified") && lastNotifiedStatus !== "lost") return "lost";
+  if (nextStatus === "certified" && lastNotifiedStatus !== "certified") return "certified";
+  return null;
 }
 
 function toPrismaRow(storeId: string, snapshot: TrustCertificationSnapshot) {
@@ -273,6 +360,9 @@ function toPrismaRow(storeId: string, snapshot: TrustCertificationSnapshot) {
     everCertified: snapshot.everCertified,
     certifiedAt: snapshot.certifiedAt,
     lastCheckedAt: snapshot.lastCheckedAt,
+    failingSince: snapshot.failingSince,
+    graceEndsAt: snapshot.graceEndsAt,
+    recheckFailedAt: snapshot.recheckFailedAt,
   };
 }
 
@@ -300,7 +390,20 @@ export async function recalculateTrustCertification(
 
   const paused = existing?.paused ?? false;
   const everCertifiedSoFar = existing?.everCertified ?? false;
-  const status = deriveOverallStatus(pillars, paused, everCertifiedSoFar);
+  const lifecycle = applyCertificationLifecycle(
+    pillars,
+    existing
+      ? {
+          status: existing.status,
+          everCertified: existing.everCertified,
+          failingSince: existing.failingSince,
+          graceEndsAt: existing.graceEndsAt,
+          paused,
+        }
+      : null,
+    now,
+  );
+  const status = lifecycle.status;
   const nowCertified = status === "certified";
 
   const snapshot: TrustCertificationSnapshot = {
@@ -310,8 +413,16 @@ export async function recalculateTrustCertification(
     verifiedAverageRating: reviewPractices.verifiedAverageRating,
     paused,
     everCertified: everCertifiedSoFar || nowCertified,
-    certifiedAt: nowCertified ? (existing?.certifiedAt ?? now) : (existing?.certifiedAt ?? null),
+    // A store that lost the mark and earns it again is certified from the new date.
+    certifiedAt: nowCertified
+      ? existing?.status === "certified" || existing?.status === "at_risk"
+        ? (existing?.certifiedAt ?? now)
+        : now
+      : (existing?.certifiedAt ?? null),
     lastCheckedAt: now,
+    failingSince: lifecycle.failingSince,
+    graceEndsAt: lifecycle.graceEndsAt,
+    recheckFailedAt: null,
   };
 
   const row = toPrismaRow(storeId, snapshot);
@@ -351,6 +462,9 @@ export async function getTrustCertification(storeId: string): Promise<TrustCerti
     everCertified: row.everCertified,
     certifiedAt: row.certifiedAt,
     lastCheckedAt: row.lastCheckedAt,
+    failingSince: row.failingSince,
+    graceEndsAt: row.graceEndsAt,
+    recheckFailedAt: row.recheckFailedAt,
   };
 }
 
@@ -375,11 +489,24 @@ export async function setTrustCertificationPaused(storeId: string, paused: boole
     storeHistory: { status: existing.storeHistoryStatus as PillarStatus, detail: existing.storeHistoryDetail },
   };
 
-  const status = deriveOverallStatus(pillars, paused, existing.everCertified);
+  // Pausing hides the result and keeps the lifecycle where it is. Unpausing restores what the
+  // stored requirement results say now: certified if all pass, at risk only inside a grace
+  // period that was already running, otherwise not certified.
+  const lifecycle = applyCertificationLifecycle(
+    pillars,
+    {
+      status: existing.failingSince ? "at_risk" : existing.status === "paused" ? "none" : existing.status,
+      everCertified: existing.everCertified,
+      failingSince: existing.failingSince,
+      graceEndsAt: existing.graceEndsAt,
+      paused,
+    },
+    new Date(),
+  );
 
   await prisma.trustCertification.update({
     where: { storeId },
-    data: { paused, status },
+    data: { paused, status: lifecycle.status, failingSince: lifecycle.failingSince, graceEndsAt: lifecycle.graceEndsAt },
   });
 }
 
@@ -532,6 +659,27 @@ export async function refreshTrustCertification(
   admin: AdminApiContext,
   storeId: string,
 ): Promise<TrustCertificationSnapshot> {
+  const previous = await prisma.trustCertification.findUnique({
+    where: { storeId },
+    select: { status: true, lastNotifiedStatus: true, failingSince: true },
+  });
+
+  const snapshot = await recalculateFromShopify(admin, storeId);
+
+  // A pre-lifecycle "at_risk" row already lost its mark; moving it to not_certified changes
+  // nothing for the merchant, so it is not announced.
+  const legacyAtRisk = previous?.status === "at_risk" && !previous.failingSince;
+  const notice = legacyAtRisk
+    ? null
+    : certificationNoticeFor(previous?.status ?? null, snapshot.status, previous?.lastNotifiedStatus ?? null);
+  if (notice) {
+    await notifyCertificationChange(admin, storeId, notice, snapshot);
+  }
+
+  return snapshot;
+}
+
+async function recalculateFromShopify(admin: AdminApiContext, storeId: string): Promise<TrustCertificationSnapshot> {
   const [verifiedReviews, orderGatewayNames, shopCreatedAt, policies] = await Promise.all([
     prisma.review.findMany({
       where: { storeId, ...LIVE_REVIEW, verifiedPurchase: true },
@@ -637,6 +785,10 @@ export async function runTrustCertificationSweep(now: Date = new Date()): Promis
     } catch (error) {
       failed += 1;
       trustRecheckFailedAt.set(row.storeId, now.getTime());
+      // Recorded so the merchant's Trust page can say the last check failed, and when.
+      await prisma.trustCertification
+        .update({ where: { storeId: row.storeId }, data: { recheckFailedAt: now } })
+        .catch(() => undefined);
       // One line, not the whole Response object.
       const reason = error instanceof Error ? error.message : error instanceof Response ? `HTTP ${error.status}` : String(error);
       console.error(`[trustCertification] scheduled recheck failed for store ${row.storeId}: ${reason}`);
@@ -659,4 +811,124 @@ export async function getPublishedVerifiedRatingCounts(storeId: string): Promise
     if (row.rating >= 1 && row.rating <= 5) counts[row.rating as 1 | 2 | 3 | 4 | 5] = row._count._all;
   }
   return counts;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Merchant notices. A change to at risk, a lost mark, and a newly earned mark are each emailed
+// once (certificationNoticeFor), to the address the merchant chose for review notifications,
+// else the shop owner's email. The Trust page states the same thing in the app; the email is
+// for a merchant who is not looking. Never throws: a failed email is retried on the next check
+// because lastNotifiedStatus is only written after a successful send.
+
+function adminTrustUrl(domain: string | null): string {
+  const handle = domain?.replace(/\.myshopify\.com$/, "");
+  return handle
+    ? `https://admin.shopify.com/store/${handle}/apps/imagyn-reviews/app/settings/trust`
+    : `${(process.env.SHOPIFY_APP_URL || "https://app.imagyn.co").replace(/\/$/, "")}/app/settings/trust`;
+}
+
+function formatNoticeDate(date: Date): string {
+  return date.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+const PILLAR_NAMES: Record<keyof TrustPillars, string> = {
+  reviewPractices: "Transparent review practices",
+  paymentMethods: "Real completed orders",
+  policy: "Clear shipping and refund policies",
+  storeHistory: "Established store",
+};
+
+export function failingRequirementNames(pillars: TrustPillars): string[] {
+  return (Object.keys(PILLAR_NAMES) as Array<keyof TrustPillars>)
+    .filter((key) => pillars[key].status !== "met")
+    .map((key) => PILLAR_NAMES[key]);
+}
+
+export function buildCertificationNotice(
+  notice: CertificationNotice,
+  snapshot: TrustCertificationSnapshot,
+  storeName: string,
+): { subject: string; heading: string; paragraphs: string[]; preview: string } {
+  const failing = failingRequirementNames(snapshot.pillars);
+  const failingText = failing.length > 0 ? failing.join(", ") : "A requirement";
+
+  if (notice === "at_risk") {
+    const deadline = snapshot.graceEndsAt ? formatNoticeDate(snapshot.graceEndsAt) : "the end of the grace period";
+    return {
+      subject: `Imagyn Certified: fix this by ${deadline} to keep the mark`,
+      heading: "A certification requirement needs attention",
+      preview: `${failingText} is no longer met.`,
+      paragraphs: [
+        `Today's check found that ${failingText} ${failing.length > 1 ? "are" : "is"} no longer met for ${storeName}.`,
+        `Your store keeps the Imagyn Certified mark until ${deadline}. Shoppers who open your Trust Badge are told a requirement needs attention. If it is still not met then, the mark comes off your storefront until it passes again.`,
+      ],
+    };
+  }
+  if (notice === "lost") {
+    return {
+      subject: "Imagyn Certified: the mark is off your storefront",
+      heading: "Your store is no longer Imagyn Certified",
+      preview: `${failingText} was not met by the end of the grace period.`,
+      paragraphs: [
+        `${failingText} was still not met when the grace period ended, so shoppers no longer see the Imagyn Certified mark on ${storeName}. Your Trust Badge still shows your verified rating.`,
+        "The mark returns automatically as soon as a daily check finds every requirement met again.",
+      ],
+    };
+  }
+  return {
+    subject: "Your store is Imagyn Certified",
+    heading: "Your store is Imagyn Certified",
+    preview: "All four requirements are met.",
+    paragraphs: [
+      `All four requirements are met, so shoppers who see your Trust Badge on ${storeName} now see the Imagyn Certified mark.`,
+      "The requirements are checked every day. If one stops being met you will hear from us, with time to fix it before the mark comes off.",
+    ],
+  };
+}
+
+async function notifyCertificationChange(
+  admin: AdminApiContext,
+  storeId: string,
+  notice: CertificationNotice,
+  snapshot: TrustCertificationSnapshot,
+): Promise<void> {
+  try {
+    const store = await prisma.store.findUnique({
+      where: { id: storeId },
+      select: { name: true, domain: true, newReviewNotifyEmail: true, moderationNotifyEmail: true },
+    });
+    if (!store) return;
+
+    let to = store.newReviewNotifyEmail || store.moderationNotifyEmail || null;
+    if (!to) {
+      const envelope = await adminGraphql<{ shop: { email: string | null } }>(
+        admin,
+        `#graphql
+        query TrustCertificationOwnerEmail { shop { email } }`,
+      );
+      to = envelope.data?.shop.email ?? null;
+    }
+    if (!to) return;
+
+    const trustUrl = adminTrustUrl(store.domain);
+    const content = buildCertificationNotice(notice, snapshot, store.name);
+    const { buildNoticeEmail } = await import("./notifications/templates.server");
+    const { getEmailProvider } = await import("./notifications/provider.server");
+    const email = await buildNoticeEmail(content.subject, {
+      eyebrow: store.name,
+      heading: content.heading,
+      paragraphs: content.paragraphs,
+      preview: content.preview,
+      buttonLabel: "See the requirements",
+      buttonUrl: trustUrl,
+    });
+    await getEmailProvider().sendEmail({ to, ...email });
+
+    await prisma.trustCertification.update({
+      where: { storeId },
+      data: { lastNotifiedStatus: notice, lastNotifiedAt: new Date() },
+    });
+  } catch (error) {
+    console.error(`[trustCertification] could not send the ${notice} notice for store ${storeId}:`, error instanceof Error ? error.message : error);
+  }
 }

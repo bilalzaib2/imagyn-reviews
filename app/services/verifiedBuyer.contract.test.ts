@@ -13,6 +13,8 @@ describe("who can mark a review Verified Buyer", () => {
     const route = read("app", "routes", "r.$token.tsx");
     expect(route).toContain("const verifiedPurchase = isOrderBackedRequest(result.request);");
     expect(route).not.toMatch(/verifiedPurchase:\s*true/);
+    // And records why: the order behind it.
+    expect(route).toContain('verification: verifiedPurchase ? { source: "order_backed", orderId: result.request.shopifyOrderId } : undefined,');
   });
 
   it("the storefront form never verifies", () => {

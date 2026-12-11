@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { ReviewMediaType } from "@prisma/client";
 import prisma from "../db.server";
 import { maybeAutoRegenerateAiSummary, maybeAutoRegenerateStoreAiSummary } from "./aiSummary.server";
+import type { VerificationSource } from "./reviewVerification.shared";
 import { HelpfulVoteValue, LIVE_REVIEW, isRewardedReview, parseReviewHideReason, ReviewStatus, type ReviewHideReasonId } from "./review.shared";
 import { getStorePermissions, PermissionError } from "./permissions";
 import { getStoreById } from "./store.server";
@@ -66,7 +67,10 @@ export interface CreateReviewInput {
   reviewerName: string;
   reviewerEmail?: string | null;
   reviewerLocation?: string | null;
+  /** Must be false, or true together with `verification`: Verified Buyer always has evidence. */
   verifiedPurchase?: boolean;
+  /** The evidence for Verified Buyer. Supplying it is what makes a review verified. */
+  verification?: { source: VerificationSource; orderId: string | null };
   featured?: boolean;
   photoUrls?: string | null;
   // Both are for reviewImportExport.server.ts's CSV import: preserving a review's original
@@ -784,6 +788,11 @@ export async function createReview(storeId: string, data: CreateReviewInput) {
 
   validateReviewInput(data);
 
+  // Verified Buyer without recorded evidence is exactly what this field exists to prevent.
+  if (data.verifiedPurchase && !data.verification) {
+    throw new Error("A review can be marked Verified Buyer only with verification evidence.");
+  }
+
   // Same published-review cap setReviewStatus enforces on approval — a CSV import
   // requesting auto-approve is just another way a review reaches published state, so it
   // can't bypass the Starter plan's limit. Falls back to PENDING rather than rejecting the
@@ -809,7 +818,14 @@ export async function createReview(storeId: string, data: CreateReviewInput) {
       reviewerName: data.reviewerName.trim(),
       reviewerEmail: data.reviewerEmail?.trim() || null,
       reviewerLocation: data.reviewerLocation?.trim() || null,
-      verifiedPurchase: data.verifiedPurchase ?? false,
+      verifiedPurchase: Boolean(data.verification),
+      ...(data.verification
+        ? {
+            verificationSource: data.verification.source,
+            verifiedOrderId: data.verification.orderId,
+            verifiedAt: new Date(),
+          }
+        : {}),
       featured: data.featured ?? false,
       photoUrls: data.photoUrls || null,
       moderationStatus: data.moderationStatus ?? null,

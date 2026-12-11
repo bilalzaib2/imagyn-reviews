@@ -161,7 +161,18 @@
             if (textColor) root.style.setProperty("--imagyn-badge-text-color", textColor);
           }
 
-          render(root, data.summary, data.widget, emptyState, resolveLook(data.customization && data.customization.ratingBadge));
+          // A store that takes reviews only from review requests has no storefront form, so
+          // this block offers no "Write a review" that would open nothing.
+          var formOff = data.reviewForm && data.reviewForm.policy === "off";
+          var widgetSettings = data.widget;
+          if (formOff) {
+            widgetSettings = {};
+            for (var key in data.widget || {}) {
+              if (Object.prototype.hasOwnProperty.call(data.widget, key)) widgetSettings[key] = data.widget[key];
+            }
+            widgetSettings.showWriteReviewButton = false;
+          }
+          render(root, data.summary, widgetSettings, emptyState, resolveLook(data.customization && data.customization.ratingBadge));
         })
         .catch(function () {
           root.setAttribute("hidden", "");

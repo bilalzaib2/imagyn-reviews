@@ -55,7 +55,7 @@ test.describe("the controls are bound to state, not just rendered", () => {
 
     const toggle = page.getByRole("checkbox", { name: /Publish some reviews automatically/ });
     await expect(toggle).not.toBeChecked();
-    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: /Publish automatically when a review is rated/ })).toHaveCount(0);
 
     await toggle.click();
 
@@ -182,4 +182,24 @@ test("an empty banned-words field does not look like a saved list", async ({ pag
 
   const field = page.getByRole("textbox", { name: /Contains one of these words/ });
   await expect(field).toHaveAttribute("placeholder", /^For example/);
+});
+
+// Who may write a storefront review (Store.webReviewPolicy), added 2026-12-12.
+test.describe("storefront reviews", () => {
+  test("the policy select sticks and says what the choice does", async ({ page }) => {
+    await page.goto(MODERATION);
+
+    const policy = page.getByRole("combobox", { name: /Who can write a review on your storefront/ });
+    await expect(policy).toHaveValue("everyone");
+    await expect(page.getByRole("checkbox", { name: /Email reviewers a link to confirm their review/ })).toBeVisible();
+
+    await policy.selectOption("confirmed_buyers");
+    await expect(policy).toHaveValue("confirmed_buyers");
+    await expect(page.getByText(/An email is required\. The review waits unpublished/)).toBeVisible();
+    // Confirmation is always on under this policy, so its switch is not offered.
+    await expect(page.getByRole("checkbox", { name: /Email reviewers a link/ })).toHaveCount(0);
+
+    await policy.selectOption("off");
+    await expect(page.getByText(/The write-a-review form is hidden/)).toBeVisible();
+  });
 });

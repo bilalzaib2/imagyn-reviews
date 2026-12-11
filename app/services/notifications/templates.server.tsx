@@ -3,6 +3,7 @@ import { ReviewRequestEmail } from "./emails/ReviewRequestEmail";
 import { ReviewHeldEmail, type ReviewHeldEmailProps } from "./emails/ReviewHeldEmail";
 import { NewReviewEmail, type NewReviewEmailProps } from "./emails/NewReviewEmail";
 import { SupportRequestEmail, type SupportRequestEmailProps } from "./emails/SupportRequestEmail";
+import { NoticeEmail, type NoticeEmailProps } from "./emails/NoticeEmail";
 import {
   firstNameOf,
   getDefaultEmailTemplateContent,
@@ -223,5 +224,13 @@ export async function buildSupportRequestEmail(data: SupportRequestEmailData): P
     render(element, { plainText: true }),
   ]);
 
+  return { subject, html, text };
+}
+
+// A short notice email (NoticeEmail.tsx): certification status changes to merchants, and the
+// review confirmation to customers. The subject is the caller's, stated plainly.
+export async function buildNoticeEmail(subject: string, props: NoticeEmailProps): Promise<{ subject: string; html: string; text: string }> {
+  const element = <NoticeEmail {...props} />;
+  const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
   return { subject, html, text };
 }

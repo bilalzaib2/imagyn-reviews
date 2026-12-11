@@ -965,6 +965,14 @@
 
           var s = resolveSettings(data.widget, themeOverrides);
 
+          // The store's storefront-review policy (Settings > Publishing & moderation). "off"
+          // means reviews come only from review requests: no write buttons, no form. The form
+          // itself learns the policy from this event (see renderWriteReview).
+          if (data.reviewForm) {
+            if (data.reviewForm.policy === "off") s.showWriteReviewButton = false;
+            document.dispatchEvent(new CustomEvent("imagyn:review-form-policy", { detail: data.reviewForm }));
+          }
+
           // Grid/Carousel is Pro-only (permissions.ts's canUseMultipleWidgetThemes). The
           // saved-widget-settings side is already coerced server-side (getStorefrontWidgetSettings),
           // but a merchant can *also* pick Grid/Carousel directly as a native Shopify Theme
@@ -1133,7 +1141,8 @@
       "</div>" +
       '<div class="imagyn-reviews__field">' +
       '<label for="imagyn-reviews-email">Email (optional)</label>' +
-      '<input type="email" id="imagyn-reviews-email" data-imagyn-field="customerEmail">' +
+      '<input type="email" id="imagyn-reviews-email" data-imagyn-field="customerEmail" aria-describedby="imagyn-reviews-email-hint">' +
+      '<p class="imagyn-reviews__photo-hint" id="imagyn-reviews-email-hint" data-imagyn-email-hint hidden></p>' +
       "</div>" +
       '<div class="imagyn-reviews__field">' +
       '<label for="imagyn-reviews-title">Title (optional)</label>' +
@@ -1212,7 +1221,37 @@
     // When the shopper started on the form, for the server's minimum-time check.
     var formOpenedAt = Date.now();
 
+    // How this store takes storefront reviews (api.reviews.tsx sends `reviewForm`).
+    var formPolicy = { policy: "everyone", confirmsEmail: false };
+    var emailInput = writeEl.querySelector('[data-imagyn-field="customerEmail"]');
+    var emailLabel = writeEl.querySelector('label[for="imagyn-reviews-email"]');
+    var emailHint = writeEl.querySelector("[data-imagyn-email-hint]");
+    document.addEventListener("imagyn:review-form-policy", function (event) {
+      formPolicy = event.detail || formPolicy;
+      if (formPolicy.policy === "off") {
+        form.setAttribute("hidden", "");
+        form.setAttribute("data-imagyn-form-off", "");
+        return;
+      }
+      var required = formPolicy.policy === "confirmed_buyers";
+      if (emailInput) {
+        if (required) emailInput.setAttribute("required", "");
+        else emailInput.removeAttribute("required");
+      }
+      if (emailLabel) emailLabel.textContent = required ? "Email" : "Email (optional)";
+      if (emailHint) {
+        emailHint.textContent = required
+          ? "We'll email you a link to confirm your review. It's published once you confirm and it matches your order."
+          : formPolicy.confirmsEmail
+            ? "If you leave your email, we'll send a link to confirm it. A confirmed email that matches your order earns the Verified Buyer mark."
+            : "";
+        if (emailHint.textContent) emailHint.removeAttribute("hidden");
+        else emailHint.setAttribute("hidden", "");
+      }
+    });
+
     document.addEventListener("imagyn:write-review-toggle", function () {
+      if (form.hasAttribute("data-imagyn-form-off")) return;
       var isHidden = form.hasAttribute("hidden");
       if (isHidden) {
         formOpenedAt = Date.now();
@@ -1529,7 +1568,12 @@
         resetPhotos();
         resetVideo();
 
-        var message = "Thanks! Your review has been submitted and is awaiting approval.";
+        var confirmation = data.confirmation || {};
+        var message = confirmation.required
+          ? "Thanks! Check your email: your review is published once you confirm it."
+          : confirmation.emailSent
+            ? "Thanks! Your review has been submitted. Check your email to confirm it; if it matches your order, it shows the Verified Buyer mark."
+            : "Thanks! Your review has been submitted and is awaiting approval.";
         if (data.media && data.media.failed && data.media.failed.length > 0) {
           message +=
             " " + data.media.failed.length + (data.media.failed.length === 1 ? " file" : " files") +
