@@ -594,13 +594,27 @@ export function isTrustSnapshotDisplayable(lastCheckedAt: Date, now: Date = new 
 
 const TRUST_SWEEP_BATCH = 10;
 
+// A store whose recheck failed (app uninstalled, Shopify withholding order data while a shop is
+// under review) is not retried for six hours. Without this the hourly sweep retried it every
+// hour and its failures took batch slots from stores that can be checked. In memory on purpose:
+// a restart simply tries once more, and the 72-hour display cutoff does the real work.
+const TRUST_RETRY_AFTER_FAILURE_MS = 6 * 60 * 60 * 1000;
+const trustRecheckFailedAt = new Map<string, number>();
+
 // Rechecks up to TRUST_SWEEP_BATCH stores whose snapshot is older than a day, oldest first.
 // A store that fails (no offline session, Shopify error) is skipped; it is picked again on a
 // later sweep and, until it succeeds, ages out of the storefront through
 // isTrustSnapshotDisplayable.
 export async function runTrustCertificationSweep(now: Date = new Date()): Promise<{ due: number; rechecked: number; failed: number }> {
+  const backingOff = [...trustRecheckFailedAt.entries()]
+    .filter(([, failedAt]) => now.getTime() - failedAt < TRUST_RETRY_AFTER_FAILURE_MS)
+    .map(([storeId]) => storeId);
+
   const due = await prisma.trustCertification.findMany({
-    where: { lastCheckedAt: { lte: new Date(now.getTime() - TRUST_RECHECK_INTERVAL_MS) } },
+    where: {
+      lastCheckedAt: { lte: new Date(now.getTime() - TRUST_RECHECK_INTERVAL_MS) },
+      ...(backingOff.length > 0 ? { storeId: { notIn: backingOff } } : {}),
+    },
     orderBy: { lastCheckedAt: "asc" },
     take: TRUST_SWEEP_BATCH,
     select: { storeId: true, store: { select: { domain: true } } },
@@ -611,16 +625,21 @@ export async function runTrustCertificationSweep(now: Date = new Date()): Promis
   for (const row of due) {
     if (!row.store.domain) {
       failed += 1;
+      trustRecheckFailedAt.set(row.storeId, now.getTime());
       continue;
     }
     try {
       const { unauthenticated } = await import("../shopify.server");
       const { admin } = await unauthenticated.admin(row.store.domain);
       await refreshTrustCertification(admin as unknown as AdminApiContext, row.storeId);
+      trustRecheckFailedAt.delete(row.storeId);
       rechecked += 1;
     } catch (error) {
       failed += 1;
-      console.error(`[trustCertification] scheduled recheck failed for store ${row.storeId}:`, error);
+      trustRecheckFailedAt.set(row.storeId, now.getTime());
+      // One line, not the whole Response object.
+      const reason = error instanceof Error ? error.message : error instanceof Response ? `HTTP ${error.status}` : String(error);
+      console.error(`[trustCertification] scheduled recheck failed for store ${row.storeId}: ${reason}`);
     }
   }
 

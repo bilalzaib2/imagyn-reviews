@@ -102,7 +102,7 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
             {blockedReason ? (
               // Said once for the page. It used to be repeated under seven cards.
               <s-banner tone="info" heading="Your storefront can't be checked right now">
-                <s-paragraph>{blockedReason} Check what&apos;s placed in the Theme Editor.</s-paragraph>
+                <s-paragraph>{blockedReason}</s-paragraph>
               </s-banner>
             ) : (
               <p className={styles.summary}>

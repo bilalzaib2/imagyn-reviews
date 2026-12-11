@@ -85,7 +85,7 @@ export const PLANS: Record<PlanId, Plan> = {
     trialDays: 7,
     tagline: "For stores that want AI, deeper automation, and full brand control.",
     features: [
-      { label: "Everything in Starter" },
+      { label: "Everything in Free" },
       { label: "AI review summaries" },
       { label: "Automatic email reminders (3 & 7 days)" },
       { label: "Multiple email templates & reminder emails" },
