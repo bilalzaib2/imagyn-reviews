@@ -1,3 +1,19 @@
+# Release 2026-12-12 — app version `imagyn-reviews-117`
+
+App half first: Railway `4152654c` (commit 6e2952c; no migration). Rollback: release 116; Railway
+`ed39c497`. Version 116 scripts ignore the new `questions` field, so the server rollback and the
+extension rollback are independent.
+
+- Product Reviews: a Reviews / Questions tab pair, shown only on stores that turned storefront
+  questions on in the app (off by default, so no live store changes on release). Questions tab
+  lists published, answered questions with paging and an Ask a question form (spam trap, timing
+  check, per-connection limit server-side). New assets: product-questions.js,
+  imagyn-component-questions.css. The block's existing children are wrapped in a panel div;
+  no settings were added or removed.
+- Store Reviews block renamed "Reviews Summary" (display name only; handle store_reviews and
+  every settings id unchanged). Default heading "Customer reviews", default button label
+  "Shop and review"; values a merchant already set are kept.
+
 # Release 2026-12-12 — app version `imagyn-reviews-116`
 
 App half first: Railway `2480fcf5` (migration 20261212120000, additive). Rollback: release 115;
