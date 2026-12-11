@@ -4,14 +4,23 @@ import { Form, useActionData, useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
 import { loginErrorMessage } from "./error.server";
+import { isFramedWithoutShopifyContext } from "../../services/framedRequest.server";
+import { FramedRecoveryPage } from "../_index/FramedRecovery";
 import { Button } from "../../components/ui/Button";
 
 import styles from "../_index/styles.module.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
+  // The SDK sends an embedded request it can't place (no shop) here. Inside the admin iframe
+  // that must not become a sign-in form (framedRequest.server.ts); login() is not called, so
+  // nothing about authentication changes. With a shop, or outside a frame, it runs as before.
+  if (isFramedWithoutShopifyContext(request)) {
+    return { errors: {}, framed: true };
+  }
+
   const errors = loginErrorMessage(await login(request));
 
-  return { errors };
+  return { errors, framed: false };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -31,6 +40,9 @@ export default function Auth() {
   const actionData = useActionData<typeof action>();
   const [shop, setShop] = useState("");
   const { errors } = actionData || loaderData;
+  const framed = !actionData && loaderData.framed;
+
+  if (framed) return <FramedRecoveryPage />;
 
   return (
     <div className={styles.page}>

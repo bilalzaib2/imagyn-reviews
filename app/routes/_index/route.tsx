@@ -4,6 +4,8 @@ import { redirect, Form, useLoaderData } from "react-router";
 import { login } from "../../shopify.server";
 import { Button } from "../../components/ui/Button";
 import { EntryShowcase } from "./EntryShowcase";
+import { FramedRecoveryPage } from "./FramedRecovery";
+import { hasShopifyContext, isFramedWithoutShopifyContext } from "../../services/framedRequest.server";
 
 import styles from "./styles.module.css";
 
@@ -44,20 +46,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // but, for whatever reason, not `shop`/`host`/`embedded` in that exact request is still
   // unambiguously an embedded-context request, not an organic standalone visit — and without
   // this, that combination fell through to this route's own login form instead of `/app`.
-  if (
-    url.searchParams.get("shop") ||
-    url.searchParams.get("host") ||
-    url.searchParams.get("embedded") === "1" ||
-    url.searchParams.get("id_token")
-  ) {
+  if (hasShopifyContext(url)) {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
-  return { showForm: Boolean(login) };
+  // Inside the admin iframe with no Shopify context: never the sign-in form (see
+  // framedRequest.server.ts). Standalone visits are unchanged.
+  const framed = isFramedWithoutShopifyContext(request);
+
+  return { showForm: Boolean(login) && !framed, framed };
 };
 
 export default function App() {
-  const { showForm } = useLoaderData<typeof loader>();
+  const { showForm, framed } = useLoaderData<typeof loader>();
+
+  if (framed) return <FramedRecoveryPage />;
 
   return (
     <div className={styles.page}>
