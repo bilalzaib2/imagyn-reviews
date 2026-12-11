@@ -141,4 +141,11 @@ describe("themeBlockStatuses", () => {
     expect(placementLabel("sections/header-group.json")).toBe("Header");
     expect(placementLabel("templates/page.about-us.json")).toBe("Pages (about-us)");
   });
+
+  // The form live stores actually return (Verve Online, 2026-12-12).
+  it("names the section-instance ids a live theme returns, and never shows a raw id", () => {
+    expect(placementLabel("template--product/main/imagyn_reviews_star_rating_pq8x")).toBe("Product pages");
+    expect(placementLabel("template--index/17889425936ddc54c9/imagyn_reviews_review_carousel")).toBe("Home page");
+    expect(placementLabel("template--17845043125891491d9/imagyn_reviews_rating_badge")).toBe("Other pages");
+  });
 });

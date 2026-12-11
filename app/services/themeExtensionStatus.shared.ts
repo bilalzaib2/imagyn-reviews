@@ -144,16 +144,24 @@ const TEMPLATE_LABEL: Record<string, string> = {
   password: "Password page",
 };
 
-/** "templates/product.json" -> "Product pages"; "sections/footer-group.json" -> "Footer". */
+/** Where a block is placed, in the merchant's words. Shopify documents template paths
+ *  ("templates/product.json"); live stores return section-instance ids such as
+ *  "template--product/main/<block>" or "template--17845043125891491d9/<block>" (seen on
+ *  Verve Online, 2026-12-12). A target that names no recognisable template becomes "Other
+ *  pages" rather than showing a merchant an internal id. */
 export function placementLabel(target: string): string {
   const template = target.match(/^templates\/([^/.]+)(?:\.([^/]+))?\.json$/);
   if (template) {
     const base = TEMPLATE_LABEL[template[1]] ?? template[1].replace(/-/g, " ");
     return template[2] ? `${base} (${template[2]})` : base;
   }
-  const group = target.match(/^sections\/([^/]+)-group\.json$/);
+  const instance = target.match(/^template--([a-z][a-z0-9-]*)(?:\/|__|$)/i);
+  if (instance && TEMPLATE_LABEL[instance[1].toLowerCase()]) return TEMPLATE_LABEL[instance[1].toLowerCase()];
+  const group = target.match(/^sections\/([^/]+)-group\.json$/) ?? target.match(/^sections--[^_]*__([a-z]+)-group/i);
   if (group) return group[1].charAt(0).toUpperCase() + group[1].slice(1);
-  return target;
+  if (/footer/i.test(target)) return "Footer";
+  if (/header/i.test(target)) return "Header";
+  return "Other pages";
 }
 
 export function themeBlockStatuses(extensions: unknown): Record<string, ThemeBlockPlacement> {
