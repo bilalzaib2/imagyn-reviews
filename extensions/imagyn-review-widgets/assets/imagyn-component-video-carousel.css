@@ -137,7 +137,12 @@
 
 /* ---------------------------------------------------------------- card */
 
+/* position: relative makes the card the containing block for its absolutely positioned
+ * descendants — notably the .imagyn-visually-hidden rating text in the body. Without it that
+ * text resolved against the page, escaped the viewport's scroll clip, and every off-screen
+ * card widened the document (390px storefront scrolled sideways to 731px). */
 .imagyn-vcarousel__card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;

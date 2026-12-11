@@ -157,6 +157,14 @@ describe("phones", () => {
     expect(read(ASSETS, "imagyn-component-carousel.css")).toMatch(/\.imagyn-carousel__nav::after \{\s*content: "";\s*position: absolute;\s*inset: -4px;/);
     expect(read(ASSETS, "imagyn-component-summary.css")).toMatch(/@media \(pointer: coarse\) \{\s*\.imagyn-summary__quickbar-write \{\s*min-height: 44px;/);
   });
+
+  // Each video card's visually hidden rating text is position: absolute. Without a positioned
+  // card it resolved against the page, escaped the viewport's scroll clip, and a 390px
+  // storefront scrolled sideways to 731px.
+  it("the video carousel's cards contain their absolutely positioned text", () => {
+    expect(read(ASSETS, "video-reviews-carousel.js")).toContain('<span class="imagyn-visually-hidden">');
+    expect(read(ASSETS, "imagyn-component-video-carousel.css")).toMatch(/\.imagyn-vcarousel__card \{\s*position: relative;/);
+  });
 });
 
 describe("section headings share one scale", () => {
