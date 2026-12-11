@@ -410,6 +410,248 @@ a.imagyn-vcarousel__product:focus-visible {
   opacity: 0.7;
 }
 
+/* ---------------------------------------------------------------- expand */
+
+.imagyn-vcarousel__expand {
+  justify-self: start;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--imagyn-font-size-xs, 0.8rem);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.imagyn-vcarousel__expand:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #005bd3);
+  outline-offset: 2px;
+  border-radius: var(--imagyn-radius-sm, 4px);
+}
+
+@media (pointer: coarse) {
+  .imagyn-vcarousel__expand {
+    min-height: 44px;
+  }
+}
+
+/* ---------------------------------------------------------------- viewer
+ * The dialog the expand control opens (createViewer). Appended to <body>, so its colours come
+ * from the same tokens and the carousel's own data-color-scheme, set on the overlay. */
+
+.imagyn-vviewer {
+  --imagyn-vviewer-surface: var(--imagyn-color-surface, #ffffff);
+  --imagyn-vviewer-ink: var(--imagyn-color-text, #111111);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+  font-family: var(--imagyn-font-family, inherit);
+}
+
+.imagyn-vviewer[hidden] {
+  display: none;
+}
+
+.imagyn-vviewer[data-color-scheme="light"] {
+  --imagyn-vviewer-surface: #ffffff;
+  --imagyn-vviewer-ink: #111111;
+}
+
+.imagyn-vviewer[data-color-scheme="dark"] {
+  --imagyn-vviewer-surface: #16161a;
+  --imagyn-vviewer-ink: #f4f4f5;
+}
+
+.imagyn-vviewer__dialog {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(960px, 100%);
+  max-height: min(720px, 100%);
+  overflow: hidden;
+  border-radius: var(--imagyn-radius-lg, 14px);
+  background: var(--imagyn-vviewer-surface);
+  color: var(--imagyn-vviewer-ink);
+}
+
+.imagyn-vviewer__dialog:focus {
+  outline: none;
+}
+
+.imagyn-vviewer__media {
+  position: relative;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: #0b0b0d;
+}
+
+/* The video as filmed: contained, never cropped to the card's shape. */
+.imagyn-vviewer__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: min(720px, calc(100vh - 48px));
+  object-fit: contain;
+}
+
+.imagyn-vviewer__error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+  background: #0b0b0d;
+}
+
+.imagyn-vviewer__error[hidden] {
+  display: none;
+}
+
+.imagyn-vviewer__body {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 56px 28px 16px;
+  overflow-y: auto;
+}
+
+.imagyn-vviewer__rating {
+  margin: 0;
+  color: var(--imagyn-color-star, #f5a623);
+  letter-spacing: 0.08em;
+}
+
+.imagyn-vviewer__title {
+  margin: 0;
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+}
+
+.imagyn-vviewer__text {
+  margin: 0;
+  line-height: var(--imagyn-line-height-base, 1.55);
+  white-space: pre-line;
+}
+
+.imagyn-vviewer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: var(--imagyn-font-size-sm, 0.9rem);
+}
+
+.imagyn-vviewer__name {
+  font-weight: var(--imagyn-font-weight-medium, 500);
+}
+
+.imagyn-vviewer__product {
+  margin: 6px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--imagyn-color-border, #e5e5e5);
+  color: inherit;
+  font-size: var(--imagyn-font-size-sm, 0.9rem);
+}
+
+.imagyn-vviewer__nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 28px 20px;
+}
+
+.imagyn-vviewer__count {
+  font-size: var(--imagyn-font-size-sm, 0.9rem);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.imagyn-vviewer__close,
+.imagyn-vviewer__step {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--imagyn-color-border, #e5e5e5);
+  border-radius: var(--imagyn-radius-full, 999px);
+  background: var(--imagyn-vviewer-surface);
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.imagyn-vviewer__step[hidden] {
+  display: none;
+}
+
+.imagyn-vviewer__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  font-size: 24px;
+}
+
+.imagyn-vviewer__close:focus-visible,
+.imagyn-vviewer__step:focus-visible,
+.imagyn-vviewer__product:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #005bd3);
+  outline-offset: 2px;
+}
+
+/* Phones: one column, the video on top at its own shape, the text scrolling under it. */
+@media (max-width: 720px) {
+  .imagyn-vviewer {
+    padding: 0;
+  }
+
+  .imagyn-vviewer__dialog {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .imagyn-vviewer__media {
+    grid-row: auto;
+  }
+
+  .imagyn-vviewer__video {
+    max-height: 56vh;
+  }
+
+  .imagyn-vviewer__body {
+    padding: 20px 20px 8px;
+  }
+
+  .imagyn-vviewer__nav {
+    padding: 8px 20px 16px;
+  }
+
+  .imagyn-vviewer__close {
+    background: rgba(0, 0, 0, 0.55);
+    border-color: transparent;
+    color: #ffffff;
+  }
+}
+
 /* Suppress the hover/scale flourishes entirely; the smooth-scroll behaviour itself is
  * switched to "auto" in JS, since CSS alone cannot change a scrollTo call. */
 @media (prefers-reduced-motion: reduce) {

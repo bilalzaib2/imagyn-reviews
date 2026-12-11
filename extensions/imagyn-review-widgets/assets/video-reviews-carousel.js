@@ -46,7 +46,16 @@
 
   // ------------------------------------------------------------------ card markup
 
-  function renderCard(review, options) {
+  // Same check disc and words as every other widget's Verified Buyer mark, under this block's
+  // own class names (it does not load the review-card stylesheet).
+  var VERIFIED_BUYER =
+    '<span class="imagyn-vcarousel__verified">' +
+    '<svg class="imagyn-vcarousel__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+    '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
+    '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
+    "</svg>Verified Buyer</span>";
+
+  function renderCard(review, options, index) {
     var video = review.media && review.media[0];
     if (!video) return "";
 
@@ -104,12 +113,7 @@
       // Rendered only when the review is genuinely verified against a real order — the
       // merchant's toggle can hide the badge but can never add it to an unverified review.
       if (options.showVerified && review.verifiedPurchase) {
-        html +=
-          '<span class="imagyn-vcarousel__verified">' +
-          '<svg class="imagyn-vcarousel__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
-          '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
-          '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
-          "</svg>Verified Buyer</span>";
+        html += VERIFIED_BUYER;
       }
       html += "</p>";
     }
@@ -128,8 +132,160 @@
         : '<p class="imagyn-vcarousel__product">' + productInner + "</p>";
     }
 
+    // Opens the viewer: the video uncropped beside the whole review. The card text is cut at
+    // textLength, so this is also the only way to read a long review.
+    html +=
+      '<button type="button" class="imagyn-vcarousel__expand" data-imagyn-expand data-index="' + index + '" aria-haspopup="dialog">' +
+      escapeHtml("Watch and read the full review") +
+      '<span class="imagyn-visually-hidden"> by ' + escapeHtml(review.reviewerName) + "</span></button>";
+
     html += "</div></article></li>";
     return html;
+  }
+
+  // ------------------------------------------------------------------ viewer
+
+  // A dialog for one video review: the video as filmed (not cropped to the card's shape), the
+  // full text, who wrote it and the product, with previous and next. Created once per carousel
+  // and appended to <body>, so no theme container can clip or stack over it.
+  function createViewer(root, reviews, options) {
+    var overlay = document.createElement("div");
+    overlay.className = "imagyn-vviewer";
+    overlay.hidden = true;
+    overlay.innerHTML =
+      '<div class="imagyn-vviewer__dialog" role="dialog" aria-modal="true" tabindex="-1">' +
+      '<button type="button" class="imagyn-vviewer__close" data-imagyn-viewer-close aria-label="Close">&times;</button>' +
+      '<div class="imagyn-vviewer__media"><video class="imagyn-vviewer__video" controls playsinline preload="metadata"></video>' +
+      '<p class="imagyn-vviewer__error" hidden>This video isn’t available right now.</p></div>' +
+      '<div class="imagyn-vviewer__body" data-imagyn-viewer-body></div>' +
+      '<div class="imagyn-vviewer__nav">' +
+      '<button type="button" class="imagyn-vviewer__step" data-imagyn-viewer-prev aria-label="Previous video review">←</button>' +
+      '<span class="imagyn-vviewer__count" data-imagyn-viewer-count aria-live="polite"></span>' +
+      '<button type="button" class="imagyn-vviewer__step" data-imagyn-viewer-next aria-label="Next video review">→</button>' +
+      "</div></div>";
+    // The carousel's colour scheme carries over to the dialog.
+    overlay.setAttribute("data-color-scheme", root.getAttribute("data-color-scheme") || "inherit");
+    document.body.appendChild(overlay);
+
+    var dialog = overlay.querySelector(".imagyn-vviewer__dialog");
+    var video = overlay.querySelector(".imagyn-vviewer__video");
+    var error = overlay.querySelector(".imagyn-vviewer__error");
+    var body = overlay.querySelector("[data-imagyn-viewer-body]");
+    var count = overlay.querySelector("[data-imagyn-viewer-count]");
+    var prev = overlay.querySelector("[data-imagyn-viewer-prev]");
+    var next = overlay.querySelector("[data-imagyn-viewer-next]");
+    var current = 0;
+    var opener = null;
+    var previousOverflow = "";
+
+    function show(index) {
+      current = (index + reviews.length) % reviews.length;
+      var review = reviews[current];
+      var media = review.media && review.media[0];
+
+      video.pause();
+      error.hidden = true;
+      video.removeAttribute("poster");
+      if (media && media.thumbnailUrl) video.setAttribute("poster", media.thumbnailUrl);
+      video.setAttribute("src", media ? media.url : "");
+      video.setAttribute("aria-label", "Video review of " + review.product.name + " by " + review.reviewerName);
+      dialog.setAttribute("aria-label", "Video review by " + review.reviewerName);
+
+      var html = "";
+      html +=
+        '<p class="imagyn-vviewer__rating"><span aria-hidden="true">' + renderStars(review.rating) + "</span>" +
+        '<span class="imagyn-visually-hidden">' + escapeHtml(review.rating + " out of 5 stars") + "</span></p>";
+      if (review.title) html += '<p class="imagyn-vviewer__title">' + escapeHtml(review.title) + "</p>";
+      if (review.content) html += '<p class="imagyn-vviewer__text">' + escapeHtml(review.content) + "</p>";
+      html += window.ImagynShared.renderRewardNote ? window.ImagynShared.renderRewardNote(review) : "";
+      html += '<p class="imagyn-vviewer__meta"><span class="imagyn-vviewer__name">' + escapeHtml(review.reviewerName) + "</span>";
+      if (options.showVerified && review.verifiedPurchase) {
+        html += VERIFIED_BUYER;
+      }
+      html += "</p>";
+      if (review.product && review.product.name) {
+        html += review.product.handle
+          ? '<a class="imagyn-vviewer__product" href="/products/' + escapeHtml(review.product.handle) + '">' +
+            escapeHtml(review.product.name) + "</a>"
+          : '<p class="imagyn-vviewer__product">' + escapeHtml(review.product.name) + "</p>";
+      }
+      body.innerHTML = html;
+
+      var many = reviews.length > 1;
+      prev.hidden = !many;
+      next.hidden = !many;
+      count.textContent = many ? current + 1 + " of " + reviews.length : "";
+    }
+
+    function focusable() {
+      return Array.prototype.slice.call(dialog.querySelectorAll("button:not([hidden]), a[href], video, [tabindex]:not([tabindex='-1'])"));
+    }
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      // Arrow keys step between reviews, except where the video has focus and uses them to seek.
+      if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && event.target !== video && reviews.length > 1) {
+        event.preventDefault();
+        show(current + (event.key === "ArrowRight" ? 1 : -1));
+        return;
+      }
+      if (event.key !== "Tab") return;
+      var items = focusable();
+      if (items.length === 0) return;
+      var first = items[0];
+      var last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    function open(index, trigger) {
+      opener = trigger || document.activeElement;
+      pauseAll(root, null);
+      show(index);
+      overlay.hidden = false;
+      previousOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      document.addEventListener("keydown", onKeyDown);
+      dialog.focus();
+      // The shopper asked to watch, so it plays. A browser that refuses is left with controls.
+      var playing = video.play();
+      if (playing && typeof playing.catch === "function") playing.catch(function () {});
+    }
+
+    function close() {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      overlay.hidden = true;
+      document.documentElement.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      if (opener && opener.focus) opener.focus();
+    }
+
+    video.addEventListener("error", function () {
+      if (video.getAttribute("src")) error.hidden = false;
+    });
+    overlay.querySelector("[data-imagyn-viewer-close]").addEventListener("click", close);
+    prev.addEventListener("click", function () {
+      show(current - 1);
+    });
+    next.addEventListener("click", function () {
+      show(current + 1);
+    });
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) close();
+    });
+
+    return { open: open };
   }
 
   // ------------------------------------------------------------------ playback
@@ -341,10 +497,18 @@
     }
 
     track.innerHTML = reviews
-      .map(function (review) {
-        return renderCard(review, options);
+      .map(function (review, index) {
+        return renderCard(review, options, index);
       })
       .join("");
+
+    var viewer = null;
+    root.querySelectorAll("[data-imagyn-expand]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (!viewer) viewer = createViewer(root, reviews, options);
+        viewer.open(Number(button.getAttribute("data-index")), button);
+      });
+    });
 
     root.querySelectorAll("[data-imagyn-play]").forEach(function (button) {
       button.addEventListener("click", function () {

@@ -34,11 +34,15 @@ export interface WidgetCardDef {
    *  storefront data endpoint (for the Video Reviews Carousel, api.reviews.video-carousel.tsx),
    *  so a merchant who adds the block by hand still gets nothing without the entitlement. */
   requiresPro?: boolean;
+  /** Where the block belongs and how it is added, in one sentence. Shown on the card while the
+   *  block is not on the live theme. */
+  placementHint: string;
 }
 
 export const WIDGET_CARDS: WidgetCardDef[] = [
   {
     key: "product-reviews-widget",
+    placementHint: "Add it to your product page template, below the product details.",
     title: "Product Reviews Widget",
     description: "The full review experience on product pages — summary, histogram, review list, and write-a-review form.",
     status: "editable",
@@ -48,6 +52,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "product-rating-badge",
+    placementHint: "Add it to your product page template, under the product title.",
     title: "Product Rating Badge",
     description: "A compact star-and-count trust signal placed near the buy box.",
     status: "theme-editor",
@@ -58,6 +63,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "collection-rating-badge",
+    placementHint: "Switch it on under App embeds in the theme editor; it then appears on every product card.",
     title: "Collection Rating Badge",
     // One embed, enabled once, that already covers every product-grid surface on the
     // storefront — including Featured Collection sections and most Related Products
@@ -72,6 +78,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "review-carousel",
+    placementHint: "Add it as a section on your home page, or any page.",
     title: "Review Carousel",
     description: "A store-wide, scrollable showcase of your best real reviews — typically placed on the homepage.",
     status: "theme-editor",
@@ -81,6 +88,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "video-reviews-carousel",
+    placementHint: "Add it as a section on your home page or a product page.",
     title: "Video Reviews Carousel",
     description:
       "A store-wide, swipeable row of your real customer video reviews — vertical-first, tap to play, typically placed on the homepage or a product page.",
@@ -95,6 +103,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "store-reviews",
+    placementHint: "Add it as a section on your home page, or a page of its own.",
     title: "Store Reviews",
     description:
       "A store-wide rating summary — overall rating and star distribution — typically placed on the homepage.",
@@ -105,6 +114,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "floating-reviews",
+    placementHint: "Switch it on under App embeds in the theme editor; it then appears on every page.",
     title: "Floating Reviews",
     description:
       "A floating reviews tab on every page of your storefront that opens a drawer with your rating, star distribution, and recent reviews. On a product page it shows that product's reviews; everywhere else, your store's. One embed, enabled once in the Shopify Theme Editor.",
@@ -119,6 +129,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "ai-review-summary",
+    placementHint: "Add it to your product page template, near the product description.",
     title: "Product AI Summary",
     description:
       "The AI-generated summary and recommendation for a product, on its own — place it anywhere on the product page without needing the full Reviews widget there too. Generate a summary first from a product's page in Imagyn Reviews. Separate from the store-wide Store AI Summary block below.",
@@ -129,6 +140,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   },
   {
     key: "store-ai-summary",
+    placementHint: "Add it as a section on your home page or About page.",
     title: "Store AI Summary",
     description:
       "One AI summary of every approved review in your store, for any page. Generate it first in Settings, under Google, SEO & AI.",
@@ -143,6 +155,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
     // card, not a new feature: the block, its settings, and trustCertification.server.ts
     // behind it are all unchanged.
     key: "trust-badge",
+    placementHint: "Add it to your footer, or under the buy button on your product page template.",
     title: "Trust Badge",
     description:
       "Your rating from published Verified Buyer reviews only. While your store meets all four requirements it shows the Imagyn Certified mark; otherwise it shows the rating alone. Opens a details panel shoppers can inspect.",

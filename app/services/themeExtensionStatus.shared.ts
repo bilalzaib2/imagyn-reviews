@@ -118,3 +118,73 @@ export function themeBlockStatusLabel(status: ThemeBlockStatus): string {
       return "Theme status unavailable";
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Per block. The same `shopify.app.extensions()` data, kept per block handle (the Liquid file
+// name, e.g. "star_rating") with where each one is placed on the published theme, so every
+// Widgets card can state its own status and its pages instead of one summary for all ten.
+
+export interface ThemeBlockPlacement {
+  status: ThemeBlockStatus;
+  /** Merchant-facing place names from the nested activations, e.g. "Product pages". */
+  placements: string[];
+}
+
+const TEMPLATE_LABEL: Record<string, string> = {
+  product: "Product pages",
+  index: "Home page",
+  collection: "Collection pages",
+  "list-collections": "Collections list",
+  page: "Pages",
+  blog: "Blog",
+  article: "Blog posts",
+  cart: "Cart",
+  search: "Search results",
+  "404": "Not found page",
+  password: "Password page",
+};
+
+/** "templates/product.json" -> "Product pages"; "sections/footer-group.json" -> "Footer". */
+export function placementLabel(target: string): string {
+  const template = target.match(/^templates\/([^/.]+)(?:\.([^/]+))?\.json$/);
+  if (template) {
+    const base = TEMPLATE_LABEL[template[1]] ?? template[1].replace(/-/g, " ");
+    return template[2] ? `${base} (${template[2]})` : base;
+  }
+  const group = target.match(/^sections\/([^/]+)-group\.json$/);
+  if (group) return group[1].charAt(0).toUpperCase() + group[1].slice(1);
+  return target;
+}
+
+export function themeBlockStatuses(extensions: unknown): Record<string, ThemeBlockPlacement> {
+  const result: Record<string, ThemeBlockPlacement> = {};
+  if (!Array.isArray(extensions)) return result;
+
+  for (const extension of extensions as ExtensionInfo[]) {
+    if (typeof extension !== "object" || extension === null || extension.type !== "theme_app_extension") continue;
+    for (const block of activationsOf(extension)) {
+      if (typeof block !== "object" || block === null || typeof block.handle !== "string") continue;
+      if (typeof block.status !== "string" || !KNOWN_STATUSES.has(block.status)) continue;
+
+      const nested = Array.isArray((block as { activations?: unknown }).activations)
+        ? ((block as { activations: unknown[] }).activations as Array<{ target?: unknown }>)
+        : [];
+      // An app embed (target "body"/"head") is on every page and has no template placements.
+      const placements =
+        block.target === "body" || block.target === "head"
+          ? block.status === "active"
+            ? ["Every page"]
+            : []
+          : Array.from(
+              new Set(
+                nested.flatMap((entry) =>
+                  entry && typeof entry.target === "string" ? [placementLabel(entry.target)] : [],
+                ),
+              ),
+            );
+
+      result[block.handle] = { status: block.status as ThemeBlockStatus, placements };
+    }
+  }
+  return result;
+}

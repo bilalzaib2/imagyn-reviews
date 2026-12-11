@@ -6,6 +6,8 @@ import { themeEditorHref } from "../../services/themeEditorLink.shared";
 import styles from "../../styles/app.widgets.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
 import { AppLink } from "../ui/AppLink";
+import { useThemeBlockStatuses } from "../ui/useThemeBlockStatuses";
+import type { ThemeBlockPlacement } from "../../services/themeExtensionStatus.shared";
 
 type InstallState = "installed" | "not-installed" | "blocked" | "unknown";
 
@@ -46,6 +48,21 @@ const STATE_LABEL: Record<InstallState, string> = {
   unknown: "Not confirmed",
 };
 
+// Shopify's own per-block answer (useThemeBlockStatuses).
+const THEME_LABEL: Record<ThemeBlockPlacement["status"], string> = {
+  active: "On your live theme",
+  available: "Not added yet",
+  unavailable: "Disabled in your theme",
+  unknown: "Not confirmed",
+};
+
+const THEME_TONE: Record<ThemeBlockPlacement["status"], "success" | "neutral" | "warning"> = {
+  active: "success",
+  available: "neutral",
+  unavailable: "warning",
+  unknown: "neutral",
+};
+
 const STATE_TONE: Record<InstallState, "success" | "neutral" | "warning"> = {
   installed: "success",
   "not-installed": "neutral",
@@ -65,8 +82,16 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
   const installedCount = WIDGET_CARDS.filter(
     (card) => installStatus[card.key]?.state === "installed",
   ).length;
-  const blockedReason =
-    WIDGET_CARDS.map((card) => installStatus[card.key]).find((status) => status?.state === "blocked")?.reason ?? null;
+  // Shopify's own answer, per block, read while the merchant has the page open. It needs no
+  // storefront access, so it works on a password-protected store and for the three blocks the
+  // storefront check cannot see. Preferred over the storefront check whenever it answers.
+  const themeStatuses = useThemeBlockStatuses();
+  const blockedReason = themeStatuses
+    ? null
+    : (WIDGET_CARDS.map((card) => installStatus[card.key]).find((status) => status?.state === "blocked")?.reason ?? null);
+  const shownCount = themeStatuses
+    ? WIDGET_CARDS.filter((card) => card.blockHandle && themeStatuses[card.blockHandle]?.status === "active").length
+    : installedCount;
 
   return (
     <s-page heading="Widgets" inlineSize="large">
@@ -106,9 +131,11 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
               </s-banner>
             ) : (
               <p className={styles.summary}>
-                {installedCount === 0
-                  ? "None detected on your storefront yet."
-                  : `${installedCount} of ${WIDGET_CARDS.length} detected on your storefront.`}
+                {shownCount === 0
+                  ? themeStatuses
+                    ? "None of the ten blocks is on your live theme yet."
+                    : "None detected on your storefront yet."
+                  : `${shownCount} of ${WIDGET_CARDS.length} ${themeStatuses ? "on your live theme" : "detected on your storefront"}.`}
               </p>
             )}
           </s-section>
@@ -123,6 +150,7 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
                 locked={Boolean(card.requiresPro) && !canUseVideoReviewsCarousel}
                 apiKey={apiKey}
                 pageExplainsBlocked={Boolean(blockedReason)}
+                themeStatus={card.blockHandle && themeStatuses ? (themeStatuses[card.blockHandle] ?? null) : null}
                 certificationNote={
                   card.key === "trust-badge"
                     ? certificationStatus
@@ -147,6 +175,7 @@ function WidgetCard({
   apiKey,
   pageExplainsBlocked,
   certificationNote,
+  themeStatus,
 }: {
   card: WidgetCardDef;
   apiKey: string;
@@ -155,6 +184,7 @@ function WidgetCard({
   locked: boolean;
   pageExplainsBlocked: boolean;
   certificationNote: string | null;
+  themeStatus: ThemeBlockPlacement | null;
 }) {
   const Artwork = card.blockHandle ? WIDGET_ARTWORK[card.blockHandle] : undefined;
   const state = status?.state;
@@ -202,7 +232,16 @@ function WidgetCard({
             having looked and not found it, and saying "Not added yet" there would be a claim
             the app cannot support. */}
         <div className={styles.cardStatus}>
-          {card.installDetectable === false ? (
+          {themeStatus ? (
+            <>
+              <s-badge tone={THEME_TONE[themeStatus.status]}>{THEME_LABEL[themeStatus.status]}</s-badge>
+              {themeStatus.status === "active" && themeStatus.placements.length > 0 ? (
+                <span className={styles.statusNote}>On: {themeStatus.placements.join(", ")}</span>
+              ) : themeStatus.status !== "active" ? (
+                <span className={styles.statusNote}>{card.placementHint}</span>
+              ) : null}
+            </>
+          ) : card.installDetectable === false ? (
             <span className={styles.statusNote}>This one can&apos;t be detected automatically.</span>
           ) : state ? (
             <>

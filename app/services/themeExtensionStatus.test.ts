@@ -4,7 +4,7 @@
 // simply could not look. They would go and re-add a block that is already there, and trust
 // the next status we show them less.
 import { describe, expect, it } from "vitest";
-import { summariseThemeBlocks, themeBlockStatusLabel } from "./themeExtensionStatus.shared";
+import { placementLabel, summariseThemeBlocks, themeBlockStatuses, themeBlockStatusLabel } from "./themeExtensionStatus.shared";
 
 const themeExt = (...activations: Array<{ status: string; name?: string; handle?: string }>) => [
   { handle: "imagyn-reviews", type: "theme_app_extension", activations },
@@ -88,5 +88,57 @@ describe("the wording shown to a merchant", () => {
     for (const status of ["available", "unavailable", "unknown"] as const) {
       expect(themeBlockStatusLabel(status)).not.toMatch(/\blive\b|\binstalled\b/i);
     }
+  });
+});
+
+// One status per Widgets card, with where it is placed (themeBlockStatuses).
+describe("themeBlockStatuses", () => {
+  const extensions = [
+    {
+      handle: "imagyn-review-widgets",
+      type: "theme_app_extension",
+      activations: [
+        {
+          handle: "star_rating",
+          name: "Imagyn Reviews",
+          target: "section",
+          status: "active",
+          activations: [
+            { target: "templates/product.json", themeId: "1" },
+            { target: "templates/product.gift-card.json", themeId: "1" },
+          ],
+        },
+        { handle: "review_carousel", name: "Review Carousel", target: "section", status: "available", activations: [] },
+        { handle: "floating_reviews", name: "Floating Reviews", target: "body", status: "active", activations: [] },
+        { handle: "trust_badge", name: "Trust Badge", target: "section", status: "active", activations: [{ target: "sections/footer-group.json" }] },
+        null,
+        { handle: "broken", status: "weird" },
+      ],
+    },
+    { handle: "admin-block", type: "ui_extension", activations: [{ target: "admin.customer-details.block.render" }] },
+  ];
+
+  it("reports each block's own status and the pages it is on", () => {
+    const statuses = themeBlockStatuses(extensions);
+    expect(statuses.star_rating).toEqual({ status: "active", placements: ["Product pages", "Product pages (gift-card)"] });
+    expect(statuses.review_carousel).toEqual({ status: "available", placements: [] });
+    expect(statuses.trust_badge.placements).toEqual(["Footer"]);
+  });
+
+  it("describes an active app embed as on every page", () => {
+    expect(themeBlockStatuses(extensions).floating_reviews).toEqual({ status: "active", placements: ["Every page"] });
+  });
+
+  it("ignores UI extensions, null entries and unknown statuses rather than throwing", () => {
+    const statuses = themeBlockStatuses(extensions);
+    expect(Object.keys(statuses).sort()).toEqual(["floating_reviews", "review_carousel", "star_rating", "trust_badge"]);
+    expect(themeBlockStatuses(undefined)).toEqual({});
+  });
+
+  it("names templates and section groups", () => {
+    expect(placementLabel("templates/index.json")).toBe("Home page");
+    expect(placementLabel("templates/collection.json")).toBe("Collection pages");
+    expect(placementLabel("sections/header-group.json")).toBe("Header");
+    expect(placementLabel("templates/page.about-us.json")).toBe("Pages (about-us)");
   });
 });
