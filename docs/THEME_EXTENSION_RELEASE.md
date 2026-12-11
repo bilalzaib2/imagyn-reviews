@@ -1,3 +1,8 @@
+# Release 2026-12-12 — app version `imagyn-reviews-115`
+
+"Sort by" no longer wraps beside its select on a 390px theme (seen on a live store after 114).
+CSS only. Rollback: release 114.
+
 # Release 2026-12-12 — app version `imagyn-reviews-114` (trust integrity and review display)
 
 App half first (Railway, backward compatible with the 113 scripts), then the extension.

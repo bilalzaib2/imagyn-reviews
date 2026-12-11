@@ -463,6 +463,8 @@
 }
 
 .imagyn-reviews__sort-label {
+  /* "Sort by" broke onto two lines beside its select on a 390px theme. */
+  white-space: nowrap;
   color: var(--imagyn-color-text, inherit);
   opacity: var(--imagyn-color-text-muted-opacity, 0.6);
 }
