@@ -390,6 +390,10 @@
   // not here — this only renders the current state (count + whether this visitor already
   // voted this way), since renderList re-runs on every "load more" click and re-attaching
   // a listener per button on every render would leak duplicate handlers.
+  //
+  // The accessible name is the button's own content — hidden action text plus the visible
+  // count — not an aria-label. An aria-label replaced the count, so the name a voice-control
+  // user hears ("Mark this review as helpful") did not contain what they see ("3"), WCAG 2.5.3.
   function renderHelpfulRow(review) {
     var helpfulCount = review.helpfulCount || 0;
     var notHelpfulCount = review.notHelpfulCount || 0;
@@ -401,12 +405,14 @@
       '<div class="imagyn-review-card__helpful">' +
       '<span class="imagyn-review-card__helpful-label">Was this helpful?</span>' +
       '<button type="button" class="imagyn-review-card__helpful-btn' + (helpfulActive ? " imagyn-review-card__helpful-btn--active" : "") + '" ' +
-      'data-helpful-vote="HELPFUL" aria-pressed="' + (helpfulActive ? "true" : "false") + '" aria-label="Mark this review as helpful">' +
-      THUMBS_UP_ICON + '<span data-helpful-count="HELPFUL">' + helpfulCount + "</span>" +
+      'data-helpful-vote="HELPFUL" aria-pressed="' + (helpfulActive ? "true" : "false") + '">' +
+      THUMBS_UP_ICON + '<span class="imagyn-visually-hidden">Mark this review as helpful, </span>' +
+      '<span data-helpful-count="HELPFUL">' + helpfulCount + "</span>" +
       "</button>" +
       '<button type="button" class="imagyn-review-card__helpful-btn' + (notHelpfulActive ? " imagyn-review-card__helpful-btn--active" : "") + '" ' +
-      'data-helpful-vote="NOT_HELPFUL" aria-pressed="' + (notHelpfulActive ? "true" : "false") + '" aria-label="Mark this review as not helpful">' +
-      THUMBS_DOWN_ICON + '<span data-helpful-count="NOT_HELPFUL">' + notHelpfulCount + "</span>" +
+      'data-helpful-vote="NOT_HELPFUL" aria-pressed="' + (notHelpfulActive ? "true" : "false") + '">' +
+      THUMBS_DOWN_ICON + '<span class="imagyn-visually-hidden">Mark this review as not helpful, </span>' +
+      '<span data-helpful-count="NOT_HELPFUL">' + notHelpfulCount + "</span>" +
       "</button>" +
       "</div>"
     );

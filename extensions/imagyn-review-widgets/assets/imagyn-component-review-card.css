@@ -185,7 +185,9 @@
   opacity: var(--imagyn-color-text-muted-opacity, 0.6);
 }
 
+/* position: relative anchors the button's visually hidden action text to the button. */
 .imagyn-review-card__helpful-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--imagyn-space-3xs, 0.2em);

@@ -304,4 +304,9 @@ describe("the carousel is readable and reachable", () => {
     expect(carouselJs).toContain('event.key === "ArrowRight"');
     expect(carouselJs).toContain('event.key === "ArrowLeft"');
   });
+
+  // Only when the track itself has focus, so a focused control inside a card keeps its own keys.
+  it("jumps to the first and last card with Home and End", () => {
+    expect(carouselJs).toContain('(event.key === "Home" || event.key === "End") && event.target === track');
+  });
 });

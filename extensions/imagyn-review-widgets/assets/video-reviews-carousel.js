@@ -192,6 +192,8 @@
       });
     }
 
+    // Recomputed before every arrow or key press as well as on resize: it was only measured
+    // inside renderDots, so with dots turned off it stayed 1 and the arrows could not move.
     var pageCount = 1;
     function recalcPages() {
       var width = pageWidth();
@@ -207,6 +209,7 @@
       controls.addEventListener("click", function (event) {
         var button = event.target.closest("[data-dir]");
         if (!button) return;
+        recalcPages();
         var next = currentIndex() + (button.getAttribute("data-dir") === "next" ? 1 : -1);
         scrollToPage(Math.max(0, Math.min(pageCount - 1, next)));
       });
@@ -246,6 +249,14 @@
     viewport.setAttribute("aria-roledescription", "carousel");
     viewport.setAttribute("aria-label", "Customer video reviews");
     viewport.addEventListener("keydown", function (event) {
+      recalcPages();
+      // Home and End jump to the first and last page. Only from the viewport itself: a focused
+      // video uses Home/End to seek, and that must keep working.
+      if ((event.key === "Home" || event.key === "End") && event.target === viewport) {
+        event.preventDefault();
+        scrollToPage(event.key === "Home" ? 0 : pageCount - 1);
+        return;
+      }
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       var next = currentIndex() + (event.key === "ArrowRight" ? 1 : -1);

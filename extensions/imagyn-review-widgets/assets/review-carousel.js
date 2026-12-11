@@ -548,6 +548,11 @@
           } else if (event.key === "ArrowLeft") {
             event.preventDefault();
             goPrev();
+          } else if ((event.key === "Home" || event.key === "End") && event.target === track) {
+            // First and last card. Only from the track itself, so a focused control inside a
+            // card keeps its own Home/End.
+            event.preventDefault();
+            track.scrollTo({ left: event.key === "Home" ? 0 : track.scrollWidth, behavior: reduceMotionBehavior });
           }
         });
 

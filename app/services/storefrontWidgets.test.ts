@@ -209,6 +209,30 @@ describe("accessibility details found on the live test storefront", () => {
     expect(js).not.toMatch(/imagyn-vcarousel__rating" aria-label/);
   });
 
+  // WCAG 2.5.3: an aria-label replaced the visible count, so the button's name did not contain
+  // what a sighted voice-control user sees. The name is now hidden action text plus the count.
+  it("the helpful-vote buttons' names include their visible count", () => {
+    const js = read(ASSETS, "reviews-widget.js");
+    expect(js).not.toContain('aria-label="Mark this review as helpful"');
+    expect(js).not.toContain('aria-label="Mark this review as not helpful"');
+    expect(js).toContain(`'<span class="imagyn-visually-hidden">Mark this review as helpful, </span>' +
+      '<span data-helpful-count="HELPFUL">'`);
+    expect(js).toContain(`'<span class="imagyn-visually-hidden">Mark this review as not helpful, </span>' +
+      '<span data-helpful-count="NOT_HELPFUL">'`);
+    expect(read(ASSETS, "imagyn-component-review-card.css")).toMatch(/\.imagyn-review-card__helpful-btn \{\s*position: relative;/);
+  });
+
+  it("the video carousel jumps with Home and End only from the viewport, so a focused video still seeks", () => {
+    expect(read(ASSETS, "video-reviews-carousel.js")).toContain('(event.key === "Home" || event.key === "End") && event.target === viewport');
+  });
+
+  // pageCount was only measured inside renderDots, so with dots off the arrows could not move.
+  it("the video carousel measures its pages before every arrow or key press", () => {
+    const js = read(ASSETS, "video-reviews-carousel.js");
+    expect(js).toMatch(/viewport\.addEventListener\("keydown", function \(event\) \{\s*recalcPages\(\);/);
+    expect(js).toMatch(/if \(!button\) return;\s*recalcPages\(\);/);
+  });
+
   it("the drawer's scrolling body is focusable and named", () => {
     expect(read(ASSETS, "floating-reviews.js")).toContain('imagyn-floating-reviews__body" tabindex="0" role="region" aria-label="Reviews"');
   });
