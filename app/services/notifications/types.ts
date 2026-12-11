@@ -27,6 +27,13 @@ export interface EmailSendRequest {
   // implementation to support it.
   tags?: Record<string, string>;
   /**
+   * The unsubscribe link for a customer-facing email. Sent as `List-Unsubscribe` with the
+   * RFC 8058 one-click `List-Unsubscribe-Post` header, which is what lets Gmail and Apple Mail
+   * show their own Unsubscribe button, and what bulk-sender rules expect. The link is the same
+   * signed URL the email footer carries; a POST to it suppresses (app/routes/unsubscribe.tsx).
+   */
+  listUnsubscribeUrl?: string;
+  /**
    * De-duplicates a retried send AT THE PROVIDER, so the same logical email cannot go out twice
    * even if this app asks twice.
    *

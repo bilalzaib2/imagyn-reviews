@@ -1,12 +1,15 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import { ReviewStatus } from "../services/review.shared";
+import { isRewardedReview, ReviewStatus } from "../services/review.shared";
 import {
   createReview,
   getProductReviews,
   getPublicReviewSummary,
   getVisitorVotes,
   rankByHelpfulness,
+  getStorefrontProductReviewPage,
+  parseStorefrontReviewFilter,
+  parseStorefrontReviewSort,
 } from "../services/review.server";
 import {
   getProductMediaGallery,
@@ -25,6 +28,7 @@ import { getStorePermissions } from "../services/permissions";
 import { evaluateReview, getModerationSettings, sendHeldReviewNotification } from "../services/moderationRules.server";
 import { sendNewReviewNotification } from "../services/reviewNotifications.server";
 import { checkAndRecordSubmission } from "../services/reviewSubmissionThrottle.server";
+import { syncProductStructuredDataInBackground } from "../services/structuredData/sync.server";
 
 // Shared with api.reviews.batch.tsx so the two public review endpoints respond identically.
 export function json(data: unknown, init?: ResponseInit) {
@@ -95,6 +99,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // only used to look up that visitor's own prior votes. Never trusted for anything else.
   const visitorId = url.searchParams.get("visitorId")?.trim() || "";
   const sort = url.searchParams.get("sort")?.trim() === "helpful" ? "helpful" : "recent";
+  // Server-side paging, sent by reviews-widget.js since the widget learned to page (version
+  // 114). A request without `offset` is an older cached script and gets the response it was
+  // written for: the latest 50, paged in the browser.
+  const paged = url.searchParams.has("offset");
+  const pageSort = parseStorefrontReviewSort(url.searchParams.get("sort"));
+  const pageFilter = parseStorefrontReviewFilter(url.searchParams.get("filter"));
+  const pageOffset = Number(url.searchParams.get("offset")) || 0;
+  const pageLimit = Number(url.searchParams.get("limit")) || 10;
 
   // `shop` is injected by Shopify on every proxied request, so in practice the only way to
   // reach this branch is a human opening /apps/reviews in a browser with no productId — which
@@ -148,7 +160,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const [summary, result, widget, aiSummary, gallery, appearance, customization] = await Promise.all([
     getPublicReviewSummary(reviewProductIds),
-    getProductReviews(reviewProductIds, { status: ReviewStatus.APPROVED, limit: 50 }),
+    paged
+      ? getStorefrontProductReviewPage(reviewProductIds, { sort: pageSort, filter: pageFilter, offset: pageOffset, limit: pageLimit })
+      : getProductReviews(reviewProductIds, { status: ReviewStatus.APPROVED, limit: 50 }),
     getStorefrontWidgetSettings(store.id, product.id, "review-list", permissions.canUseMultipleWidgetThemes),
     // Pure cache read — never triggers generation, so this can never slow down or block a
     // storefront page view. Returns null until a merchant has generated one at least once,
@@ -168,7 +182,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     getStorefrontWidgetCustomization(store.id),
   ]);
 
-  const orderedReviews = sort === "helpful" ? rankByHelpfulness(result.reviews) : result.reviews;
+  const orderedReviews = paged || sort !== "helpful" ? result.reviews : rankByHelpfulness(result.reviews);
+  const pagination =
+    paged && "total" in result
+      ? { offset: pageOffset, total: result.total, hasMore: result.hasMore, sort: pageSort, filter: pageFilter }
+      : null;
   const myVotes = await getVisitorVotes(
     orderedReviews.map((review) => review.id),
     visitorId,
@@ -183,6 +201,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // see getStorefrontWidgetSettings's own comment) — the one enforcement point left once the
     // saved-widget-settings side is already coerced server-side above.
     permissions: { canUseAdvancedLayout: permissions.canUseMultipleWidgetThemes },
+    pagination,
     appearance,
     // positives/negatives are the stored "Loved" / "Could improve" lists generated with the
     // summary — shown only when the merchant turns them on (customization.productAiSummary).
@@ -215,6 +234,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       // Public trust signal only — never expose reviewerEmail/reviewerLocation here (see
       // this loader's own header comment on why only display-safe fields are included).
       verifiedPurchase: review.verifiedPurchase,
+      // Disclosed to shoppers: this review earned a Review Reward.
+      rewarded: isRewardedReview(review),
       rating: review.rating,
       title: review.title,
       content: review.content,
@@ -231,6 +252,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     })),
   });
 };
+
+const MIN_HUMAN_FILL_MS = 2000;
+
+export function isAutomatedSubmission(honeypot: string, elapsedMs: FormDataEntryValue | null): boolean {
+  if (honeypot) return true;
+  if (elapsedMs === null || elapsedMs === "") return false;
+  const elapsed = Number(elapsedMs);
+  return Number.isFinite(elapsed) && elapsed >= 0 && elapsed < MIN_HUMAN_FILL_MS;
+}
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   if (isPreflight(request)) {
@@ -269,6 +299,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const content = field("content");
   const imageFiles = await readImageFilesFromFormData(formData, "images");
   const videoFiles = await readVideoFilesFromFormData(formData, "video");
+
+  // Automated submissions. A person never sees or fills `website` (it is hidden from sight and
+  // from assistive technology), and nobody writes a review in under two seconds. Either one is a
+  // bot: answer exactly as a success would, so it learns nothing, and store nothing. Both are
+  // sent by reviews-widget.js from version 114; an older script sends neither and is unaffected.
+  if (isAutomatedSubmission(field("website"), formData.get("elapsedMs"))) {
+    return json({ ok: true, review: { id: "", status: "PENDING", createdAt: new Date() }, media: null }, { status: 201 });
+  }
 
   const errors: string[] = [];
   if (!shop) errors.push("Shop is required.");
@@ -354,6 +392,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       source: "storefront",
       heldNotificationSentTo,
     });
+
+    // A review a Moderation Rule published immediately changes the product's rating in search
+    // results; keep the structured data in step without waiting for an admin edit.
+    if (decision.autoApprove) {
+      syncProductStructuredDataInBackground(store.domain, product.id);
+    }
 
     let media: { uploaded: number; failed: Array<{ filename: string; error: string }> } | null = null;
 

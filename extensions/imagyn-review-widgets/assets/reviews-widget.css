@@ -446,7 +446,12 @@
 /* Wraps the "Filters & Sorting" label (.imagyn-ratings-section__label) above the Sort
    control itself — see renderSortControl. A plain block stack; the label rule provides its
    own bottom margin. */
+/* Two labelled selects ("Show", "Sort by") side by side, wrapping onto two lines on a phone
+   rather than squeezing. */
 .imagyn-reviews__filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--imagyn-space-px-sm, 12px) var(--imagyn-space-px-lg, 24px);
   margin-bottom: var(--imagyn-space-px-md, 16px);
 }
 
@@ -488,3 +493,9 @@
 
 /* Helpful voting is now part of the Review Card component
    (imagyn-component-review-card.css) — see .imagyn-review-card__helpful. */
+
+@media (pointer: coarse) {
+  .imagyn-reviews__sort-select {
+    min-height: 44px;
+  }
+}

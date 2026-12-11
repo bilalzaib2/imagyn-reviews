@@ -136,6 +136,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       // Public trust signal only — same "never expose reviewerEmail/reviewerLocation" rule
       // api.reviews.tsx's loader follows.
       verifiedPurchase: review.verifiedPurchase,
+      rewarded: review.rewarded,
       rating: review.rating,
       title: review.title,
       content: review.content,

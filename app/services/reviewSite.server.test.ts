@@ -56,7 +56,11 @@ vi.mock("./review.server", () => ({
   getStoreReviews: (...args: unknown[]) => getStoreReviewsMock(...(args as [])),
 }));
 
-vi.mock("./review.shared", () => ({ ReviewStatus: { APPROVED: "APPROVED", PENDING: "PENDING" } }));
+vi.mock("./review.shared", () => ({
+  ReviewStatus: { APPROVED: "APPROVED", PENDING: "PENDING" },
+  isRewardedReview: (review: { reward?: { status: string } | null }) =>
+    review.reward?.status === "issued" || review.reward?.status === "pending",
+}));
 
 interface FakeStoreAiSummary {
   summary: string;
@@ -285,6 +289,7 @@ describe("getReviewSiteData — public payload must never carry private fields",
         "rating",
         "reviewerName",
         "title",
+        "rewarded",
         "verifiedPurchase",
       ].sort(),
     );

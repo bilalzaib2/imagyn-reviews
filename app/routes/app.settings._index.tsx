@@ -152,8 +152,8 @@ function LegacySettingsOverviewPage() {
           action={{ label: "Configure", href: "/app/settings/productGroups" }}
         />
         <ActionCard
-          title="Trust & Certification"
-          description="Real-time verification of how trustworthy your store looks to shoppers, calculated from your own store data."
+          title="Imagyn Certified"
+          description="Four requirements checked from your store data every day, and whether shoppers see the result."
           action={{ label: "View", href: "/app/settings/trust" }}
         />
         <ActionCard

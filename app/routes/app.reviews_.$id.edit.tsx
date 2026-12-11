@@ -49,7 +49,6 @@ const parseValues = (formData: FormData): ReviewFormValues => ({
   reviewerName: String(formData.get("reviewerName") || ""),
   reviewerEmail: String(formData.get("reviewerEmail") || ""),
   reviewerLocation: String(formData.get("reviewerLocation") || ""),
-  verifiedPurchase: formData.get("verifiedPurchase") === "true",
   featured: formData.get("featured") === "true",
 });
 
@@ -75,13 +74,10 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     const existingReview = await getReview(reviewId);
 
     const updated = await updateReview(store.id, reviewId, {
-      rating: values.rating,
       title: values.title || null,
       content: values.content,
-      reviewerName: values.reviewerName,
       reviewerEmail: values.reviewerEmail || null,
       reviewerLocation: values.reviewerLocation || null,
-      verifiedPurchase: values.verifiedPurchase,
       featured: values.featured,
     });
 
@@ -115,7 +111,6 @@ export default function EditReviewPage() {
     reviewerName: review?.reviewerName ?? "",
     reviewerEmail: review?.reviewerEmail ?? "",
     reviewerLocation: review?.reviewerLocation ?? "",
-    verifiedPurchase: review?.verifiedPurchase ?? false,
     featured: review?.featured ?? false,
   }));
 
@@ -132,7 +127,6 @@ export default function EditReviewPage() {
     formData.set("reviewerName", values.reviewerName);
     formData.set("reviewerEmail", values.reviewerEmail);
     formData.set("reviewerLocation", values.reviewerLocation);
-    formData.set("verifiedPurchase", String(values.verifiedPurchase));
     formData.set("featured", String(values.featured));
     fetcher.submit(formData, { method: "post" });
   };
@@ -169,6 +163,7 @@ export default function EditReviewPage() {
             <Card>
               <ReviewForm
                 mode="edit"
+                verifiedPurchase={review.verifiedPurchase}
                 products={products}
                 values={values}
                 onChange={handleChange}

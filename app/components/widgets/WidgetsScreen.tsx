@@ -5,6 +5,7 @@ import { WIDGET_CARDS, inAppEditorHref, type WidgetCardDef } from "./widgetCatal
 import { themeEditorHref } from "../../services/themeEditorLink.shared";
 import styles from "../../styles/app.widgets.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
+import { AppLink } from "../ui/AppLink";
 
 type InstallState = "installed" | "not-installed" | "blocked" | "unknown";
 
@@ -20,9 +21,23 @@ export interface WidgetsScreenData {
   error: string | null;
   canUseVideoReviewsCarousel: boolean;
   installStatus: Partial<Record<string, InstallStatus>>;
+  /** The store's Imagyn Certified status, shown on the Trust Badge card; null if never checked. */
+  certificationStatus?: string | null;
   /** The app's public client id, for the theme-editor deep links. */
   apiKey: string;
 }
+
+// What the Trust Badge card says about the store itself. The card's artwork shows the
+// certified seal, so the store's real status sits beside it: a store that is not certified
+// must not read the artwork as a promise.
+const CERTIFICATION_NOTE: Record<string, string> = {
+  certified: "Your store is Imagyn Certified, so shoppers see the seal.",
+  at_risk: "A certification requirement is failing, so shoppers see the rating without the seal.",
+  not_certified: "Your store isn't certified yet, so shoppers see the rating without the seal.",
+  pending: "Certification is still being checked, so shoppers see the rating without the seal.",
+  needs_permission: "Certification needs a Shopify permission first, so shoppers see the rating without the seal.",
+  paused: "You've hidden the badge on your storefront.",
+};
 
 const STATE_LABEL: Record<InstallState, string> = {
   installed: "On your storefront",
@@ -39,7 +54,7 @@ const STATE_TONE: Record<InstallState, "success" | "neutral" | "warning"> = {
 };
 
 export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
-  const { error, canUseVideoReviewsCarousel, installStatus, apiKey } = data;
+  const { error, canUseVideoReviewsCarousel, installStatus, apiKey, certificationStatus } = data;
 
   const location = useLocation();
   const navigation = useNavigation();
@@ -50,6 +65,8 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
   const installedCount = WIDGET_CARDS.filter(
     (card) => installStatus[card.key]?.state === "installed",
   ).length;
+  const blockedReason =
+    WIDGET_CARDS.map((card) => installStatus[card.key]).find((status) => status?.state === "blocked")?.reason ?? null;
 
   return (
     <s-page heading="Widgets" inlineSize="large">
@@ -82,11 +99,18 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
       ) : (
         <>
           <s-section>
-            <p className={styles.summary}>
-              {installedCount === 0
-                ? "None detected on your storefront yet."
-                : `${installedCount} of ${WIDGET_CARDS.length} detected on your storefront.`}
-            </p>
+            {blockedReason ? (
+              // Said once for the page. It used to be repeated under seven cards.
+              <s-banner tone="info" heading="Your storefront can't be checked right now">
+                <s-paragraph>{blockedReason} Check what&apos;s placed in the Theme Editor.</s-paragraph>
+              </s-banner>
+            ) : (
+              <p className={styles.summary}>
+                {installedCount === 0
+                  ? "None detected on your storefront yet."
+                  : `${installedCount} of ${WIDGET_CARDS.length} detected on your storefront.`}
+              </p>
+            )}
           </s-section>
 
           <ul className={styles.grid}>
@@ -98,6 +122,14 @@ export function WidgetsScreen({ data }: { data: WidgetsScreenData }) {
                 search={appContextSearch(location.search)}
                 locked={Boolean(card.requiresPro) && !canUseVideoReviewsCarousel}
                 apiKey={apiKey}
+                pageExplainsBlocked={Boolean(blockedReason)}
+                certificationNote={
+                  card.key === "trust-badge"
+                    ? certificationStatus
+                      ? (CERTIFICATION_NOTE[certificationStatus] ?? null)
+                      : "Certification hasn't been checked yet, so shoppers see the rating without the seal."
+                    : null
+                }
               />
             ))}
           </ul>
@@ -113,12 +145,16 @@ function WidgetCard({
   search,
   locked,
   apiKey,
+  pageExplainsBlocked,
+  certificationNote,
 }: {
   card: WidgetCardDef;
   apiKey: string;
   status?: InstallStatus;
   search: string;
   locked: boolean;
+  pageExplainsBlocked: boolean;
+  certificationNote: string | null;
 }) {
   const Artwork = card.blockHandle ? WIDGET_ARTWORK[card.blockHandle] : undefined;
   const state = status?.state;
@@ -152,6 +188,15 @@ function WidgetCard({
 
         <p className={styles.cardDescription}>{card.description}</p>
 
+        {certificationNote ? (
+          <p className={styles.statusNote}>
+            {certificationNote}{" "}
+            <AppLink to="/app/settings/trust" className={styles.inlineLink}>
+              See the requirements
+            </AppLink>
+          </p>
+        ) : null}
+
         {/* Install state is never asserted without evidence. `installDetectable: false` means
             the app has no marker for this block at all — which is a different thing from
             having looked and not found it, and saying "Not added yet" there would be a claim
@@ -162,7 +207,9 @@ function WidgetCard({
           ) : state ? (
             <>
               <s-badge tone={STATE_TONE[state]}>{STATE_LABEL[state]}</s-badge>
-              {status?.reason ? <span className={styles.statusNote}>{status.reason}</span> : null}
+              {status?.reason && !(state === "blocked" && pageExplainsBlocked) ? (
+                <span className={styles.statusNote}>{status.reason}</span>
+              ) : null}
             </>
           ) : (
             <span className={styles.statusNote}>Not checked yet.</span>

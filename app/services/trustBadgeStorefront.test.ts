@@ -19,7 +19,7 @@ const liquid = readFileSync(join(EXT, "blocks", "trust_badge.liquid"), "utf8");
 const schema = JSON.parse(liquid.split("{% schema %}")[1].split("{% endschema %}")[0]);
 const setting = (id: string) => schema.settings.find((entry: { id?: string }) => entry.id === id);
 
-describe("the Verified Store seal", () => {
+describe("the Imagyn Certified seal", () => {
   it("is a choice in the Theme Editor, defaulting to the existing pill", () => {
     // Defaulting to the pill keeps every block already placed on a live store looking exactly
     // as it did; a merchant opts into the seal.
@@ -30,8 +30,27 @@ describe("the Verified Store seal", () => {
   it("renders only for a store that is certified now, with the certification mark on", () => {
     expect(js).toMatch(/if \(look\.design === "seal" && isCertified && look\.showCertification\) \{\s*html = renderSeal\(trust, attributes\);\s*\} else \{/);
     // Its claim lines never vary with anything but the real figures.
-    expect(js).toContain('<span class="imagyn-trust-seal__title">Verified Store</span>');
-    expect(js).toContain('<span class="imagyn-trust-seal__subline">Certified by Imagyn</span>');
+    expect(js).toContain('<span class="imagyn-trust-seal__title">Imagyn Certified</span>');
+    // The subline is when it was last checked, never a static claim of who certifies.
+    expect(js).toContain(`'<span class="imagyn-trust-seal__subline">Checked ' + escapeHtml(checked)`);
+    expect(js).not.toContain("Verified Store");
+    expect(js).not.toContain("Certified by Imagyn");
+  });
+
+  // Certification is described only to shoppers of a store that holds it, and says who issues it.
+  it("explains certification only for a certified store, and says it is the reviews software's own mark", () => {
+    expect(js).toContain("if (isCertified && trust.pillars && trust.pillars.length > 0) {");
+    expect(js).toContain("This is not a certification by Shopify, a government or an independent consumer body.");
+  });
+
+  it("labels the histogram as verified buyers only, matching the figures beside it", () => {
+    expect(js).toContain("Ratings from verified buyers");
+    expect(js).not.toContain("Rating distribution");
+  });
+
+  it("no longer claims every verified review was confirmed by order data", () => {
+    expect(js).not.toContain("confirmed by Shopify order data");
+    expect(js).toContain("The store can't add the mark itself.");
   });
 
   it("is never shown without verified reviews, or while certification is paused", () => {
@@ -94,5 +113,20 @@ describe("the details panel", () => {
   it("gives video controls and escapes media URLs", () => {
     expect(js).toContain("controls preload=\"metadata\"");
     expect(js).toContain("escapeHtml(item.url)");
+  });
+});
+
+// Found 2026-12-12: trust-badge.js held ImagynShared.renderHistogram in a variable and called it
+// bare, and the histogram read `this.renderStars` — so opening the Trust Badge threw and its
+// details panel never rendered on any live store. Neither half may come back.
+describe("the details panel can open", () => {
+  it("the shared histogram never depends on its receiver", () => {
+    const shared = readFileSync(join(process.cwd(), "extensions", "imagyn-review-widgets", "assets", "imagyn-appearance.js"), "utf8");
+    expect(shared).not.toMatch(/\bthis\.\w+\(/);
+  });
+
+  it("the badge calls the histogram through ImagynShared", () => {
+    expect(js).not.toContain("var renderHistogram = window.ImagynShared.renderHistogram;");
+    expect(js).toContain("return window.ImagynShared.renderHistogram(ratingCounts, options);");
   });
 });

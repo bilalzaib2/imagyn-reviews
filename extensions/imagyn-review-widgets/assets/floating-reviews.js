@@ -101,6 +101,7 @@
     }
 
     html += '<p class="imagyn-floating-reviews__review-body">' + escapeHtml(review.content) + "</p>";
+    html += (window.ImagynShared.renderRewardNote ? window.ImagynShared.renderRewardNote(review) : "");
 
     if (visibility.media) {
       html += renderMedia(review.media);

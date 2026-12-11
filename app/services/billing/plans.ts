@@ -97,9 +97,8 @@ export const PLANS: Record<PlanId, Plan> = {
       // canUseVideoReviewsCarousel, enforced in api.reviews.video-carousel.tsx.
       { label: "Branded email sender name" },
       { label: "Video Reviews Carousel widget" },
-      { label: "Advanced email styling", comingSoon: true },
-      // No differentiated analytics beyond the dashboard every plan already sees.
-      { label: "Advanced analytics", comingSoon: true },
+      // "Advanced email styling" and "Advanced analytics" were listed here as "Coming soon"
+      // until 2026-12-12. A paid plan lists only what a subscriber gets today.
       { label: "Custom branding" },
       { label: "Multiple widget themes" },
       { label: "Brand Studio" },

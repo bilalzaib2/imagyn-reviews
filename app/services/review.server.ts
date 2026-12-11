@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { ReviewMediaType } from "@prisma/client";
 import prisma from "../db.server";
 import { maybeAutoRegenerateAiSummary, maybeAutoRegenerateStoreAiSummary } from "./aiSummary.server";
-import { HelpfulVoteValue, LIVE_REVIEW, parseReviewHideReason, ReviewStatus, type ReviewHideReasonId } from "./review.shared";
+import { HelpfulVoteValue, LIVE_REVIEW, isRewardedReview, parseReviewHideReason, ReviewStatus, type ReviewHideReasonId } from "./review.shared";
 import { getStorePermissions, PermissionError } from "./permissions";
 import { getStoreById } from "./store.server";
 import { evaluateAndIssueReward } from "./rewards.server";
@@ -103,22 +103,43 @@ export interface CreateReviewInput {
   sourceVerified?: boolean | null;
 }
 
+// What a merchant may change after a review exists. Deliberately excludes the rating, the
+// reviewer's name and the verified-purchase flag: those are the customer's own statement and
+// the app's own evidence, and a store that could rewrite them could manufacture or soften
+// reviews. Verified Buyer is decided only where a review is created from an order-linked
+// request (r.$token.tsx); no edit path can set or clear it.
 export interface UpdateReviewInput {
   productId?: string;
-  rating?: number;
   title?: string | null;
   content?: string;
-  reviewerName?: string;
   reviewerEmail?: string | null;
   reviewerLocation?: string | null;
-  verifiedPurchase?: boolean;
   featured?: boolean;
   photoUrls?: string | null;
 }
 
-function validateReviewInput(input: { rating: number; content: string; reviewerName: string }) {
+// Server-side ceilings for every path that writes review text. The forms cap what a person
+// types; these stop a hand-made POST from storing megabytes of text. Generous on purpose:
+// Judge.me's limits are 5,000 (body) and 100 (title), so a review migrated from it always fits.
+export const REVIEW_CONTENT_MAX_LENGTH = 10_000;
+export const REVIEW_TITLE_MAX_LENGTH = 200;
+export const REVIEWER_NAME_MAX_LENGTH = 100;
+
+function validateReviewInput(input: { rating: number; content: string; reviewerName: string; title?: string | null }) {
   if (!Number.isInteger(input.rating) || input.rating < RATING_MIN || input.rating > RATING_MAX) {
     throw new Error("Rating must be a whole number between 1 and 5.");
+  }
+
+  if (input.content && input.content.trim().length > REVIEW_CONTENT_MAX_LENGTH) {
+    throw new Error(`Review content can be at most ${REVIEW_CONTENT_MAX_LENGTH.toLocaleString("en-US")} characters.`);
+  }
+
+  if (input.title && input.title.trim().length > REVIEW_TITLE_MAX_LENGTH) {
+    throw new Error(`Review title can be at most ${REVIEW_TITLE_MAX_LENGTH} characters.`);
+  }
+
+  if (input.reviewerName && input.reviewerName.trim().length > REVIEWER_NAME_MAX_LENGTH) {
+    throw new Error(`Reviewer name can be at most ${REVIEWER_NAME_MAX_LENGTH} characters.`);
   }
 
   if (!input.reviewerName || input.reviewerName.trim().length === 0) {
@@ -331,6 +352,8 @@ export interface FeaturedReview {
   id: string;
   reviewerName: string;
   verifiedPurchase: boolean;
+  /** Earned a Review Reward; shown to shoppers (see isRewardedReview). */
+  rewarded: boolean;
   rating: number;
   title: string | null;
   content: string;
@@ -393,6 +416,7 @@ export async function getFeaturedReviews(storeId: string, limit = 12): Promise<F
     id: review.id,
     reviewerName: review.reviewerName,
     verifiedPurchase: review.verifiedPurchase,
+    rewarded: isRewardedReview(review),
     rating: review.rating,
     title: review.title,
     content: review.content,
@@ -431,7 +455,9 @@ export async function getVideoReviews(storeId: string, limit = 12): Promise<Feat
   const rows = await prisma.review.findMany({
     where: {
       storeId,
-      deletedAt: null,
+      // LIVE_REVIEW, like every other public read: an archived review is off the storefront
+      // even while its status stays APPROVED.
+      ...LIVE_REVIEW,
       status: ReviewStatus.APPROVED,
       media: { some: { type: ReviewMediaType.VIDEO } },
     },
@@ -446,6 +472,7 @@ export async function getVideoReviews(storeId: string, limit = 12): Promise<Feat
     id: review.id,
     reviewerName: review.reviewerName,
     verifiedPurchase: review.verifiedPurchase,
+    rewarded: isRewardedReview(review),
     rating: review.rating,
     title: review.title,
     content: review.content,
@@ -821,11 +848,14 @@ export async function createReview(storeId: string, data: CreateReviewInput) {
 export async function updateReview(storeId: string, id: string, data: UpdateReviewInput) {
   const existing = await requireReview(storeId, id);
 
-  const nextRating = data.rating ?? existing.rating;
   const nextContent = data.content ?? existing.content;
-  const nextReviewerName = data.reviewerName ?? existing.reviewerName;
 
-  validateReviewInput({ rating: nextRating, content: nextContent, reviewerName: nextReviewerName });
+  validateReviewInput({
+    rating: existing.rating,
+    content: nextContent,
+    reviewerName: existing.reviewerName,
+    title: data.title !== undefined ? data.title : null,
+  });
 
   let nextProductId = existing.productId;
   let nextProductTitle = existing.productTitle;
@@ -851,13 +881,10 @@ export async function updateReview(storeId: string, id: string, data: UpdateRevi
     data: {
       productId: nextProductId,
       productTitle: nextProductTitle,
-      rating: nextRating,
       content: nextContent.trim(),
-      reviewerName: nextReviewerName.trim(),
       ...(data.title !== undefined ? { title: data.title?.trim() || null } : {}),
       ...(data.reviewerEmail !== undefined ? { reviewerEmail: data.reviewerEmail?.trim() || null } : {}),
       ...(data.reviewerLocation !== undefined ? { reviewerLocation: data.reviewerLocation?.trim() || null } : {}),
-      ...(data.verifiedPurchase !== undefined ? { verifiedPurchase: data.verifiedPurchase } : {}),
       ...(data.featured !== undefined ? { featured: data.featured } : {}),
       ...(data.photoUrls !== undefined ? { photoUrls: data.photoUrls } : {}),
     },
@@ -1412,4 +1439,83 @@ export function rankByHelpfulness<T extends { helpfulCount: number; notHelpfulCo
   reviews: T[],
 ): T[] {
   return [...reviews].sort((a, b) => helpfulnessScore(b) - helpfulnessScore(a));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Storefront Product Reviews: one page of a product's (or product group's) published reviews.
+//
+// The widget used to receive the latest 50 reviews and page through them in the browser, so a
+// product's 51st review could never be read on the storefront. This pages on the server.
+
+export type StorefrontReviewSort = "recent" | "helpful" | "highest" | "lowest";
+/** A star rating ("1"–"5") or "media" (reviews with photos or video). */
+export type StorefrontReviewFilter = "" | "1" | "2" | "3" | "4" | "5" | "media";
+
+export const STOREFRONT_REVIEW_PAGE_MAX = 50;
+// "Most helpful" is a Wilson-score ranking that cannot run in SQL, so it ranks this many of
+// the most recent reviews in memory. Products past this size page through the rest by recency.
+const HELPFUL_RANKING_WINDOW = 1000;
+
+export function parseStorefrontReviewSort(value: string | null): StorefrontReviewSort {
+  return value === "helpful" || value === "highest" || value === "lowest" ? value : "recent";
+}
+
+export function parseStorefrontReviewFilter(value: string | null): StorefrontReviewFilter {
+  return value === "media" || (value !== null && /^[1-5]$/.test(value)) ? (value as StorefrontReviewFilter) : "";
+}
+
+export async function getStorefrontProductReviewPage(
+  productIds: string[],
+  options: { sort: StorefrontReviewSort; filter: StorefrontReviewFilter; offset: number; limit: number },
+): Promise<{ reviews: ReviewWithProduct[]; total: number; hasMore: boolean }> {
+  const limit = Math.min(Math.max(1, Math.floor(options.limit)), STOREFRONT_REVIEW_PAGE_MAX);
+  const offset = Math.max(0, Math.floor(options.offset));
+
+  const where: Prisma.ReviewWhereInput = {
+    productId: { in: productIds },
+    ...LIVE_REVIEW,
+    status: ReviewStatus.APPROVED,
+    ...(options.filter === "media"
+      ? { media: { some: {} } }
+      : options.filter
+        ? { rating: Number(options.filter) }
+        : {}),
+  };
+
+  const total = await prisma.review.count({ where });
+
+  if (options.sort === "helpful") {
+    const window = await prisma.review.findMany({
+      where,
+      include: reviewInclude,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: HELPFUL_RANKING_WINDOW,
+    });
+    const ranked = rankByHelpfulness(window);
+    // A page that starts inside the ranked window comes from it, even if that makes it short,
+    // so no review appears twice across the boundary.
+    if (offset < ranked.length || ranked.length < HELPFUL_RANKING_WINDOW) {
+      const page = ranked.slice(offset, offset + limit);
+      return { reviews: page, total, hasMore: offset + page.length < total };
+    }
+    // Past the ranked window: continue by recency, which is the window's own order.
+    const rest = await prisma.review.findMany({
+      where,
+      include: reviewInclude,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: offset,
+      take: limit,
+    });
+    return { reviews: rest, total, hasMore: offset + rest.length < total };
+  }
+
+  const orderBy: Prisma.ReviewOrderByWithRelationInput[] =
+    options.sort === "highest"
+      ? [{ rating: "desc" }, { createdAt: "desc" }, { id: "desc" }]
+      : options.sort === "lowest"
+        ? [{ rating: "asc" }, { createdAt: "desc" }, { id: "desc" }]
+        : [{ createdAt: "desc" }, { id: "desc" }];
+
+  const reviews = await prisma.review.findMany({ where, include: reviewInclude, orderBy, skip: offset, take: limit });
+  return { reviews, total, hasMore: offset + reviews.length < total };
 }

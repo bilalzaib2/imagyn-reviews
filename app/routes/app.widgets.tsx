@@ -18,6 +18,7 @@ import { getDefaultAppearanceTokens, type AppearanceTokens } from "../services/a
 import { widgetService } from "../services/widget.server";
 import { getDefaultWidgetSettings, type WidgetSettings, type WidgetType } from "../services/widget.shared";
 import type { WidgetRecord } from "../services/widget.server";
+import { getTrustCertification } from "../services/trustCertification.server";
 import { detectWidgetInstallStatus, type WidgetInstallKey, type WidgetInstallStatus } from "../services/widgetInstallDetection.server";
 import { WIDGET_CARDS, inAppEditorHref, type WidgetCardDef } from "../components/widgets/widgetCatalog.shared";
 import { themeEditorHref } from "../services/themeEditorLink.shared";
@@ -48,6 +49,9 @@ type LoaderData = {
   proPlan: { name: string; price: number; currencyCode: string };
   appearanceTokens: AppearanceTokens;
   installStatus: Record<WidgetInstallKey, WidgetInstallStatus>;
+  /** The store's Imagyn Certified status ("paused" when hidden by the merchant), or null when
+   *  it has never been checked. Shown on the Trust Badge card. */
+  certificationStatus: string | null;
   apiKey: string;
 };
 
@@ -140,11 +144,14 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     // Detection hits the merchant's own live storefront (see widgetInstallDetection.server.ts)
     // — kept out of the main Promise.all and given its own catch so a slow/unreachable
     // storefront degrades to "unknown" for every widget instead of failing the whole page.
-    const [widgets, permissions, appearanceTokens, installStatus] = await Promise.all([
+    const [widgets, permissions, appearanceTokens, installStatus, trust] = await Promise.all([
       widgetService.listWidgets(store.id),
       getStorePermissions(store.id),
       getStorefrontAppearance(store.id),
       detectWidgetInstallStatus(session.shop, store.id).catch(() => fallbackInstallStatus),
+      // Cache read only; the Trust Badge card states the store's real certification status
+      // instead of letting its artwork imply one.
+      getTrustCertification(store.id).catch(() => null),
     ]);
 
     return {
@@ -156,6 +163,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       proPlan: proPlanSummary(),
       appearanceTokens,
       installStatus,
+      certificationStatus: trust ? (trust.paused ? "paused" : trust.status) : null,
       // The app's public client id (also in every admin page's App Bridge tag); builds the
       // theme-editor deep links (themeEditorLink.shared.ts).
       apiKey: process.env.SHOPIFY_API_KEY || "",
@@ -170,6 +178,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
       proPlan: proPlanSummary(),
       appearanceTokens: getDefaultAppearanceTokens(),
       installStatus: fallbackInstallStatus,
+      certificationStatus: null,
       apiKey: process.env.SHOPIFY_API_KEY || "",
     };
   }

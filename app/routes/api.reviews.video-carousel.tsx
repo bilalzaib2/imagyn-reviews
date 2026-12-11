@@ -137,6 +137,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       // Public trust signals only. reviewerEmail, reviewerLocation, moderation fields and
       // every other internal column stay server-side — same rule api.reviews.tsx follows.
       verifiedPurchase: review.verifiedPurchase,
+      rewarded: review.rewarded,
       rating: review.rating,
       title: review.title,
       content: review.content,

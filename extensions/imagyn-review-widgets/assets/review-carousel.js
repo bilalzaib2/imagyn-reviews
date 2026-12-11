@@ -314,6 +314,7 @@
       html += '<p class="imagyn-review-card__title">' + escapeHtml(review.title) + "</p>";
     }
     html += '<p class="imagyn-review-card__body">' + escapeHtml(review.content) + "</p>";
+    html += (window.ImagynShared.renderRewardNote ? window.ImagynShared.renderRewardNote(review) : "");
 
     if (settings.showRating) {
       html += '<span class="imagyn-review-card__stars" aria-hidden="true">' + renderStars(review.rating) + "</span>";

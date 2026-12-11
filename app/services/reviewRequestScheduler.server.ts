@@ -3,6 +3,7 @@ import { enqueueReminderDispatch, enqueueReviewRequestDispatch } from "./reviewR
 import { reviewRequestService, type ReminderType } from "./review-request.server";
 import { emailSuppressionService } from "./emailSuppression.server";
 import { getStorePermissions } from "./permissions";
+import { runTrustCertificationSweep } from "./trustCertification.server";
 
 // This process (react-router-serve) stays alive on Railway between requests — the same
 // assumption productSync.server.ts's fire-and-forget catalog sync already relies on — so a
@@ -433,6 +434,8 @@ export interface SchedulerRunSummary {
   requests: { due: number; dispatched: number } | null;
   reminders: { due: number; dispatched: number; claimLeaks: number } | null;
   retention: { storesProcessed: number; redacted: number } | null;
+  /** Imagyn Certified rechecks, run at most hourly; null on ticks that skipped it. */
+  trust: { due: number; rechecked: number; failed: number } | null;
   /** Which sweeps threw. Empty on a fully successful pass. */
   errors: string[];
 }
@@ -440,6 +443,9 @@ export interface SchedulerRunSummary {
 // How many consecutive do-nothing sweeps pass before a heartbeat is logged anyway, so an
 // idle but healthy scheduler still proves it is alive. 12 x 5min = hourly.
 const IDLE_TICKS_PER_HEARTBEAT = 12;
+
+const TRUST_SWEEP_EVERY_MS = 60 * 60 * 1000;
+let lastTrustSweepAt = 0;
 
 let lastRun: SchedulerRunSummary | null = null;
 let idleTicks = 0;
@@ -487,6 +493,7 @@ export function startReviewRequestScheduler(): void {
       requests: null,
       reminders: null,
       retention: null,
+      trust: null,
       errors: [],
     };
 
@@ -521,6 +528,17 @@ export function startReviewRequestScheduler(): void {
       status.errors.push("retention");
       console.error("[reviewRequestScheduler] Retention purge sweep failed:", error);
     }
+    // Imagyn Certified is monitored continuously, not only when a merchant opens the app.
+    // Hourly is plenty: each store is due once a day and a sweep takes ten at a time.
+    if (startedAt.getTime() - lastTrustSweepAt >= TRUST_SWEEP_EVERY_MS) {
+      lastTrustSweepAt = startedAt.getTime();
+      try {
+        status.trust = await runTrustCertificationSweep(startedAt);
+      } catch (error) {
+        status.errors.push("trust");
+        console.error("[reviewRequestScheduler] Trust certification sweep failed:", error);
+      }
+    }
 
     lastRun = status;
 
@@ -536,6 +554,7 @@ export function startReviewRequestScheduler(): void {
       (status.reminders?.dispatched ?? 0) > 0 ||
       (status.reminders?.claimLeaks ?? 0) > 0 ||
       (status.retention?.redacted ?? 0) > 0 ||
+      (status.trust?.due ?? 0) > 0 ||
       status.errors.length > 0;
 
     idleTicks = didWork ? 0 : idleTicks + 1;
@@ -550,6 +569,7 @@ export function startReviewRequestScheduler(): void {
           ((status.reminders?.claimLeaks ?? 0) > 0 ? ` LEAKED=${status.reminders?.claimLeaks}` : "") +
           `; ` +
           `retention stores=${status.retention?.storesProcessed ?? 0} redacted=${status.retention?.redacted ?? 0}` +
+          (status.trust ? `; trust rechecked=${status.trust.rechecked} failed=${status.trust.failed}` : "") +
           (status.errors.length ? `; FAILED: ${status.errors.join(",")}` : ""),
       );
     }

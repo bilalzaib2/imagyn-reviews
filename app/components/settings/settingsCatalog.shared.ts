@@ -113,11 +113,11 @@ export const SETTINGS_ENTRIES: SettingsEntry[] = [
   },
   {
     key: "trust",
-    title: "Trust & certification",
-    description: "How trustworthy your store looks to shoppers, calculated from your own store data.",
+    title: "Imagyn Certified",
+    description: "Four requirements checked from your store data every day, and whether shoppers see the result.",
     href: "/app/settings/trust",
     group: "storefront",
-    keywords: ["badge", "certified", "verified", "pillars"],
+    keywords: ["badge", "certified", "certification", "trust", "verified", "requirements"],
   },
   {
     key: "billing",

@@ -280,7 +280,10 @@
       for (var value = 5; value >= 1; value--) {
         var count = ratingCounts[value] || 0;
         var fillPercent = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0;
-        var label = starLabels ? this.renderStars(value) : String(value);
+        // Not `this.renderStars`: a caller holding this function in a variable (trust-badge.js
+        // did) calls it without a receiver, which threw and left the Trust Badge's details
+        // panel empty on every live store.
+        var label = starLabels ? window.ImagynShared.renderStars(value) : String(value);
 
         rows +=
           '<div class="imagyn-histogram__row">' +
@@ -329,6 +332,13 @@
         '<span class="imagyn-review-card__verified-label">Verified Buyer</span>' +
         "</span>"
       );
+    },
+    // Disclosure for a review that earned a Review Reward (the review's `rewarded` flag). Plain
+    // words, no icon: an incentive must be stated, not decorated. Same line on every widget.
+    renderRewardNote: function (review) {
+      return review && review.rewarded
+        ? '<p class="imagyn-review-card__reward">Received a reward for this review</p>'
+        : "";
     },
     // The "Loved" and "Could improve" lists stored with an AI summary (its positives and
     // negatives, generated from the same approved reviews). Draws only what exists: an empty

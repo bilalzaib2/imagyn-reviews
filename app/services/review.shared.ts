@@ -68,6 +68,14 @@ export function reviewHideReasonLabel(id: unknown): string | null {
  */
 export const LIVE_REVIEW = { deletedAt: null, archivedAt: null } as const;
 
+/** Whether a review earned (or is earning) a Review Reward. Shoppers are told: an incentive
+ *  given for a review must be disclosed (FTC 16 CFR 465; UK DMCC Act), and stores must not be
+ *  able to present rewarded reviews as unprompted. "pending" counts because the reward was
+ *  already promised when the customer wrote the review. */
+export function isRewardedReview(review: { reward?: { status: string } | null }): boolean {
+  return review.reward?.status === "issued" || review.reward?.status === "pending";
+}
+
 export const HelpfulVoteValue = {
   HELPFUL: "HELPFUL",
   NOT_HELPFUL: "NOT_HELPFUL",

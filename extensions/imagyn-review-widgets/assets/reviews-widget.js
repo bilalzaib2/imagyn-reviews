@@ -694,13 +694,17 @@
     );
   }
 
-  function renderList(listEl, data, s, visibleCount, onLoadMore) {
+  function renderList(listEl, data, s, visibleCount, state, onLoadMore) {
     var reviews = data.reviews || [];
     var visibleReviews = reviews.slice(0, visibleCount);
+    var pagination = data.pagination || null;
+    var filtered = Boolean(state && state.filter);
 
     var listHtml;
     if (reviews.length === 0) {
-      listHtml = '<p class="imagyn-reviews__empty">No reviews yet.</p>';
+      listHtml = filtered
+        ? '<p class="imagyn-reviews__empty">No reviews match this filter.</p>'
+        : '<p class="imagyn-reviews__empty">No reviews yet.</p>';
     } else {
       listHtml =
         '<ul class="imagyn-reviews__list">' +
@@ -727,6 +731,7 @@
                 ? '<p class="imagyn-review-card__title">' + escapeHtml(review.title) + "</p>"
                 : "") +
               '<p class="imagyn-review-card__body">' + escapeHtml(review.content) + "</p>" +
+              window.ImagynShared.renderRewardNote(review) +
               renderReviewMedia(review) +
               renderMerchantReply(review) +
               '<div class="imagyn-review-card__footer">' + renderHelpfulRow(review) + "</div>" +
@@ -736,10 +741,18 @@
           .join("") +
         "</ul>";
 
-      if (s.showLoadMoreButton !== false && visibleReviews.length < reviews.length) {
-        listHtml += '<button type="button" class="imagyn-reviews__load-more" data-imagyn-load-more>Load more</button>';
+      var moreOnServer = Boolean(pagination && pagination.hasMore);
+      if (s.showLoadMoreButton !== false && (visibleReviews.length < reviews.length || moreOnServer)) {
+        listHtml += '<button type="button" class="imagyn-reviews__load-more" data-imagyn-load-more>Load more reviews</button>';
       }
     }
+
+    // How much of the list is showing, announced politely when it changes.
+    var total = pagination ? pagination.total : reviews.length;
+    listHtml +=
+      '<p class="imagyn-visually-hidden" role="status" aria-live="polite">' +
+      (reviews.length === 0 ? "" : "Showing " + visibleReviews.length + " of " + total + (total === 1 ? " review" : " reviews")) +
+      "</p>";
 
     listEl.innerHTML = listHtml;
 
@@ -829,25 +842,50 @@
       });
   }
 
-  // "Filters & Sorting" in the section hierarchy — chip-based Filters aren't built yet
-  // anywhere in this app (per STOREFRONT_DESIGN_SYSTEM.md, still a documented future
-  // component), so this is Sorting alone today; the wrapper and heading stay so Filters can
-  // land here later without moving anything else.
-  function renderSortControl(sortEl, currentSort, onChange) {
+  // Sort and filter, both answered by the server (api.reviews.tsx pages and filters), so they
+  // apply to every published review of the product, not only to the ones already loaded.
+  var SORT_OPTIONS = [
+    ["recent", "Most recent"],
+    ["helpful", "Most helpful"],
+    ["highest", "Highest rating"],
+    ["lowest", "Lowest rating"],
+  ];
+  var FILTER_OPTIONS = [
+    ["", "All reviews"],
+    ["5", "5 stars"],
+    ["4", "4 stars"],
+    ["3", "3 stars"],
+    ["2", "2 stars"],
+    ["1", "1 star"],
+    ["media", "With photos or video"],
+  ];
+
+  function renderOptions(options, current) {
+    return options
+      .map(function (option) {
+        return '<option value="' + option[0] + '"' + (option[0] === current ? " selected" : "") + ">" + option[1] + "</option>";
+      })
+      .join("");
+  }
+
+  function renderSortControl(sortEl, state, onChange) {
     sortEl.innerHTML =
       '<div class="imagyn-reviews__filters-row">' +
-      '<p class="imagyn-ratings-section__label">Filters &amp; Sorting</p>' +
+      '<label class="imagyn-reviews__sort">' +
+      '<span class="imagyn-reviews__sort-label">Show</span>' +
+      '<select class="imagyn-reviews__sort-select" data-imagyn-filter-select>' + renderOptions(FILTER_OPTIONS, state.filter) + "</select>" +
+      "</label>" +
       '<label class="imagyn-reviews__sort">' +
       '<span class="imagyn-reviews__sort-label">Sort by</span>' +
-      '<select class="imagyn-reviews__sort-select" data-imagyn-sort-select>' +
-      '<option value="recent"' + (currentSort === "recent" ? " selected" : "") + ">Most Recent</option>" +
-      '<option value="helpful"' + (currentSort === "helpful" ? " selected" : "") + ">Most Helpful</option>" +
-      "</select>" +
+      '<select class="imagyn-reviews__sort-select" data-imagyn-sort-select>' + renderOptions(SORT_OPTIONS, state.sort) + "</select>" +
       "</label>" +
       "</div>";
 
     sortEl.querySelector("[data-imagyn-sort-select]").addEventListener("change", function (event) {
-      onChange(event.target.value);
+      onChange({ sort: event.target.value, filter: state.filter });
+    });
+    sortEl.querySelector("[data-imagyn-filter-select]").addEventListener("change", function (event) {
+      onChange({ sort: state.sort, filter: event.target.value });
     });
   }
 
@@ -882,12 +920,27 @@
       }
     });
 
-    function fetchAndRender(sort) {
+    // The server pages in batches of PAGE_BATCH; the list shows `pageSize` at a time and asks
+    // the server for the next batch only when the shopper has reached the end of what is loaded.
+    var PAGE_BATCH = 50;
+
+    function endpointFor(state, offset) {
+      return (
+        baseEndpoint +
+        "&visitorId=" + encodeURIComponent(visitorId) +
+        "&sort=" + encodeURIComponent(state.sort) +
+        "&filter=" + encodeURIComponent(state.filter) +
+        "&offset=" + offset +
+        "&limit=" + PAGE_BATCH
+      );
+    }
+
+    function fetchAndRender(state) {
       if (summaryEl) {
         renderSummarySkeleton(summaryEl);
       }
 
-      var endpoint = baseEndpoint + "&visitorId=" + encodeURIComponent(visitorId) + "&sort=" + encodeURIComponent(sort);
+      var endpoint = endpointFor(state, 0);
 
       fetch(endpoint, { headers: { Accept: "application/json" } })
         .then(function (response) {
@@ -938,9 +991,11 @@
           }
 
           if (sortEl) {
-            if ((data.reviews || []).length > 0) {
-              renderSortControl(sortEl, sort, function (nextSort) {
-                fetchAndRender(nextSort);
+            // Kept while a filter is on even when it matches nothing, so the shopper can undo it.
+            var hasAnyReview = data.summary && data.summary.totalReviews > 0;
+            if (hasAnyReview || (data.reviews || []).length > 0) {
+              renderSortControl(sortEl, state, function (nextState) {
+                fetchAndRender(nextState);
               });
             } else {
               sortEl.innerHTML = "";
@@ -951,12 +1006,50 @@
           // merchant changed it, so an untouched block must still page at 10, not show all.
           var pageSize = s.reviewsPerPage > 0 ? s.reviewsPerPage : 10;
           var visibleCount = pageSize;
+          var loadingMore = false;
 
-          function render() {
-            renderList(listEl, currentData, s, visibleCount, function () {
+          function render(focusFrom) {
+            renderList(listEl, currentData, s, visibleCount, state, loadMore);
+            // After "Load more", focus moves to the first review that was added, so a keyboard
+            // or screen-reader user continues reading where the list grew.
+            if (typeof focusFrom === "number") {
+              var cards = listEl.querySelectorAll(".imagyn-review-card");
+              if (cards[focusFrom]) {
+                cards[focusFrom].setAttribute("tabindex", "-1");
+                cards[focusFrom].focus();
+              }
+            }
+          }
+
+          function loadMore() {
+            var loaded = currentData.reviews.length;
+            var firstNew = Math.min(visibleCount, loaded);
+            if (visibleCount < loaded) {
               visibleCount += pageSize;
-              render();
-            });
+              render(firstNew);
+              return;
+            }
+            if (loadingMore || !currentData.pagination || !currentData.pagination.hasMore) return;
+            loadingMore = true;
+            fetch(endpointFor(state, loaded), { headers: { Accept: "application/json" } })
+              .then(function (response) {
+                if (!response.ok) throw new Error("Request failed");
+                return response.json();
+              })
+              .then(function (next) {
+                if (!next || !next.ok) throw new Error("Unable to load more reviews");
+                currentData.reviews = currentData.reviews.concat(next.reviews || []);
+                currentData.pagination = next.pagination;
+                visibleCount += pageSize;
+                render(firstNew);
+              })
+              .catch(function () {
+                var button = listEl.querySelector("[data-imagyn-load-more]");
+                if (button) button.textContent = "Couldn't load more. Try again";
+              })
+              .then(function () {
+                loadingMore = false;
+              });
           }
 
           render();
@@ -1001,7 +1094,7 @@
         });
     }
 
-    fetchAndRender("recent");
+    fetchAndRender({ sort: "recent", filter: "" });
   }
 
   // The trigger for this form lives in the separate Rating Badge block, above the product
@@ -1082,6 +1175,11 @@
       "</div>" +
       '<p class="imagyn-reviews__form-error" data-imagyn-form-error hidden></p>' +
       '<p class="imagyn-reviews__form-success" data-imagyn-form-success hidden></p>' +
+      // Spam trap: off-screen, unfocusable and hidden from assistive technology, so only an
+      // automated filler ever sets it. api.reviews.tsx discards any review that does.
+      '<div class="imagyn-visually-hidden" aria-hidden="true">' +
+      '<label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off" data-imagyn-trap></label>' +
+      "</div>" +
       '<button type="submit" class="imagyn-reviews__submit" data-imagyn-submit>Submit review</button>' +
       "</form>";
 
@@ -1111,9 +1209,13 @@
 
     var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // When the shopper started on the form, for the server's minimum-time check.
+    var formOpenedAt = Date.now();
+
     document.addEventListener("imagyn:write-review-toggle", function () {
       var isHidden = form.hasAttribute("hidden");
       if (isHidden) {
+        formOpenedAt = Date.now();
         form.removeAttribute("hidden");
         form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
       } else {
@@ -1388,6 +1490,9 @@
       formData.append("customerEmail", fieldValue("customerEmail"));
       formData.append("title", fieldValue("title"));
       formData.append("content", content);
+      var trap = form.querySelector("[data-imagyn-trap]");
+      formData.append("website", trap ? trap.value : "");
+      formData.append("elapsedMs", String(Date.now() - formOpenedAt));
       selectedPhotos.forEach(function (item) {
         formData.append("images", item.file, item.file.name);
       });

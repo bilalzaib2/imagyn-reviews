@@ -231,6 +231,65 @@ describe("cross-tenant review mutation isolation", () => {
   });
 });
 
+// The customer's rating and name, and the app's verified-purchase evidence, are not the
+// merchant's to rewrite. The fields are gone from UpdateReviewInput; this pins the runtime too,
+// since a hand-made POST can carry any key.
+describe("updateReview — what a merchant cannot change", () => {
+  it("ignores rating, reviewer name and verified purchase", async () => {
+    seedReview({ id: "review_1", storeId: "store_1", productId: "product_1", rating: 2, reviewerName: "Sam", verifiedPurchase: false });
+
+    await updateReview("store_1", "review_1", {
+      content: "Edited for a typo",
+      ...({ rating: 5, reviewerName: "Someone else", verifiedPurchase: true } as Record<string, unknown>),
+    });
+
+    const review = reviews.find((r) => r.id === "review_1");
+    expect(review?.content).toBe("Edited for a typo");
+    expect(review?.rating).toBe(2);
+    expect(review?.reviewerName).toBe("Sam");
+    expect(review?.verifiedPurchase).toBe(false);
+  });
+
+  it("keeps an existing Verified Buyer mark through an edit", async () => {
+    seedReview({ id: "review_1", storeId: "store_1", productId: "product_1", verifiedPurchase: true });
+
+    await updateReview("store_1", "review_1", {
+      title: "New title",
+      ...({ verifiedPurchase: false } as Record<string, unknown>),
+    });
+
+    expect(reviews.find((r) => r.id === "review_1")?.verifiedPurchase).toBe(true);
+  });
+});
+
+describe("review text ceilings", () => {
+  it("rejects a body over the server limit on create", async () => {
+    await expect(
+      createReview("store_1", { productId: "product_1", rating: 5, content: "x".repeat(10_001), reviewerName: "Sam" }),
+    ).rejects.toThrow("at most 10,000 characters");
+  });
+
+  it("rejects an over-long title or reviewer name on create", async () => {
+    await expect(
+      createReview("store_1", { productId: "product_1", rating: 5, content: "Fine", title: "t".repeat(201), reviewerName: "Sam" }),
+    ).rejects.toThrow("title can be at most 200");
+    await expect(
+      createReview("store_1", { productId: "product_1", rating: 5, content: "Fine", reviewerName: "n".repeat(101) }),
+    ).rejects.toThrow("name can be at most 100");
+  });
+
+  it("accepts a review at exactly the body limit", async () => {
+    await expect(
+      createReview("store_1", { productId: "product_1", rating: 5, content: "x".repeat(10_000), reviewerName: "Sam" }),
+    ).resolves.toBeTruthy();
+  });
+
+  it("rejects an over-long body on edit", async () => {
+    seedReview({ id: "review_1", storeId: "store_1", productId: "product_1" });
+    await expect(updateReview("store_1", "review_1", { content: "x".repeat(10_001) })).rejects.toThrow("at most 10,000");
+  });
+});
+
 describe("createReview — product ownership", () => {
   it("rejects a productId that belongs to a different store", async () => {
     await expect(

@@ -12,7 +12,6 @@ export interface ReviewFormValues {
   reviewerName: string;
   reviewerEmail: string;
   reviewerLocation: string;
-  verifiedPurchase: boolean;
   featured: boolean;
 }
 
@@ -20,6 +19,8 @@ export type ReviewFormErrors = Partial<Record<keyof ReviewFormValues, string>>;
 
 interface ReviewFormProps {
   mode: "create" | "edit";
+  /** Edit mode only: whether the review being edited carries the Verified Buyer mark. */
+  verifiedPurchase?: boolean;
   products: Array<{ id: string; name: string }>;
   values: ReviewFormValues;
   onChange: <K extends keyof ReviewFormValues>(key: K, value: ReviewFormValues[K]) => void;
@@ -27,7 +28,11 @@ interface ReviewFormProps {
   disabled?: boolean;
 }
 
-export function ReviewForm({ mode, products, values, onChange, errors, disabled }: ReviewFormProps) {
+export function ReviewForm({ mode, verifiedPurchase, products, values, onChange, errors, disabled }: ReviewFormProps) {
+  // A review's rating and reviewer name are the customer's own words, so they are fixed once
+  // the review exists (see UpdateReviewInput in review.server.ts).
+  const locked = mode === "edit";
+
   const productOptions = [
     { label: "Select a product", value: "" },
     ...products.map((product) => ({ label: product.name, value: product.id })),
@@ -49,7 +54,14 @@ export function ReviewForm({ mode, products, values, onChange, errors, disabled 
         <Text as="p" variant="body">
           Rating
         </Text>
-        <StarRating value={values.rating} onChange={(next) => onChange("rating", next)} size={26} />
+        {locked ? (
+          <>
+            <StarRating value={values.rating} size={26} />
+            <p className={styles.helpText}>A customer&apos;s rating can&apos;t be changed.</p>
+          </>
+        ) : (
+          <StarRating value={values.rating} onChange={(next) => onChange("rating", next)} size={26} />
+        )}
         {errors?.rating ? (
           <p className={styles.inlineError}>
             {errors.rating}
@@ -82,7 +94,8 @@ export function ReviewForm({ mode, products, values, onChange, errors, disabled 
         onChange={(value) => onChange("reviewerName", value)}
         autoComplete="off"
         error={errors?.reviewerName}
-        disabled={disabled}
+        disabled={disabled || locked}
+        helpText={locked ? "The reviewer's name can't be changed." : undefined}
       />
 
       <TextField
@@ -104,12 +117,15 @@ export function ReviewForm({ mode, products, values, onChange, errors, disabled 
         disabled={disabled}
       />
 
-      <Checkbox
-        label="Verified purchase"
-        checked={values.verifiedPurchase}
-        onChange={(value) => onChange("verifiedPurchase", value)}
-        disabled={disabled}
-      />
+      {/* Verified Buyer is never set by hand: only a review submitted through an order-linked
+          review request earns it. A review added here is the store's own entry. */}
+      <p className={styles.helpText}>
+        {mode === "create"
+          ? "Reviews you add here are shown without the Verified Buyer mark. Only reviews customers submit from an order's review request are verified."
+          : verifiedPurchase
+            ? "Shown with the Verified Buyer mark. This can't be changed."
+            : "Not verified. Only reviews customers submit from an order's review request are verified."}
+      </p>
 
       <Checkbox
         label="Featured"

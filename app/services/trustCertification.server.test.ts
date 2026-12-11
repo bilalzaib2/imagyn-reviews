@@ -46,6 +46,28 @@ describe("calculateReviewPracticesPillar", () => {
     expect(result.verifiedReviewCount).toBe(MIN_VERIFIED_REVIEWS);
   });
 
+  // The badge shows these two numbers and says they cover published reviews only.
+  it("reports the count and average of published verified reviews only", () => {
+    const reviews = [
+      verifiedReview(ReviewStatus.APPROVED, 5),
+      verifiedReview(ReviewStatus.APPROVED, 4),
+      verifiedReview(ReviewStatus.APPROVED, 5),
+      verifiedReview(ReviewStatus.REJECTED, 1),
+      verifiedReview(ReviewStatus.PENDING, 1),
+    ];
+    const result = calculateReviewPracticesPillar(reviews);
+    expect(result.verifiedReviewCount).toBe(3);
+    expect(result.verifiedAverageRating).toBe(4.7);
+    // The ratio still counts the unpublished ones against the store.
+    expect(result.percent).toBe(60);
+  });
+
+  it("reports zero rather than an average when no verified review is published", () => {
+    const result = calculateReviewPracticesPillar([verifiedReview(ReviewStatus.PENDING, 5)]);
+    expect(result.verifiedReviewCount).toBe(0);
+    expect(result.verifiedAverageRating).toBe(0);
+  });
+
   it("is met at exactly 95% published", () => {
     // 19 of 20 published = exactly 95%.
     const reviews = [

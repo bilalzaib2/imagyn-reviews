@@ -110,3 +110,21 @@ export async function syncProductStructuredData(
     return "skipped-error";
   }
 }
+
+// For a review that published itself (a Moderation Rule auto-approved it) from a storefront
+// form or a review link. Those paths have no merchant session, so the product's rating in
+// search results used to stay stale until someone happened to edit a review in the admin.
+// Fire-and-forget by design: the shopper's submission has already succeeded, and a Shopify
+// API failure must never turn it into an error.
+export function syncProductStructuredDataInBackground(storeDomain: string | null, productId: string): void {
+  if (!storeDomain) return;
+  void (async () => {
+    try {
+      const { unauthenticated } = await import("../../shopify.server");
+      const { admin } = await unauthenticated.admin(storeDomain);
+      await syncProductStructuredData(admin as unknown as AdminApiContext, productId);
+    } catch (error) {
+      console.error(`[structuredData] background sync failed for product ${productId}:`, error);
+    }
+  })();
+}

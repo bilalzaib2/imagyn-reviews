@@ -151,13 +151,9 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
 // the "Coming soon" options — this is deliberately not a decorative-but-functional control.
 // Store.autoRequestTrigger is a plain string precisely so adding a real trigger later is a
 // config addition here, not a schema change.
-const TRIGGER_OPTIONS = [
-  { label: "After order created (Coming soon)", value: "created" },
-  { label: "After order paid (Coming soon)", value: "paid" },
-  { label: "After fulfillment", value: "fulfillment" },
-  { label: "After delivery (Coming soon)", value: "delivered" },
-  { label: "After order archived (Coming soon)", value: "archived" },
-];
+// Only the trigger that exists. The four "(Coming soon)" options listed here until 2026-12-12
+// were a roadmap, not a setting (docs/JUDGEME_PRODUCT_PARITY_AND_UX_BLUEPRINT.md, A-13).
+const TRIGGER_OPTIONS = [{ label: "After fulfillment", value: "fulfillment" }];
 
 /** One route, two renderings, chosen per store by the redesign flag. */
 export default function SettingsRequestsPage() {
@@ -326,7 +322,7 @@ function LegacySettingsRequestsPage() {
               options={TRIGGER_OPTIONS}
               value="fulfillment"
               disabled
-              helpText="Only 'After fulfillment' is available today. The other triggers each need their own Shopify webhook approval — see Settings for the current status."
+              helpText="Requests are created when Shopify reports an order as fulfilled."
               onChange={() => {}}
             />
             <TextField

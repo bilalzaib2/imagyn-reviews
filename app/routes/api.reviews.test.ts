@@ -26,12 +26,20 @@ vi.mock("../services/productGroup.server", () => ({
   getGroupedProductIds: vi.fn(async (productId: string) => [productId]),
 }));
 
-vi.mock("../services/review.server", () => ({
-  getPublicReviewSummary: vi.fn(async () => ({ averageRating: 4.5, totalReviews: 2 })),
-  getProductReviews: vi.fn(async () => ({ reviews: [] })),
-  getVisitorVotes: vi.fn(async () => ({})),
-  rankByHelpfulness: vi.fn((reviews: unknown[]) => reviews),
-}));
+const getProductReviewsMock = vi.fn(async () => ({ reviews: [] }));
+const getStorefrontProductReviewPageMock = vi.fn(async () => ({ reviews: [], total: 120, hasMore: true }));
+vi.mock("../services/review.server", async () => {
+  const actual = await vi.importActual<typeof import("../services/review.server")>("../services/review.server");
+  return {
+    getPublicReviewSummary: vi.fn(async () => ({ averageRating: 4.5, totalReviews: 2 })),
+    getProductReviews: getProductReviewsMock,
+    getStorefrontProductReviewPage: getStorefrontProductReviewPageMock,
+    parseStorefrontReviewSort: actual.parseStorefrontReviewSort,
+    parseStorefrontReviewFilter: actual.parseStorefrontReviewFilter,
+    getVisitorVotes: vi.fn(async () => ({})),
+    rankByHelpfulness: vi.fn((reviews: unknown[]) => reviews),
+  };
+});
 
 vi.mock("../services/reviewMedia.server", () => ({
   getProductMediaGallery: vi.fn(async () => []),
@@ -161,5 +169,73 @@ describe("direct browser visit to the proxy root (the Pure Nutrition report)", (
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.ok).toBe(true);
+  });
+});
+
+// The widget pages on the server since version 114. A request without `offset` comes from an
+// older cached script and must still get the response that script was written for.
+describe("server-side paging", () => {
+  const productRequest = (extra: Record<string, string> = {}) =>
+    requestFor({ shop: "purenutritiononline.myshopify.com", productId: "7797228798035", ...extra });
+
+  it("serves an older script the latest 50, with no pagination block", async () => {
+    getProductReviewsMock.mockClear();
+    getStorefrontProductReviewPageMock.mockClear();
+
+    const body = await (await loader({ request: productRequest() } as never)).json();
+
+    expect(getProductReviewsMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ limit: 50 }));
+    expect(getStorefrontProductReviewPageMock).not.toHaveBeenCalled();
+    expect(body.pagination).toBeNull();
+  });
+
+  it("pages on the server when the script sends an offset", async () => {
+    getStorefrontProductReviewPageMock.mockClear();
+
+    const body = await (
+      await loader({ request: productRequest({ offset: "10", limit: "10", sort: "lowest", filter: "1" }) } as never)
+    ).json();
+
+    expect(getStorefrontProductReviewPageMock).toHaveBeenCalledWith(expect.anything(), {
+      sort: "lowest",
+      filter: "1",
+      offset: 10,
+      limit: 10,
+    });
+    expect(body.pagination).toEqual({ offset: 10, total: 120, hasMore: true, sort: "lowest", filter: "1" });
+  });
+
+  it("ignores an unknown sort or filter rather than passing it on", async () => {
+    getStorefrontProductReviewPageMock.mockClear();
+
+    await loader({ request: productRequest({ offset: "0", sort: "drop table", filter: "9" }) } as never);
+
+    expect(getStorefrontProductReviewPageMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ sort: "recent", filter: "" }),
+    );
+  });
+});
+
+describe("isAutomatedSubmission", () => {
+  it("flags a filled honeypot", async () => {
+    const { isAutomatedSubmission } = await import("./api.reviews");
+    expect(isAutomatedSubmission("https://spam.example", "9000")).toBe(true);
+  });
+
+  it("flags a form completed faster than a person can", async () => {
+    const { isAutomatedSubmission } = await import("./api.reviews");
+    expect(isAutomatedSubmission("", "350")).toBe(true);
+  });
+
+  it("lets a normal submission through", async () => {
+    const { isAutomatedSubmission } = await import("./api.reviews");
+    expect(isAutomatedSubmission("", "45000")).toBe(false);
+  });
+
+  // A script cached from before version 114 sends neither field.
+  it("lets an older script's submission through", async () => {
+    const { isAutomatedSubmission } = await import("./api.reviews");
+    expect(isAutomatedSubmission("", null)).toBe(false);
   });
 });

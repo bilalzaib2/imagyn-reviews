@@ -107,7 +107,7 @@ test("the trust recheck action is preserved and posts the route's own intent", a
   const recheck = page.getByRole("button", { name: "Recheck" });
   await expect(recheck).toBeVisible();
   await recheck.click();
-  await expect(page.getByRole("heading", { name: "Trust certification" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Imagyn Certified" })).toBeVisible();
 });
 
 test("the AI summary appears only when one exists", async ({ page }) => {
@@ -183,5 +183,5 @@ test("the trust card puts the badge and Recheck on one line, and says what the s
   // Same row: their vertical extents overlap.
   expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - (recheckBox!.y + recheckBox!.height / 2))).toBeLessThan(16);
 
-  await expect(page.getByText("All four IMAGYN Trust pillars are genuinely met right now.")).toBeVisible();
+  await expect(page.getByText("All four Imagyn Certified requirements are met right now.")).toBeVisible();
 });

@@ -302,6 +302,7 @@ describe("no private customer data is ever exposed", () => {
         "rating",
         "reply",
         "reviewerName",
+        "rewarded",
         "title",
         "verifiedPurchase",
       ].sort(),

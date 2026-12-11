@@ -1,6 +1,7 @@
 // Showcase artwork for the Trust Badge (block handle `trust_badge`).
 //
-// What the widget is: a compact seal that says the store's reviews are verified. So the
+// What the widget is: a compact badge with the store's verified rating which, while the store
+// meets all four requirements, becomes the Imagyn Certified seal. So the
 // piece is the seal itself, built from the ring of dots in IMAGYN's own mark around a tick,
 // set into a badge and resting above the footer of a page, where a trust mark usually sits.
 import { ArtworkFrame, ArtworkStars } from "./ArtworkFrame";
@@ -38,9 +39,9 @@ export function TrustBadgeArtwork() {
         })}
         <path d={`M${SEAL.cx - 9} ${SEAL.cy + 1}l6 6 12-13`} className={styles.strokeIvory} />
 
-        <text x="146" y="104" fontSize="15.5" className={styles.textStrong}>Verified Store</text>
+        <text x="146" y="104" fontSize="15" className={styles.textStrong}>Imagyn Certified</text>
         <ArtworkStars x={146} y={113} size={12} className={styles.starsOnPaper} />
-        <text x="146" y="146" fontSize="12" className={styles.textQuiet}>Certified by Imagyn</text>
+        <text x="146" y="146" fontSize="12" className={styles.textQuiet}>Checked every day</text>
       </g>
     </ArtworkFrame>
   );

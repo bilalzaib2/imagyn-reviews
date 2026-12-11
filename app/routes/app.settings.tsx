@@ -115,7 +115,7 @@ function LegacySettingsWorkspace() {
     },
     {
       label: "Trust",
-      items: [{ label: "Trust & Certification", href: "/app/settings/trust", internal: true }],
+      items: [{ label: "Imagyn Certified", href: "/app/settings/trust", internal: true }],
     },
     {
       label: "Brand",

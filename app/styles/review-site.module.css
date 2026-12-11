@@ -267,3 +267,9 @@
     transition: none;
   }
 }
+
+.rewardNote {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--color-text-muted, #666b63);
+}

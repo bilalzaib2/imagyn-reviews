@@ -1,3 +1,31 @@
+# Release 2026-12-12 — app version `imagyn-reviews-114` (trust integrity and review display)
+
+App half first (Railway, backward compatible with the 113 scripts), then the extension.
+Rollback: `shopify app release --version imagyn-reviews-113 --allow-updates`; Railway: the previous
+deployment. No migration; no merchant setting or review record is changed by either half.
+
+- Imagyn Certified replaces "Verified Store" / "Trust Certification" everywhere. Shoppers see the
+  certification section and seal only while the store is certified; the panel says the mark is the
+  reviews software's own and not a Shopify, government or consumer-body certification.
+- Trust Badge figures and histogram cover published Verified Buyer reviews only.
+- Fixed: the Trust Badge's details panel threw on open (renderHistogram called without its
+  receiver) and never rendered on any store.
+- Rewarded reviews say "Received a reward for this review" on every review surface.
+- Product Reviews pages on the server (every review reachable), sorts by recent, helpful, highest,
+  lowest, and filters by star rating or media.
+- Spam trap and minimum fill time on the storefront review form.
+- Video carousel posters come only from the video itself.
+
+# Release 2026-12-11 — app version `imagyn-reviews-113`
+
+Helpful-vote buttons' accessible names include their visible count; Home/End in both carousels;
+video carousel arrows work with dots off. Rollback: release 112.
+
+# Release 2026-12-11 — app version `imagyn-reviews-112`
+
+Video carousel cards are the containing block for their screen-reader text (no horizontal page
+scroll on phones). Rollback: release 111.
+
 # Release 2026-12-11 — Railway `242de6f0`, app version `imagyn-reviews-111`, website `3b35f3e`
 
 Commit `e9f90a0`. Rollback: Railway `2176f5de`; `shopify app release --version imagyn-reviews-110 --allow-updates`.

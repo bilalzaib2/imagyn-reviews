@@ -359,13 +359,21 @@ vi.mock("./permissions", () => ({
   getStorePermissions: vi.fn(async () => ({ canUseBrandedEmailSender: brandedSenderEntitled })),
 }));
 
+// What Shopify reports about an order-linked request's order at send time. Defaults to
+// "eligible" so every existing dispatch test behaves exactly as before the refund guard.
+let orderEligibility: "eligible" | "cancelled" | "refunded" | "unknown" = "eligible";
+vi.mock("./orderReviewEligibility.server", () => ({
+  checkOrderReviewEligibility: vi.fn(async () => orderEligibility),
+}));
+
 process.env.SHOPIFY_API_SECRET ||= "test-secret-for-unsubscribe-hmac";
 
-const { reviewRequestService, dispatchRequestEmail, dispatchReminderEmail, RequestNotEligibleError } = await import(
+const { reviewRequestService, dispatchRequestEmail, dispatchReminderEmail, RequestNotEligibleError, isOrderBackedRequest } = await import(
   "./review-request.server"
 );
 
 beforeEach(() => {
+  orderEligibility = "eligible";
   requests = [];
   suppressions = [];
   products = [];
@@ -1548,5 +1556,81 @@ describe("suppressRecipientForRequest — bounce and complaint handling", () => 
 
     expect(await reviewRequestService.suppressRecipientForRequest("tok_1", "hard_bounce")).toBe(false);
     expect(suppressions).toHaveLength(0);
+  });
+});
+
+// Verified Buyer rests on this: a review submitted from the request's link is verified only
+// when the request came from a real Shopify order (r.$token.tsx).
+describe("isOrderBackedRequest", () => {
+  it("is true for a request created from a Shopify order", () => {
+    expect(isOrderBackedRequest({ shopifyOrderId: "gid://shopify/Order/1" })).toBe(true);
+  });
+
+  it("is false for a CSV-created or other manual request", () => {
+    expect(isOrderBackedRequest({ shopifyOrderId: null })).toBe(false);
+  });
+});
+
+describe("dispatchRequestEmail — cancelled and refunded orders", () => {
+  it.each(["cancelled", "refunded"] as const)("cancels instead of sending when the order was %s", async (state) => {
+    orderEligibility = state;
+    seedRequest({ id: "req_1", storeId: "store_1", email: "jordan@example.com", status: "sending", shopifyOrderId: "5001" });
+    const sentBefore = sentEmails.length;
+
+    const result = await dispatchRequestEmail((await reviewRequestService.getRequest("req_1"))!);
+
+    expect(result.status).toBe("cancelled");
+    expect(sentEmails.length).toBe(sentBefore);
+  });
+
+  it("sends as before when Shopify cannot be reached (fails open)", async () => {
+    orderEligibility = "unknown";
+    seedRequest({ id: "req_1", storeId: "store_1", email: "jordan@example.com", status: "sending", shopifyOrderId: "5001" });
+
+    const result = await dispatchRequestEmail((await reviewRequestService.getRequest("req_1"))!);
+
+    expect(result.status).toBe("sent");
+  });
+
+  it("does not consult Shopify for a request with no order", async () => {
+    orderEligibility = "refunded";
+    seedRequest({ id: "req_1", storeId: "store_1", email: "jordan@example.com", status: "sending", shopifyOrderId: null });
+
+    const result = await dispatchRequestEmail((await reviewRequestService.getRequest("req_1"))!);
+
+    expect(result.status).toBe("sent");
+  });
+
+  it("stops reminders for an order refunded after the first email", async () => {
+    orderEligibility = "refunded";
+    seedRequest({
+      id: "req_1",
+      storeId: "store_1",
+      email: "jordan@example.com",
+      status: "sent",
+      sentAt: new Date("2026-08-01"),
+      shopifyOrderId: "5001",
+    });
+    const sentBefore = sentEmails.length;
+
+    const sent = await dispatchReminderEmail((await reviewRequestService.getRequest("req_1"))!, "reminder_1");
+
+    expect(sent).toBe(false);
+    expect(sentEmails.length).toBe(sentBefore);
+    expect(requests.find((r) => r.id === "req_1")?.status).toBe("cancelled");
+  });
+});
+
+describe("review request emails carry a one-click unsubscribe link", () => {
+  it("on the first request", async () => {
+    seedRequest({ id: "req_1", storeId: "store_1", email: "jordan@example.com", status: "sending" });
+    await dispatchRequestEmail((await reviewRequestService.getRequest("req_1"))!);
+    expect(String(sentEmails[sentEmails.length - 1].listUnsubscribeUrl)).toContain("/unsubscribe?");
+  });
+
+  it("on a reminder", async () => {
+    seedRequest({ id: "req_1", storeId: "store_1", email: "jordan@example.com", status: "sent", sentAt: new Date("2026-08-01") });
+    await dispatchReminderEmail((await reviewRequestService.getRequest("req_1"))!, "reminder_1");
+    expect(String(sentEmails[sentEmails.length - 1].listUnsubscribeUrl)).toContain("/unsubscribe?");
   });
 });

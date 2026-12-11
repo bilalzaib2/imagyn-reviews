@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { ReviewStatus } from "@prisma/client";
 import { authenticate } from "../shopify.server";
+import { isRewardedReview } from "../services/review.shared";
 import {
   getProductReviews,
   getPublicReviewSummary,
@@ -143,6 +144,7 @@ function serializeReview(review: {
   id: string;
   reviewerName: string;
   verifiedPurchase: boolean;
+  reward?: { status: string } | null;
   rating: number;
   title: string | null;
   content: string;
@@ -164,6 +166,7 @@ function serializeReview(review: {
     // Public trust signal only — IMAGYN's own verified-purchase flag, never a source
     // platform's imported claim (Review.sourceVerified is deliberately never read here).
     verifiedPurchase: review.verifiedPurchase,
+    rewarded: isRewardedReview(review),
     rating: review.rating,
     // Null when the customer genuinely left no title. Never substituted with the body text.
     title: review.title,

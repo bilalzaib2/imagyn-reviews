@@ -78,6 +78,14 @@ export function createResendEmailProvider(): EmailProvider {
           ...(request.tags
             ? { tags: Object.entries(request.tags).map(([name, value]) => ({ name, value })) }
             : {}),
+          ...(request.listUnsubscribeUrl
+            ? {
+                headers: {
+                  "List-Unsubscribe": `<${request.listUnsubscribeUrl}>`,
+                  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                },
+              }
+            : {}),
         },
         // Second argument, not part of the payload: Resend sends this as the `Idempotency-Key`
         // header, and a repeat with the same key returns the original response WITHOUT sending

@@ -182,10 +182,9 @@ describe("workspace navigation", () => {
   const TABS = readFileSync("app/components/ui/reviewWorkspaceTabs.ts", "utf8");
   const REQUESTS = readFileSync("app/routes/app.requests.tsx", "utf8");
 
-  it("links Reviews, Review Requests and Customer Questions, from one shared tab set", () => {
+  it("links Reviews and Review Requests, from one shared tab set", () => {
     expect(TABS).toContain('to: "/app/reviews"');
     expect(TABS).toContain('to: "/app/requests"');
-    expect(TABS).toContain('to: "/app/questions"');
   });
 
   it("renders the same navigation on both pages in the workspace", () => {
@@ -195,21 +194,14 @@ describe("workspace navigation", () => {
     }
   });
 
-  // The rule this used to enforce — no tab without a model behind it — still stands. It is
-  // now enforced the other way round: the Customer Questions tab is allowed precisely
-  // because the model, the service and the route all exist. If any of them is deleted, this
-  // fails and the tab must come back out.
-  it("offers a Customer Questions tab only because something stands behind it", () => {
+  // No tab without something real behind it, for the shopper as well as the merchant. Customer
+  // Questions has an admin queue but no storefront surface that can ever put a question in it,
+  // so the tab stays out until one exists. When the storefront Q&A block ships, its route
+  // (api.reviews.questions) is what lets this tab back in.
+  it("offers no Customer Questions tab while shoppers have no way to ask one", () => {
     const labels = [...TABS.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
-    const routes = [...TABS.matchAll(/to: "([^"]+)"/g)].map((match) => match[1]);
-
-    expect(labels).toEqual(["Reviews", "Review Requests", "Customer Questions"]);
-    expect(routes).toEqual(["/app/reviews", "/app/requests", "/app/questions"]);
-
-    // The route, the service and the model the tab depends on.
-    expect(existsSync("app/routes/app.questions.tsx")).toBe(true);
-    expect(existsSync("app/services/question.server.ts")).toBe(true);
-    expect(readFileSync("prisma/schema.prisma", "utf8")).toMatch(/^model Question \{/m);
+    expect(labels).toEqual(["Reviews", "Review Requests"]);
+    expect(existsSync("app/routes/api.reviews.questions.tsx")).toBe(false);
   });
 
   it("every tab points at a route file that exists", () => {

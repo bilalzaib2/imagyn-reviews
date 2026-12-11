@@ -50,7 +50,10 @@
     var video = review.media && review.media[0];
     if (!video) return "";
 
-    var poster = video.thumbnailUrl || (options.showProductImage ? review.product.featuredImage : null);
+    // A frame of the video itself, or nothing: the card's dark media tile and play mark stand in
+    // until it plays. The product's photo was used here before, which showed a shopper a still
+    // that the video would not contain. The product image still appears in the product row.
+    var poster = video.thumbnailUrl || null;
 
     // The <li> keeps its list role (a list's children must be list items); the slide semantics
     // sit on the card inside it.
@@ -90,6 +93,8 @@
     if (options.showText && review.content) {
       html += '<p class="imagyn-vcarousel__text">' + escapeHtml(truncate(review.content, options.textLength)) + "</p>";
     }
+    // Shown even when the review text is switched off: the disclosure is not optional.
+    html += (window.ImagynShared.renderRewardNote ? window.ImagynShared.renderRewardNote(review) : "");
 
     if (options.showName || (options.showVerified && review.verifiedPurchase)) {
       html += '<p class="imagyn-vcarousel__meta">';

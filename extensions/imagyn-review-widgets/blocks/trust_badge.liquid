@@ -6,14 +6,14 @@
 {{ 'imagyn-component-trust-badge.css' | asset_url | stylesheet_tag }}
 
 {% comment %}
-  IMAGYN Trust Badge — a real, store-wide indicator backed by app/services/trustCertification.server.ts
+  Trust Badge — a real, store-wide indicator backed by app/services/trustCertification.server.ts
   (see that file's own header comment for the full "no fabricated certification" architecture).
   Rating/count shown here are VERIFIED+PUBLISHED reviews only (Review.verifiedPurchase &&
   status == APPROVED), never the store's full public review count — that distinction is the
   entire point of this badge versus the plain Rating Badge / Store Reviews widgets. The
-  CERTIFIED chip only ever renders when app/routes/api.reviews.trust.tsx reports
-  trust.status === "certified"; every other state (pending/at_risk/needs_permission/
-  not_certified) renders the badge WITHOUT a certified claim, and a paused certification hides
+  Imagyn Certified mark only ever renders when app/routes/api.reviews.trust.tsx reports
+  trust.certified; every other state renders the badge WITHOUT a certification claim
+  (the endpoint reports those only as "not_certified"), and a paused certification hides
   the badge entirely (data-imagyn-trust-badge stays hidden) — never a fake or stale claim.
 {% endcomment %}
 {% comment %}
@@ -53,10 +53,10 @@
       "label": "Design",
       "options": [
         { "value": "pill", "label": "Compact pill" },
-        { "value": "seal", "label": "Verified Store seal" }
+        { "value": "seal", "label": "Imagyn Certified seal" }
       ],
       "default": "pill",
-      "info": "Shown only while your store is certified; otherwise the badge shows the compact pill. Usually set in the app under Widgets."
+      "info": "The seal shows only while your store is Imagyn Certified; otherwise the badge shows the compact pill. Usually set in the app under Widgets."
     },
     { "type": "color", "id": "seal_color", "label": "Seal color", "info": "The seal's disc. Leave empty for black." },
     {
@@ -102,7 +102,7 @@
       "default": "filled"
     },
     { "type": "color", "id": "star_color", "label": "Star color" },
-    { "type": "checkbox", "id": "show_certification", "label": "Show CERTIFIED indicator", "default": true },
+    { "type": "checkbox", "id": "show_certification", "label": "Show the Imagyn Certified mark", "default": true },
     {
       "type": "range",
       "id": "spacing",

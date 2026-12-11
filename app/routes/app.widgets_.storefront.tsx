@@ -5,6 +5,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import { getOrCreateStore } from "../services/store.server";
 import { getTrustCertification } from "../services/trustCertification.server";
+import { getStorePermissions } from "../services/permissions";
 import {
   getStorefrontWidgetCustomization,
   saveStorefrontWidgetCustomization,
@@ -20,12 +21,17 @@ import {
 export const loader = async ({ request }: LoaderFunctionArgs): Promise<StorefrontWidgetsScreenData> => {
   const { session } = await authenticateAdminDeduped(request);
   const store = await getOrCreateStore(session.shop);
-  const [customization, trust] = await Promise.all([
+  const [customization, trust, permissions] = await Promise.all([
     getStorefrontWidgetCustomization(store.id),
     getTrustCertification(store.id),
+    getStorePermissions(store.id),
   ]);
 
-  return { customization, certified: trust?.status === "certified" && !trust.paused };
+  return {
+    customization,
+    certified: trust?.status === "certified" && !trust.paused,
+    canUseVideoReviewsCarousel: permissions.canUseVideoReviewsCarousel,
+  };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {

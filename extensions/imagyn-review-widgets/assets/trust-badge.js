@@ -5,7 +5,10 @@
 
   var renderStars = window.ImagynShared.renderStars;
   var escapeHtml = window.ImagynShared.escapeHtml;
-  var renderHistogram = window.ImagynShared.renderHistogram;
+  // Called through ImagynShared, never detached from it (see renderHistogram's own note).
+  function renderHistogram(ratingCounts, options) {
+    return window.ImagynShared.renderHistogram(ratingCounts, options);
+  }
   var animateHistogramFills = window.ImagynShared.animateHistogramFills;
 
   var CERTIFIED_ICON =
@@ -53,7 +56,7 @@
     overlay.className = "imagyn-modal-overlay";
     overlay.hidden = true;
     overlay.innerHTML =
-      '<div class="imagyn-modal" role="dialog" aria-modal="true" aria-label="Trust Certification details">' +
+      '<div class="imagyn-modal" role="dialog" aria-modal="true" aria-label="Verified reviews and certification">' +
       '<button type="button" class="imagyn-modal__close" aria-label="Close">&times;</button>' +
       '<div data-imagyn-trust-modal-body></div>' +
       "</div>";
@@ -150,16 +153,34 @@
     );
   }
 
+  // "12 December 2026" in the shopper's own locale; null when the date is missing or invalid.
+  function formatCheckedDate(iso) {
+    if (!iso) return null;
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return null;
+    try {
+      return date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    } catch (error) {
+      return date.toDateString();
+    }
+  }
+
+  // Certified only when the server says so. `certified` is the current field; `status` is
+  // read too so a cached older response still renders.
+  function isCertifiedStore(trust) {
+    return trust.certified === true || (trust.certified === undefined && trust.status === "certified");
+  }
+
   function renderModalBody(data) {
     var trust = data.trust;
     var storeName = (data.store && data.store.name) || "This store";
-    var isCertified = trust.status === "certified";
+    var isCertified = isCertifiedStore(trust);
 
     var html = '<div class="imagyn-trust-modal__header">';
     html += '<p class="imagyn-trust-modal__store">' + escapeHtml(storeName) + "</p>";
     if (isCertified) {
       html +=
-        '<span class="imagyn-trust-badge__certified">' + CERTIFIED_ICON + "<span>Certified</span></span>";
+        '<span class="imagyn-trust-badge__certified">' + CERTIFIED_ICON + "<span>Imagyn Certified</span></span>";
     }
     html += "</div>";
 
@@ -171,14 +192,27 @@
     html +=
       '<div><p class="imagyn-trust-modal__stat-value">' +
       trust.verifiedReviewCount +
-      '</p><p class="imagyn-trust-modal__stat-label">Verified reviews</p></div>';
+      '</p><p class="imagyn-trust-modal__stat-label">Published verified reviews</p></div>';
     html += "</div>";
 
-    html += '<p class="imagyn-trust-modal__section-title">Rating distribution</p>';
+    // The same reviews as the two figures above: published, Verified Buyer only.
+    html += '<p class="imagyn-trust-modal__section-title">Ratings from verified buyers</p>';
     html += renderHistogram(data.ratingDistribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }, { starLabels: true });
 
-    html += '<p class="imagyn-trust-modal__section-title">IMAGYN Trust Certification</p>';
-    html += '<ul class="imagyn-trust-modal__pillars">' + trust.pillars.map(renderPillarRow).join("") + "</ul>";
+    // Certification is described only to shoppers of a store that holds it. A store that is not
+    // certified shows its verified rating and nothing about certification.
+    if (isCertified && trust.pillars && trust.pillars.length > 0) {
+      var checked = formatCheckedDate(trust.lastCheckedAt);
+      html += '<p class="imagyn-trust-modal__section-title">Imagyn Certified</p>';
+      html +=
+        '<p class="imagyn-trust-modal__summary-text">This store meets all four requirements below. ' +
+        "They are checked automatically every day, and the mark comes off the store if any stops being met.</p>";
+      html += '<ul class="imagyn-trust-modal__pillars">' + trust.pillars.map(renderPillarRow).join("") + "</ul>";
+      html +=
+        '<p class="imagyn-trust-modal__stat-label">' +
+        (checked ? "Last checked " + escapeHtml(checked) + ". " : "") +
+        "Imagyn Reviews is this store's reviews software. This is not a certification by Shopify, a government or an independent consumer body.</p>";
+    }
 
     if (data.storeAiSummary) {
       html += '<p class="imagyn-trust-modal__section-title">What customers are saying</p>';
@@ -228,9 +262,9 @@
     }
 
     html +=
-      '<p class="imagyn-trust-modal__explainer">"Verified" means a review came from a real purchase on this ' +
-      "store, confirmed by Shopify order data. Only verified, published reviews count toward the rating and " +
-      "count shown here — this store cannot manually mark a review verified.</p>";
+      '<p class="imagyn-trust-modal__explainer"><strong>How reviews are verified.</strong> Imagyn Reviews marks a ' +
+      "review Verified Buyer when the customer submits it from a review request sent for their order on this store. " +
+      "The store can't add the mark itself. The rating and count shown here include published Verified Buyer reviews only.</p>";
 
     return html;
   }
@@ -291,12 +325,13 @@
     );
   }
 
-  // The Verified Store seal. Rendered only for a store that is certified right now (see
-  // renderBadge). Three lines: the claim, the verified figures behind it, and who certifies it.
+  // The Imagyn Certified seal. Rendered only for a store that is certified right now (see
+  // renderBadge). Three lines: the claim, the verified figures behind it, and when it was checked.
   // The visible words stay in the accessible name; the star glyphs are hidden and spoken as a
   // rating instead.
   function renderSeal(trust, attributes) {
     var rating = trust.verifiedAverageRating.toFixed(1);
+    var checked = formatCheckedDate(trust.lastCheckedAt);
     var figures = rating + " · " + countLabel(trust.verifiedReviewCount);
 
     return (
@@ -304,13 +339,13 @@
       attributes + ">" +
       SEAL_MARK +
       '<span class="imagyn-trust-seal__text">' +
-      '<span class="imagyn-trust-seal__title">Verified Store</span>' +
+      '<span class="imagyn-trust-seal__title">Imagyn Certified</span>' +
       '<span class="imagyn-trust-seal__rating">' +
       '<span class="imagyn-trust-seal__stars" aria-hidden="true">' + renderStars(trust.verifiedAverageRating) + "</span>" +
       '<span class="imagyn-visually-hidden">Rated ' + escapeHtml(rating) + " out of 5,</span>" +
       '<span class="imagyn-trust-seal__figures">' + escapeHtml(figures) + "</span>" +
       "</span>" +
-      '<span class="imagyn-trust-seal__subline">Certified by Imagyn</span>' +
+      (checked ? '<span class="imagyn-trust-seal__subline">Checked ' + escapeHtml(checked) + "</span>" : "") +
       "</span>" +
       "</button>"
     );
@@ -327,7 +362,7 @@
     root.removeAttribute("hidden");
 
     var look = resolveLook(root, data.customization && data.customization.trustBadge);
-    var isCertified = trust.status === "certified";
+    var isCertified = isCertifiedStore(trust);
     var attributes = lookAttributes(look);
 
     root.className = root.className.replace(/\bimagyn-trust-badge-wrap--(left|center|right)\b/g, "").trim() +
@@ -358,7 +393,7 @@
         '<span class="imagyn-trust-badge__rating">' + trust.verifiedAverageRating.toFixed(1) + "</span>" +
         '<span class="imagyn-trust-badge__count">(' + countLabel(trust.verifiedReviewCount) + ")</span>";
       if (isCertified && look.showCertification) {
-        html += '<span class="imagyn-trust-badge__certified">' + CERTIFIED_ICON + "<span>Certified</span></span>";
+        html += '<span class="imagyn-trust-badge__certified">' + CERTIFIED_ICON + "<span>Imagyn Certified</span></span>";
       }
       html += "</button>";
     }
@@ -383,7 +418,7 @@
             return response.json();
           })
           .then(function (data) {
-            if (!data || !data.ok) throw new Error((data && data.error) || "Unable to load Trust Certification");
+            if (!data || !data.ok) throw new Error((data && data.error) || "Unable to load the trust badge");
 
             if (window.ImagynAppearance && data.appearance) {
               window.ImagynAppearance.apply(data.appearance);

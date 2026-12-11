@@ -19,7 +19,7 @@ export const MIN_STORE_AGE_DAYS = 90; // ~3 months
 export const PILLAR_STATUS_LABEL: Record<PillarStatus, string> = {
   met: "Met",
   not_met: "Not met",
-  pending: "Calculating",
+  pending: "Waiting",
   needs_permission: "Needs permission",
 };
 
@@ -51,12 +51,12 @@ export const OVERALL_STATUS_TONE: Record<OverallStatus, BadgeTone> = {
 };
 
 export const OVERALL_STATUS_SUMMARY: Record<OverallStatus, string> = {
-  certified: "All four IMAGYN Trust pillars are genuinely met right now.",
-  pending: "Still collecting the data needed to evaluate every pillar.",
-  at_risk: "Previously certified, but at least one pillar is failing right now — resolve it to stay certified.",
-  paused: "Certification display is paused on your storefront. Pillars keep calculating in the background.",
-  not_certified: "At least one pillar is genuinely failing right now.",
-  needs_permission: "Waiting on a Shopify permission before every pillar can be evaluated.",
+  certified: "All four Imagyn Certified requirements are met right now.",
+  pending: "Still collecting the data needed to check every requirement.",
+  at_risk: "Previously certified, but a requirement is failing right now. Shoppers no longer see the Imagyn Certified mark until it passes again.",
+  paused: "Imagyn Certified is hidden on your storefront. The requirements keep being checked every day.",
+  not_certified: "At least one requirement isn't met yet, so shoppers don't see the Imagyn Certified mark.",
+  needs_permission: "Waiting on a Shopify permission before every requirement can be checked.",
 };
 
 // What each check requires, written for shoppers: shown in the storefront Trust Badge's details
@@ -64,7 +64,7 @@ export const OVERALL_STATUS_SUMMARY: Record<OverallStatus, string> = {
 // numbers come from the same constants the calculation uses, so the claim cannot drift from it.
 export const SHOPPER_PILLAR_CRITERIA: Record<string, string> = {
   reviewPractices: `At least ${REVIEW_PRACTICES_THRESHOLD}% of verified reviews are published, once ${MIN_VERIFIED_REVIEWS} or more are collected`,
-  paymentMethods: "A real order has completed through a working payment method",
+  paymentMethods: "Real orders complete through the store's checkout, Cash on Delivery included",
   policy: "Shipping and refund policies state real terms and a timeframe",
   storeHistory: `The store has been active for ${MIN_STORE_AGE_DAYS} days or more`,
 };
@@ -91,12 +91,12 @@ export function buildPillarViews(trust: TrustCertificationSnapshot, storeDomain:
   return [
     {
       key: "reviewPractices",
-      title: "Transparent Review Practices",
+      title: "Transparent review practices",
       status: reviewPractices.status,
       detail:
         reviewPractices.reason ??
         (reviewPractices.percent != null
-          ? `${reviewPractices.percent}% of ${reviewPractices.verifiedReviewCount} verified reviews are published.`
+          ? `${reviewPractices.percent}% of verified reviews are published.`
           : "Waiting on your first verified review."),
       actionLabel:
         reviewPractices.status === "not_met"
@@ -113,7 +113,7 @@ export function buildPillarViews(trust: TrustCertificationSnapshot, storeDomain:
     },
     {
       key: "paymentMethods",
-      title: "Payment & Checkout Availability",
+      title: "Real completed orders",
       status: paymentMethods.status,
       detail: paymentMethods.detail ?? "Waiting on order data.",
       actionLabel: paymentMethods.status !== "met" && paymentSettingsHref ? "Review payment settings" : undefined,
@@ -122,7 +122,7 @@ export function buildPillarViews(trust: TrustCertificationSnapshot, storeDomain:
     },
     {
       key: "policy",
-      title: "Transparent Shipping & Refund Policy",
+      title: "Clear shipping and refund policies",
       status: policy.status,
       detail: policy.detail ?? "Waiting on policy data.",
       actionLabel: policy.status !== "met" && legalPolicyHref ? "Edit shipping & refund policy" : undefined,
@@ -131,7 +131,7 @@ export function buildPillarViews(trust: TrustCertificationSnapshot, storeDomain:
     },
     {
       key: "storeHistory",
-      title: "Verified Store History",
+      title: "Established store",
       status: storeHistory.status,
       detail: storeHistory.detail ?? "Waiting on store data.",
     },

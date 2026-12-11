@@ -54,7 +54,7 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
   try {
     if (intent === "recheck-trust") {
       await refreshTrustCertification(admin, store.id);
-      return { ok: true, message: "Trust Certification rechecked." };
+      return { ok: true, message: "Certification rechecked." };
     }
 
     if (intent === "toggle-pause") {
@@ -65,7 +65,7 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
 
     return { ok: false, error: "Unknown action." };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update Trust Certification." };
+    return { ok: false, error: error instanceof Error ? error.message : "Unable to update certification." };
   }
 };
 
@@ -100,7 +100,7 @@ function LegacySettingsTrustPage() {
   useEffect(() => {
     if (!fetcher.data) return;
     if (!fetcher.data.ok) {
-      setToast({ content: fetcher.data.error || "Unable to update Trust Certification.", error: true });
+      setToast({ content: fetcher.data.error || "Unable to update certification.", error: true });
       return;
     }
     setToast({ content: fetcher.data.message || "Saved." });
@@ -123,8 +123,8 @@ function LegacySettingsTrustPage() {
   return (
     <>
       <Section
-        title="Trust & Certification"
-        description="IMAGYN's real-time verification of how trustworthy your store looks to shoppers — every pillar is calculated from your real store data, never manually set. This system decides certification automatically; the only controls you have are below."
+        title="Imagyn Certified"
+        description="Imagyn Certified is earned, never granted. Four requirements are checked from your own store data every day; while all four are met, shoppers can see the Imagyn Certified mark. The only control you have is whether shoppers see it."
         actions={
           <Button type="button" variant="secondary" onClick={handleRecheck} disabled={isBusy}>
             {isBusy ? "Rechecking…" : "Recheck now"}
@@ -136,12 +136,12 @@ function LegacySettingsTrustPage() {
             <StatusBadge tone={OVERALL_STATUS_TONE[trust.status]}>{OVERALL_STATUS_LABEL[trust.status]}</StatusBadge>
             <p className={styles.mutedText}>{OVERALL_STATUS_SUMMARY[trust.status]}</p>
           </div>
-          <span className={styles.mutedText}>Last checked {formatTimestamp(trust.lastCheckedAt)}</span>
+          <span className={styles.mutedText}>Last checked {formatTimestamp(trust.lastCheckedAt)} · checked daily</span>
         </div>
 
         <p className={styles.settingsGroupLabel}>Trust score</p>
         <MetricRow variant="bare">
-          <Metric variant="bare" value={trust.verifiedReviewCount} label="Verified reviews" />
+          <Metric variant="bare" value={trust.verifiedReviewCount} label="Published verified reviews" />
           <Metric
             variant="bare"
             value={trust.verifiedReviewCount > 0 ? trust.verifiedAverageRating.toFixed(1) : "—"}

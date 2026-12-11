@@ -7,7 +7,13 @@
 // 2026-09-10 correction — see trustCertification.server.ts's calculatePaymentMethodsPillar).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-let trustRecord: { status: string; paused: boolean; verifiedReviewCount: number; verifiedAverageRating: number } | null;
+let trustRecord: {
+  status: string;
+  paused: boolean;
+  verifiedReviewCount: number;
+  verifiedAverageRating: number;
+  lastCheckedAt: Date;
+} | null;
 let storeAiSummaryRecord: { summary: string; positives: string[]; negatives: string[]; reviewCountUsed: number } | null;
 
 vi.mock("../shopify.server", () => ({
@@ -20,10 +26,6 @@ vi.mock("../shopify.server", () => ({
 
 vi.mock("../services/store.server", () => ({
   getStoreBySlug: vi.fn(async () => ({ id: "store_1", name: "Verve Handmade" })),
-}));
-
-vi.mock("../services/review.server", () => ({
-  getPublicStoreReviewSummary: vi.fn(async () => ({ ratingCounts: { 1: 0, 2: 0, 3: 1, 4: 2, 5: 10 } })),
 }));
 
 vi.mock("../services/reviewMedia.server", () => ({
@@ -40,11 +42,22 @@ vi.mock("../services/aiSummary.server", () => ({
   getStoreAiSummary: getStoreAiSummaryMock,
 }));
 
-vi.mock("../services/trustCertification.server", () => ({
-  getTrustCertification: vi.fn(async () => trustRecord),
-}));
+vi.mock("../services/trustCertification.server", async () => {
+  const actual = await vi.importActual<typeof import("../services/trustCertification.server")>(
+    "../services/trustCertification.server",
+  );
+  return {
+    getTrustCertification: vi.fn(async () => trustRecord),
+    // Verified-only distribution: deliberately different from any all-reviews figure.
+    getPublishedVerifiedRatingCounts: vi.fn(async () => ({ 1: 0, 2: 0, 3: 0, 4: 2, 5: 7 })),
+    isTrustSnapshotDisplayable: actual.isTrustSnapshotDisplayable,
+  };
+});
 
-vi.mock("../services/trustCertification.presentation", () => ({
+vi.mock("../db.server", () => ({ default: {} }));
+
+vi.mock("../services/trustCertification.presentation", async () => ({
+  ...(await vi.importActual<object>("../services/trustCertification.presentation")),
   PILLAR_STATUS_LABEL: { met: "Met", not_met: "Not met", pending: "Calculating", needs_permission: "Pending" },
   SHOPPER_PILLAR_CRITERIA: { reviewPractices: "At least 95% of verified reviews are published" },
   buildPillarViews: vi.fn(() => [
@@ -70,6 +83,7 @@ beforeEach(() => {
     paused: false,
     verifiedReviewCount: 42,
     verifiedAverageRating: 4.6,
+    lastCheckedAt: new Date(),
   };
   storeAiSummaryRecord = {
     summary: "Customers consistently praise the quality and fast shipping.",
@@ -87,15 +101,46 @@ describe("api.reviews.trust loader — Trust Badge data", () => {
     expect(getStorefrontAppearanceMock).toHaveBeenCalledWith("store_1", "trust_badge");
   });
 
-  it("returns real verified rating/count/pillars even for a not_certified store — the badge never depends on certification status", async () => {
+  it("returns real verified rating and count for a store that is not certified — the badge never depends on certification", async () => {
     const response = await loader({ request: requestFor("verve.myshopify.com") } as never);
     const json = await response.json();
 
     expect(json.ok).toBe(true);
     expect(json.trust.status).toBe("not_certified");
+    expect(json.trust.certified).toBe(false);
     expect(json.trust.verifiedReviewCount).toBe(42);
     expect(json.trust.verifiedAverageRating).toBe(4.6);
-    expect(json.trust.pillars).toHaveLength(2);
+  });
+
+  // Shoppers see Imagyn Certified or nothing: a failing or pending store's requirements are
+  // not published on its own storefront.
+  it("sends no certification criteria for a store that is not certified", async () => {
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.trust.pillars).toEqual([]);
+  });
+
+  it.each(["at_risk", "pending", "needs_permission"])("reports a %s store to shoppers only as not certified", async (status) => {
+    trustRecord = { ...trustRecord!, status };
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.trust.status).toBe("not_certified");
+    expect(json.trust.pillars).toEqual([]);
+  });
+
+  it("does not present a paused store as certified", async () => {
+    trustRecord = { ...trustRecord!, status: "certified", paused: true };
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.trust.certified).toBe(false);
+  });
+
+  it("shows nothing from a snapshot no one has been able to recheck for three days", async () => {
+    trustRecord = { ...trustRecord!, status: "certified", lastCheckedAt: new Date(Date.now() - 73 * 60 * 60 * 1000) };
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.trust).toBeNull();
+  });
+
+  it("uses the verified-only rating distribution beside the verified average", async () => {
+    const json = await (await loader({ request: requestFor("verve.myshopify.com") } as never)).json();
+    expect(json.ratingDistribution).toEqual({ 1: 0, 2: 0, 3: 0, 4: 2, 5: 7 });
   });
 
   it("uses the real store-level AI summary, never a product-level one", async () => {
@@ -122,11 +167,14 @@ describe("api.reviews.trust loader — Trust Badge data", () => {
   });
 
   it("still returns real trust data for a certified store — certification and the badge's own data are independent, not exclusive", async () => {
-    trustRecord = { status: "certified", paused: false, verifiedReviewCount: 100, verifiedAverageRating: 4.9 };
+    trustRecord = { status: "certified", paused: false, verifiedReviewCount: 100, verifiedAverageRating: 4.9, lastCheckedAt: new Date() };
     const response = await loader({ request: requestFor("verve.myshopify.com") } as never);
     const json = await response.json();
 
     expect(json.trust.status).toBe("certified");
+    expect(json.trust.certified).toBe(true);
     expect(json.trust.verifiedReviewCount).toBe(100);
+    expect(json.trust.pillars).toHaveLength(2);
+    expect(typeof json.trust.lastCheckedAt).toBe("string");
   });
 });

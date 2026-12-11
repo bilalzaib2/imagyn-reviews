@@ -39,7 +39,6 @@ const parseValues = (formData: FormData): ReviewFormValues => ({
   reviewerName: String(formData.get("reviewerName") || ""),
   reviewerEmail: String(formData.get("reviewerEmail") || ""),
   reviewerLocation: String(formData.get("reviewerLocation") || ""),
-  verifiedPurchase: formData.get("verifiedPurchase") === "true",
   featured: formData.get("featured") === "true",
 });
 
@@ -63,7 +62,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       reviewerName: values.reviewerName,
       reviewerEmail: values.reviewerEmail || null,
       reviewerLocation: values.reviewerLocation || null,
-      verifiedPurchase: values.verifiedPurchase,
+      // Never verified: a merchant-entered review has no order behind it.
+      verifiedPurchase: false,
       featured: values.featured,
     });
   } catch (error) {
@@ -85,7 +85,6 @@ const emptyValues: ReviewFormValues = {
   reviewerName: "",
   reviewerEmail: "",
   reviewerLocation: "",
-  verifiedPurchase: false,
   featured: false,
 };
 
@@ -111,7 +110,6 @@ export default function NewReviewPage() {
     formData.set("reviewerName", values.reviewerName);
     formData.set("reviewerEmail", values.reviewerEmail);
     formData.set("reviewerLocation", values.reviewerLocation);
-    formData.set("verifiedPurchase", String(values.verifiedPurchase));
     formData.set("featured", String(values.featured));
     fetcher.submit(formData, { method: "post" });
   };

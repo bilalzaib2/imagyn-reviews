@@ -391,7 +391,7 @@ export function DashboardScreen({ data }: { data: DashboardScreenData }) {
 
           <s-section>
             <div className={styles.sectionHead}>
-              <h2 className={styles.sectionTitle}>Trust certification</h2>
+              <h2 className={styles.sectionTitle}>Imagyn Certified</h2>
               <RouterLink className={styles.inlineLink} to={`/app/settings/trust${appContextSearch(location.search)}`}>
                 Details
               </RouterLink>

@@ -193,21 +193,25 @@ ${styles}
       return respond({
         ok: true,
         store: { name: FIXTURE.storeName },
+        // Same shape as api.reviews.trust.tsx: a store that is not certified gets no criteria.
         trust: {
-          status: draft.certified ? "certified" : "pending",
+          status: draft.certified ? "certified" : "not_certified",
+          certified: Boolean(draft.certified),
           paused: false,
           verifiedReviewCount: FIXTURE.verifiedReviewCount,
           verifiedAverageRating: FIXTURE.verifiedAverageRating,
-          pillars: Object.keys(FIXTURE.criteria).map(function (key, index) {
-            var met = draft.certified || index !== 1;
-            return {
-              key: key,
-              title: ["Transparent review practices", "Payment and checkout availability", "Transparent shipping and refund policy", "Verified store history"][index],
-              status: met ? "met" : "pending",
-              statusLabel: met ? "Met" : "Calculating",
-              criterion: FIXTURE.criteria[key],
-            };
-          }),
+          lastCheckedAt: new Date().toISOString(),
+          pillars: draft.certified
+            ? Object.keys(FIXTURE.criteria).map(function (key, index) {
+                return {
+                  key: key,
+                  title: ["Transparent review practices", "Real completed orders", "Clear shipping and refund policies", "Established store"][index],
+                  status: "met",
+                  statusLabel: "Met",
+                  criterion: FIXTURE.criteria[key],
+                };
+              })
+            : [],
         },
         ratingDistribution: FIXTURE.ratingCounts,
         media: [],

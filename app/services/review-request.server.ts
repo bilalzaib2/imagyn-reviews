@@ -5,6 +5,7 @@ import { buildReviewRequestEmail } from "./notifications/templates.server";
 import { emailTemplateService } from "./emailTemplate.server";
 import { buildRatingUrls } from "./email.shared";
 import { buildUnsubscribeUrl, emailSuppressionService } from "./emailSuppression.server";
+import { checkOrderReviewEligibility } from "./orderReviewEligibility.server";
 import { recordDataAccess } from "./auditLog.server";
 import { resolveSenderIdentity } from "./emailSenderIdentity.server";
 import { getStorePermissions } from "./permissions";
@@ -73,6 +74,7 @@ export interface ReviewRequestRecord {
   status: ReviewRequestStatus;
   source: string;
   shopifyOrderId: string | null;
+  shopifyLineItemId: string | null;
   sendAttempts: number;
   // Automatic Reminder Emails — see dispatchReminderEmail below. Independent of status/sentAt,
   // which track only the original Day-0 request.
@@ -147,6 +149,7 @@ const mapRequestRecord = (request: {
   status: string;
   source: string;
   shopifyOrderId: string | null;
+  shopifyLineItemId?: string | null;
   sendAttempts: number;
   reminder1SentAt: Date | null;
   reminderFinalSentAt: Date | null;
@@ -177,6 +180,7 @@ const mapRequestRecord = (request: {
   status: request.status as ReviewRequestStatus,
   source: request.source,
   shopifyOrderId: request.shopifyOrderId,
+  shopifyLineItemId: request.shopifyLineItemId ?? null,
   sendAttempts: request.sendAttempts,
   reminder1SentAt: request.reminder1SentAt,
   reminderFinalSentAt: request.reminderFinalSentAt,
@@ -269,6 +273,27 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // create/resend action and losing the request entirely. Called either synchronously at create
 // time (delayDays === 0) or via enqueueReviewRequestDispatch (reviewRequestDispatch.server.ts) —
 // the seam a future queue worker will call once a scheduled request comes due.
+// An order-linked request whose order was cancelled or whose item was refunded is cancelled
+// instead of sent (orderReviewEligibility.server.ts). Returns the cancelled record, or null
+// when the request should go ahead.
+async function cancelIfOrderNoLongerReviewable(request: ReviewRequestRecord): Promise<ReviewRequestRecord | null> {
+  if (!request.shopifyOrderId) return null;
+
+  const eligibility = await checkOrderReviewEligibility({
+    storeDomain: request.store.domain,
+    shopifyOrderId: request.shopifyOrderId,
+    shopifyLineItemId: request.shopifyLineItemId,
+  });
+  if (eligibility !== "cancelled" && eligibility !== "refunded") return null;
+
+  const updated = await prisma.reviewRequest.update({
+    where: { id: request.id },
+    data: { status: "cancelled" },
+    include: REQUEST_INCLUDE,
+  });
+  return mapRequestRecord(updated);
+}
+
 export const dispatchRequestEmail = async (request: ReviewRequestRecord): Promise<ReviewRequestRecord> => {
   if (!request.email || !request.requestToken) {
     return request;
@@ -282,6 +307,11 @@ export const dispatchRequestEmail = async (request: ReviewRequestRecord): Promis
   // still cancel it explicitly from the admin UI.
   if (await emailSuppressionService.isSuppressed(request.store.id, request.email)) {
     return request;
+  }
+
+  const cancelled = await cancelIfOrderNoLongerReviewable(request);
+  if (cancelled) {
+    return cancelled;
   }
 
   // Falls back to today's hardcoded defaults (getDefaultEmailTemplateContent) when the store
@@ -331,6 +361,7 @@ export const dispatchRequestEmail = async (request: ReviewRequestRecord): Promis
         // Lets webhooks.resend.tsx correlate a delivery event back to this exact row via the
         // existing unique requestToken column — no new schema column needed for that lookup.
         tags: { request_token: request.requestToken },
+        listUnsubscribeUrl: buildUnsubscribeUrl(request.store.id, request.email),
         // Provider-level duplicate protection for the one window the scheduler's claim cannot
         // close on its own: the worker dies after the provider accepted the email but before
         // the "sent" write lands, so recovery legitimately retries a row whose email already
@@ -443,6 +474,12 @@ export const dispatchReminderEmail = async (
     return false;
   }
 
+  // Refunded or cancelled since the first email: stop here. The request becomes "cancelled",
+  // which also takes it out of every later reminder sweep.
+  if (await cancelIfOrderNoLongerReviewable(request)) {
+    return false;
+  }
+
   const template = await emailTemplateService.getActiveContent(request.store.id, reminderType);
 
   const { subject, html, text } = await buildReviewRequestEmail({
@@ -480,6 +517,7 @@ export const dispatchReminderEmail = async (
       // shared platform address while a reply to the original request reached the merchant.
       ...(senderIdentity.replyTo ? { replyTo: senderIdentity.replyTo } : {}),
       tags: { request_token: request.requestToken, email_type: reminderType },
+      listUnsubscribeUrl: buildUnsubscribeUrl(request.store.id, request.email),
       // Same provider-level protection as the Day-0 send, scoped per reminder type so
       // reminder_1 and reminder_final are distinct deliveries that never suppress each other.
       idempotencyKey: `${reminderType}/${request.requestToken}`,
@@ -554,6 +592,13 @@ async function applyForwardOnlyStatus(token: string, nextStatus: "delivered" | "
   });
 
   return true;
+}
+
+// The evidence behind Verified Buyer: a request created from a real Shopify order (the
+// fulfillment webhook or the admin order picker, both of which require a genuine order id).
+// CSV-created and other manual requests have no order id and never verify a review.
+export function isOrderBackedRequest(request: Pick<ReviewRequestRecord, "shopifyOrderId">): boolean {
+  return Boolean(request.shopifyOrderId);
 }
 
 export const reviewRequestService = {

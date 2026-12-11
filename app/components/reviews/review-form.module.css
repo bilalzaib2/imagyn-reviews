@@ -12,3 +12,12 @@
   line-height: var(--leading-normal);
   color: var(--color-danger);
 }
+
+/* Explanatory text under a field that is not a Polaris input (the star control) or that has no
+   field at all (the verification note). Same size and tone as Polaris help text. */
+.helpText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}

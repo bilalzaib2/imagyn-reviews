@@ -131,7 +131,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
     key: "store-ai-summary",
     title: "Store AI Summary",
     description:
-      "Your one store-wide AI summary — synthesized across every approved review in your store, not one product — on its own, placeable on any page. No product selection needed. Generate the summary first from Settings > Growth > AI Review Intelligence.",
+      "One AI summary of every approved review in your store, for any page. Generate it first in Settings, under Google, SEO & AI.",
     status: "theme-editor",
     blockName: "Store AI Summary",
     blockHandle: "store_ai_summary",
@@ -145,7 +145,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
     key: "trust-badge",
     title: "Trust Badge",
     description:
-      "A compact badge showing your rating across verified purchases only, with a Certified indicator when your store currently meets IMAGYN's certification criteria. Opens a details panel shoppers can inspect.",
+      "Your rating from published Verified Buyer reviews only. While your store meets all four requirements it shows the Imagyn Certified mark; otherwise it shows the rating alone. Opens a details panel shoppers can inspect.",
     status: "theme-editor",
     blockName: "Trust Badge",
     blockHandle: "trust_badge",

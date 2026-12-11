@@ -81,15 +81,16 @@ export function TrustScreen() {
   };
 
   return (
-    <s-page heading="Trust & certification" inlineSize="large">
+    <s-page heading="Imagyn Certified" inlineSize="large">
       <div className={styles.pageTop}>
         <BackLink to="/app/settings" label="Settings" />
       </div>
 
       <div className={styles.pageIntro}>
         <s-paragraph color="subdued">
-          How trustworthy your store looks to shoppers, worked out from your own store data. You
-          cannot set any of it by hand — the only control here is whether shoppers see it.
+          Imagyn Certified is earned, never granted. Four requirements are checked from your own
+          store data every day. While all four are met, shoppers can see the Imagyn Certified mark;
+          if one stops being met, the mark comes off your storefront until it passes again.
         </s-paragraph>
       </div>
 
@@ -106,7 +107,9 @@ export function TrustScreen() {
           <div className={styles.statusHeroBody}>
             <s-badge tone={OVERALL_STATUS_TONE[trust.status]}>{OVERALL_STATUS_LABEL[trust.status]}</s-badge>
             <p className={styles.statusSummary}>{OVERALL_STATUS_SUMMARY[trust.status]}</p>
-            <p className={styles.recordSub}>Last checked {formatTimestamp(trust.lastCheckedAt)}</p>
+            <p className={styles.recordSub}>
+              Last checked {formatTimestamp(trust.lastCheckedAt)}. Checked again automatically every day.
+            </p>
           </div>
           <s-button variant="secondary" onClick={recheck} {...(busy ? { disabled: true } : {})}>
             {busy ? "Rechecking…" : "Recheck now"}
@@ -114,9 +117,9 @@ export function TrustScreen() {
         </div>
 
         <div className={styles.figures}>
-          <div className={styles.figure} role="group" aria-label={`Verified reviews: ${trust.verifiedReviewCount}`}>
+          <div className={styles.figure} role="group" aria-label={`Published verified reviews: ${trust.verifiedReviewCount}`}>
             <span className={styles.figureValue}>{trust.verifiedReviewCount}</span>
-            <span className={styles.figureLabel}>Verified reviews</span>
+            <span className={styles.figureLabel}>Published verified reviews</span>
           </div>
           <div
             className={styles.figure}
@@ -181,8 +184,8 @@ export function TrustScreen() {
       {/* The only control on the page, so it is on its own and last. */}
       <s-section heading="What shoppers see">
         <s-switch
-          label="Hide the trust badge and certification on my storefront"
-          details="The requirements above keep being measured while this is on — it only stops shoppers seeing the result."
+          label="Hide the trust badge and Imagyn Certified on my storefront"
+          details="The requirements keep being checked while this is on. It only stops shoppers seeing the result."
           checked={trust.paused}
           {...(busy ? { disabled: true } : {})}
           onChange={(event) => setPaused((event.target as HTMLInputElement).checked)}

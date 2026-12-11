@@ -1,9 +1,12 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import { getPublicStoreReviewSummary } from "../services/review.server";
 import { getVerifiedStoreMediaGallery } from "../services/reviewMedia.server";
 import { getStoreAiSummary } from "../services/aiSummary.server";
-import { getTrustCertification } from "../services/trustCertification.server";
+import {
+  getPublishedVerifiedRatingCounts,
+  getTrustCertification,
+  isTrustSnapshotDisplayable,
+} from "../services/trustCertification.server";
 import { PILLAR_STATUS_LABEL, SHOPPER_PILLAR_CRITERIA, buildPillarViews } from "../services/trustCertification.presentation";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
@@ -42,9 +45,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const [trust, summary, media, storeAiSummary, appearance, customization] = await Promise.all([
+  const [trust, verifiedRatingCounts, media, storeAiSummary, appearance, customization] = await Promise.all([
     getTrustCertification(store.id),
-    getPublicStoreReviewSummary(store.id),
+    getPublishedVerifiedRatingCounts(store.id),
     getVerifiedStoreMediaGallery(store.id),
     // Genuinely store-level — synthesized across every approved review in the store, never
     // one product's summary standing in for "what customers say about the store" (that was
@@ -57,29 +60,44 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   // No calculation has ever run yet (e.g. a brand-new install whose Dashboard hasn't loaded
   // once) — honestly nothing to show, not a fabricated "pending" state.
-  if (!trust) {
+  //
+  // A snapshot nobody has been able to recheck for three days is treated the same way: the
+  // scheduler rechecks daily, so an old one means the store can no longer be checked (app
+  // uninstalled, token revoked) and nothing it once showed should still be on display.
+  if (!trust || !isTrustSnapshotDisplayable(trust.lastCheckedAt)) {
     return json({ ok: true, trust: null });
   }
 
-  const pillars = buildPillarViews(trust, null).map((pillar) => ({
-    key: pillar.key,
-    title: pillar.title,
-    status: pillar.status,
-    statusLabel: PILLAR_STATUS_LABEL[pillar.status],
-    criterion: SHOPPER_PILLAR_CRITERIA[pillar.key] ?? null,
-  }));
+  // Shoppers see Imagyn Certified or nothing about certification. A store that is pending,
+  // at risk or failing a requirement is not advertised as such on its own storefront; the
+  // badge then shows only the verified figures. The criteria are sent only with a certified
+  // status, where every one of them is met.
+  const certified = trust.status === "certified" && !trust.paused;
+  const pillars = certified
+    ? buildPillarViews(trust, null).map((pillar) => ({
+        key: pillar.key,
+        title: pillar.title,
+        status: pillar.status,
+        statusLabel: PILLAR_STATUS_LABEL[pillar.status],
+        criterion: SHOPPER_PILLAR_CRITERIA[pillar.key] ?? null,
+      }))
+    : [];
 
   return json({
     ok: true,
     store: { name: store.name },
     trust: {
-      status: trust.status,
+      // "certified" or "not_certified" only; the merchant-side states stay in the admin.
+      status: certified ? "certified" : "not_certified",
+      certified,
       paused: trust.paused,
       verifiedReviewCount: trust.verifiedReviewCount,
       verifiedAverageRating: trust.verifiedAverageRating,
+      lastCheckedAt: trust.lastCheckedAt.toISOString(),
       pillars,
     },
-    ratingDistribution: summary.ratingCounts,
+    // Published verified reviews only, matching the verified average it sits beside.
+    ratingDistribution: verifiedRatingCounts,
     media,
     storeAiSummary: storeAiSummary
       ? {

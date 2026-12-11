@@ -7,8 +7,9 @@
 // every placement; a value a merchant deliberately changed in the Theme Editor still wins for
 // that block (see storefrontWidgets.shared.ts).
 import { useEffect, useMemo, useState } from "react";
-import { useFetcher, useLoaderData, useSearchParams } from "react-router";
+import { useFetcher, useLoaderData, useLocation, useSearchParams } from "react-router";
 
+import { appContextSearch } from "../ui/appContextSearch";
 import { BackLink } from "../ui/BackLink";
 import { ContextualSaveBar } from "../ui/ContextualSaveBar";
 import { PreviewFrame } from "../ui/PreviewFrame";
@@ -24,6 +25,9 @@ export interface StorefrontWidgetsScreenData {
   customization: StorefrontWidgetCustomization;
   /** Whether this store is certified right now — decides what the seal preview shows first. */
   certified: boolean;
+  /** Pro entitlement for the Video Reviews Carousel (permissions.canUseVideoReviewsCarousel).
+   *  Optional so a fixture without it reads as entitled, which is what the preview harness shows. */
+  canUseVideoReviewsCarousel?: boolean;
 }
 
 type ActionData = { ok: boolean; error?: string; customization?: StorefrontWidgetCustomization };
@@ -76,11 +80,11 @@ export const STOREFRONT_WIDGET_SECTIONS: Array<{
       {
         key: "design",
         label: "Design",
-        hint: "The Verified Store seal appears only while your store is certified and the certification mark is on. Otherwise shoppers see the compact pill.",
+        hint: "The Imagyn Certified seal appears only while your store is certified and the certification mark is on. Otherwise shoppers see the compact pill.",
         kind: "select",
         options: [
           ["pill", "Compact pill"],
-          ["seal", "Verified Store seal"],
+          ["seal", "Imagyn Certified seal"],
         ],
       },
       { key: "style", label: "Badge style", kind: "select", options: [["outline", "Outline"], ["filled", "Filled"]] },
@@ -90,8 +94,8 @@ export const STOREFRONT_WIDGET_SECTIONS: Array<{
       { key: "sealColor", label: "Seal colour", hint: "The seal's disc.", kind: "color", emptyLabel: "Black" },
       {
         key: "showCertification",
-        label: "Show the certification mark",
-        hint: "Shown only while your store meets all four checks. Turning it off also hides the seal.",
+        label: "Show the Imagyn Certified mark",
+        hint: "Shown only while your store meets all four requirements. Turning it off also hides the seal.",
         kind: "switch",
       },
       { key: "alignment", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
@@ -206,8 +210,9 @@ export const STOREFRONT_WIDGET_SECTIONS: Array<{
 ];
 
 export function StorefrontWidgetsScreen() {
-  const { customization: persisted, certified } = useLoaderData() as StorefrontWidgetsScreenData;
+  const { customization: persisted, certified, canUseVideoReviewsCarousel = true } = useLoaderData() as StorefrontWidgetsScreenData;
   const fetcher = useFetcher<ActionData>();
+  const location = useLocation();
 
   const [draft, setDraft] = useState(persisted);
   const [saved, setSaved] = useState(persisted);
@@ -316,6 +321,24 @@ export function StorefrontWidgetsScreen() {
               </s-select>
             </div>
             <p className={styles.presetsNote}>{current.description}</p>
+
+            {/* The block is Pro-only and api.reviews.video-carousel.tsx enforces it: on Free it
+                renders nothing on the storefront. Said here, with the way to change it, rather
+                than leaving the merchant to wonder why a placed block is empty. Settings stay
+                editable and take effect the moment the store is on Pro. */}
+            {section === "videoCarousel" && !canUseVideoReviewsCarousel ? (
+              <div className={styles.row}>
+                <s-banner tone="info" heading="Video Reviews Carousel is part of Pro">
+                  <s-paragraph>
+                    On the Free plan this block shows nothing on your storefront. You can set it up now; it
+                    appears as soon as you upgrade.
+                  </s-paragraph>
+                  <s-button slot="secondary-actions" href={`/app/billing${appContextSearch(location.search)}`}>
+                    See Pro
+                  </s-button>
+                </s-banner>
+              </div>
+            ) : null}
 
             {current.controls.map((control) => (
               <ControlRow

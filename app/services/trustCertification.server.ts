@@ -25,6 +25,7 @@ export interface ReviewPracticesResult {
   status: PillarStatus;
   percent: number | null;
   reason: string | null;
+  /** Published (APPROVED) verified reviews: the only figures a shopper is ever shown. */
   verifiedReviewCount: number;
   verifiedAverageRating: number;
 }
@@ -36,22 +37,29 @@ export interface ReviewPracticesResult {
 export function calculateReviewPracticesPillar(
   verifiedReviews: Array<{ status: string; rating: number }>,
 ): ReviewPracticesResult {
-  const verifiedReviewCount = verifiedReviews.length;
+  const totalVerified = verifiedReviews.length;
 
-  if (verifiedReviewCount === 0) {
+  if (totalVerified === 0) {
     return { status: "pending", percent: null, reason: null, verifiedReviewCount: 0, verifiedAverageRating: 0 };
   }
 
-  const publishedCount = verifiedReviews.filter((r) => r.status === ReviewStatus.APPROVED).length;
-  const percent = Math.round((publishedCount / verifiedReviewCount) * 1000) / 10; // one decimal
+  // The pillar's ratio is over every verified review, so hiding one counts against the store.
+  // The count and average it reports are over PUBLISHED verified reviews only: they are what
+  // the storefront badge shows, and the badge says it counts published reviews. Before
+  // 2026-12-12 they included pending and rejected reviews too.
+  const published = verifiedReviews.filter((r) => r.status === ReviewStatus.APPROVED);
+  const verifiedReviewCount = published.length;
+  const percent = Math.round((verifiedReviewCount / totalVerified) * 1000) / 10; // one decimal
   const verifiedAverageRating =
-    Math.round((verifiedReviews.reduce((sum, r) => sum + r.rating, 0) / verifiedReviewCount) * 10) / 10;
+    verifiedReviewCount === 0
+      ? 0
+      : Math.round((published.reduce((sum, r) => sum + r.rating, 0) / verifiedReviewCount) * 10) / 10;
 
-  if (verifiedReviewCount < MIN_VERIFIED_REVIEWS) {
+  if (totalVerified < MIN_VERIFIED_REVIEWS) {
     return {
       status: "pending",
       percent,
-      reason: `Only ${verifiedReviewCount} of the required ${MIN_VERIFIED_REVIEWS} verified reviews collected so far.`,
+      reason: `Only ${totalVerified} of the required ${MIN_VERIFIED_REVIEWS} verified reviews collected so far.`,
       verifiedReviewCount,
       verifiedAverageRating,
     };
@@ -566,4 +574,70 @@ export async function getOrRefreshTrustCertification(
   }
 
   return existing;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ongoing monitoring. Certification used to be recalculated only when the merchant opened the
+// Dashboard, so a store whose merchant never came back kept its last status indefinitely. The
+// scheduler now rechecks every store that has a snapshot once a day, with the offline token,
+// and the storefront stops showing a snapshot that has not been confirmed for three days.
+
+export const TRUST_RECHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+// A snapshot older than this is not shown to shoppers at all: a seal that cannot be rechecked
+// (uninstalled app, revoked token, Shopify outage) must lapse rather than linger.
+export const TRUST_DISPLAY_MAX_AGE_MS = 72 * 60 * 60 * 1000;
+
+export function isTrustSnapshotDisplayable(lastCheckedAt: Date, now: Date = new Date()): boolean {
+  return now.getTime() - lastCheckedAt.getTime() < TRUST_DISPLAY_MAX_AGE_MS;
+}
+
+const TRUST_SWEEP_BATCH = 10;
+
+// Rechecks up to TRUST_SWEEP_BATCH stores whose snapshot is older than a day, oldest first.
+// A store that fails (no offline session, Shopify error) is skipped; it is picked again on a
+// later sweep and, until it succeeds, ages out of the storefront through
+// isTrustSnapshotDisplayable.
+export async function runTrustCertificationSweep(now: Date = new Date()): Promise<{ due: number; rechecked: number; failed: number }> {
+  const due = await prisma.trustCertification.findMany({
+    where: { lastCheckedAt: { lte: new Date(now.getTime() - TRUST_RECHECK_INTERVAL_MS) } },
+    orderBy: { lastCheckedAt: "asc" },
+    take: TRUST_SWEEP_BATCH,
+    select: { storeId: true, store: { select: { domain: true } } },
+  });
+
+  let rechecked = 0;
+  let failed = 0;
+  for (const row of due) {
+    if (!row.store.domain) {
+      failed += 1;
+      continue;
+    }
+    try {
+      const { unauthenticated } = await import("../shopify.server");
+      const { admin } = await unauthenticated.admin(row.store.domain);
+      await refreshTrustCertification(admin as unknown as AdminApiContext, row.storeId);
+      rechecked += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`[trustCertification] scheduled recheck failed for store ${row.storeId}:`, error);
+    }
+  }
+
+  return { due: due.length, rechecked, failed };
+}
+
+// Star distribution of PUBLISHED verified reviews: the panel shows it beside the verified
+// average, so it must describe the same reviews. It previously showed every approved review.
+export async function getPublishedVerifiedRatingCounts(storeId: string): Promise<Record<1 | 2 | 3 | 4 | 5, number>> {
+  const rows = await prisma.review.groupBy({
+    by: ["rating"],
+    where: { storeId, ...LIVE_REVIEW, status: ReviewStatus.APPROVED, verifiedPurchase: true },
+    _count: { _all: true },
+  });
+  const counts: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const row of rows) {
+    if (row.rating >= 1 && row.rating <= 5) counts[row.rating as 1 | 2 | 3 | 4 | 5] = row._count._all;
+  }
+  return counts;
 }

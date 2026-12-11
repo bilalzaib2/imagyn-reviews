@@ -113,7 +113,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       await refreshTrustCertification(admin, store.id);
       return { ok: true };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : "Unable to recheck Trust Certification." };
+      return { ok: false, error: error instanceof Error ? error.message : "Unable to recheck certification." };
     }
   }
 
@@ -482,8 +482,8 @@ function LegacyIndex() {
 
         <Card className={styles.reveal} style={revealStyle(6)}>
           <Section
-            title="Trust & Certification"
-            description="IMAGYN's real-time verification of how trustworthy your store looks to shoppers — every pillar is calculated from your real store data, never manually set."
+            title="Imagyn Certified"
+            description="Four requirements checked from your own store data every day. Shoppers see the Imagyn Certified mark only while all four are met."
             actions={
               <trustFetcher.Form method="post">
                 <input type="hidden" name="intent" value="recheck-trust" />
@@ -494,7 +494,7 @@ function LegacyIndex() {
             }
           >
             {trustFetcher.data && !trustFetcher.data.ok ? (
-              <p className={styles.errorText}>{trustFetcher.data.error ?? "Unable to recheck Trust Certification."}</p>
+              <p className={styles.errorText}>{trustFetcher.data.error ?? "Unable to recheck certification."}</p>
             ) : null}
 
             <div className={styles.trustCertStatusBlock}>
@@ -505,7 +505,7 @@ function LegacyIndex() {
               <div className={styles.trustRow}>
                 <div className={styles.trustStat}>
                   <p className={styles.trustValue}>{trust.verifiedReviewCount}</p>
-                  <p className={styles.trustLabel}>Verified reviews</p>
+                  <p className={styles.trustLabel}>Published verified reviews</p>
                 </div>
                 <div className={styles.trustStat}>
                   <p className={styles.trustValue}>

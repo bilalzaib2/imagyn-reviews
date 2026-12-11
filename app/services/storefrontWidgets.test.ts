@@ -295,3 +295,36 @@ describe("the preview frame can load everything it asks for", () => {
     }
   });
 });
+
+// A review that earned a Review Reward says so wherever a shopper reads it (FTC 16 CFR 465,
+// UK DMCC Act). Pinned per surface, because one widget forgetting it would present a rewarded
+// review as unprompted.
+describe("rewarded reviews are disclosed on every surface", () => {
+  it("one shared renderer, with plain words", () => {
+    const shared = read(ASSETS, "imagyn-appearance.js");
+    expect(shared).toContain("renderRewardNote: function (review) {");
+    expect(shared).toContain("Received a reward for this review");
+  });
+
+  it.each(["reviews-widget.js", "review-carousel.js", "video-reviews-carousel.js", "floating-reviews.js"])(
+    "%s draws it",
+    (file) => {
+      expect(read(ASSETS, file)).toMatch(/renderRewardNote\(review\)/);
+    },
+  );
+
+  it("every block that draws it loads the stylesheet that styles it", () => {
+    for (const block of ["star_rating.liquid", "review_carousel.liquid", "video_reviews_carousel.liquid", "floating_reviews.liquid"]) {
+      expect(read(BLOCKS, block)).toContain("'imagyn-utilities.css' | asset_url | stylesheet_tag");
+    }
+    expect(read(ASSETS, "imagyn-utilities.css")).toContain(".imagyn-review-card__reward {");
+  });
+
+  it("every storefront endpoint sends the flag", () => {
+    expect(read(ROOT, "app", "routes", "api.reviews.tsx")).toContain("rewarded: isRewardedReview(review),");
+    expect(read(ROOT, "app", "routes", "api.reviews.floating.tsx")).toContain("rewarded: isRewardedReview(review),");
+    expect(read(ROOT, "app", "routes", "api.reviews.featured.tsx")).toContain("rewarded: review.rewarded,");
+    expect(read(ROOT, "app", "routes", "api.reviews.video-carousel.tsx")).toContain("rewarded: review.rewarded,");
+    expect(read(ROOT, "app", "services", "reviewSite.server.ts")).toContain("rewarded: isRewardedReview(review),");
+  });
+});

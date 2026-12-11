@@ -33,6 +33,7 @@ interface FakeReview {
   content: string;
   status: string;
   deletedAt: Date | null;
+  archivedAt: Date | null;
   createdAt: Date;
   helpfulCount: number;
   media: FakeMedia[];
@@ -69,6 +70,7 @@ function seed(overrides: Partial<FakeReview> & { id: string }): FakeReview {
     content: "Loved it",
     status: ReviewStatus.APPROVED,
     deletedAt: null,
+    archivedAt: null,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     helpfulCount: 0,
     media: [video()],
@@ -82,6 +84,7 @@ function seed(overrides: Partial<FakeReview> & { id: string }): FakeReview {
 function matchesWhere(review: FakeReview, where: Record<string, unknown>): boolean {
   if (where.storeId !== undefined && review.storeId !== where.storeId) return false;
   if (where.deletedAt !== undefined && review.deletedAt !== where.deletedAt) return false;
+  if (where.archivedAt !== undefined && review.archivedAt !== where.archivedAt) return false;
   if (where.status !== undefined && review.status !== where.status) return false;
 
   // Mirrors Prisma's `media: { some: { type: VIDEO } }` — the actual selection criterion,
@@ -175,6 +178,16 @@ describe("getVideoReviews — what must not come back", () => {
   it("excludes soft-deleted reviews", async () => {
     seed({ id: "live" });
     seed({ id: "deleted", deletedAt: new Date() });
+    const result = await getVideoReviews("store_1");
+
+    expect(result.map((review) => review.id)).toEqual(["live"]);
+  });
+
+  // An archived review keeps status APPROVED, so filtering on status alone left it on the
+  // storefront (found in the 2026-12-12 parity audit).
+  it("excludes archived reviews", async () => {
+    seed({ id: "live" });
+    seed({ id: "archived", archivedAt: new Date() });
     const result = await getVideoReviews("store_1");
 
     expect(result.map((review) => review.id)).toEqual(["live"]);

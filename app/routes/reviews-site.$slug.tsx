@@ -119,6 +119,8 @@ export default function ReviewSitePage() {
                   </p>
                   {review.title ? <h2 className={styles.reviewTitle}>{review.title}</h2> : null}
                   <p className={styles.reviewContent}>{review.content}</p>
+                  {/* An incentive given for a review is disclosed wherever the review appears. */}
+                  {review.rewarded ? <p className={styles.rewardNote}>Received a reward for this review</p> : null}
                   {review.product ? <span className={styles.productName}>{review.product.name}</span> : null}
                 </article>
               ))}

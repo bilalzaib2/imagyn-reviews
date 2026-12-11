@@ -10,12 +10,12 @@ const TRUST = "/?screen=settings-trust-next";
 const REWARDS = "/?screen=settings-rewards-next";
 const REWARDS_OFF = "/?screen=settings-rewards-next-off";
 
-test.describe("Trust & certification", () => {
+test.describe("Imagyn Certified", () => {
   test("renders through the route's flag dispatch, with Polaris upgraded", async ({ page }) => {
     const problems = collectProblems(page);
     await page.goto(TRUST);
 
-    await expect(page.locator("s-page")).toHaveText(/Trust & certification/);
+    await expect(page.locator("s-page")).toHaveText(/Imagyn Certified/);
     expect(await page.evaluate(() => customElements.get("s-page") !== undefined)).toBe(true);
     expect(problems, problems.join("\n")).toEqual([]);
   });
@@ -40,8 +40,8 @@ test.describe("Trust & certification", () => {
     const items = page.getByRole("listitem");
     await expect(items).toHaveCount(4);
     for (const title of [
-      "Transparent Review Practices",
-      "Payment & Checkout Availability",
+      "Transparent review practices",
+      "Real completed orders",
     ]) {
       await expect(page.getByText(title, { exact: true })).toBeVisible();
     }
@@ -69,7 +69,7 @@ test.describe("Trust & certification", () => {
 
     const pause = page.getByRole("checkbox", { name: /Hide the trust badge/ });
     await expect(pause).not.toBeChecked();
-    await expect(page.getByText(/keep being measured while this is on/)).toBeVisible();
+    await expect(page.getByText(/keep being checked while this is on/)).toBeVisible();
   });
 
   test("has no serious or critical accessibility violations", async ({ page }) => {

@@ -125,3 +125,24 @@ describe("Resend adapter — idempotency key placement", () => {
     expect(key.length).toBeLessThanOrEqual(256);
   });
 });
+
+// One-click unsubscribe (RFC 8058): what lets Gmail and Apple Mail show their own Unsubscribe
+// button on a review request, and what bulk-sender rules expect of mail like this.
+describe("Resend adapter — List-Unsubscribe", () => {
+  it("sends both one-click headers when the caller supplies an unsubscribe link", async () => {
+    await createResendEmailProvider().sendEmail({
+      ...base,
+      listUnsubscribeUrl: "https://app.imagyn.co/unsubscribe?store=s1&email=a%40b.test&token=t",
+    });
+
+    expect(sendCalls[0].payload.headers).toEqual({
+      "List-Unsubscribe": "<https://app.imagyn.co/unsubscribe?store=s1&email=a%40b.test&token=t>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    });
+  });
+
+  it("sends no unsubscribe headers on an email without a link (the merchant's own notifications)", async () => {
+    await createResendEmailProvider().sendEmail(base);
+    expect(sendCalls[0].payload).not.toHaveProperty("headers");
+  });
+});

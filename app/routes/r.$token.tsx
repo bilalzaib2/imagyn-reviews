@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { data, Form, isRouteErrorResponse, useActionData, useLoaderData, useNavigation, useRouteError } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 
-import { reviewRequestService } from "../services/review-request.server";
+import { isOrderBackedRequest, reviewRequestService } from "../services/review-request.server";
 import { parseRatingParam, RATING_QUERY_PARAM } from "../services/email.shared";
 import { suggestReviewTitle, SUGGESTED_TITLE_MAX_LENGTH } from "../services/review.shared";
 import { createReview, issueRewardIfEligible } from "../services/review.server";
@@ -19,6 +19,7 @@ import {
   uploadReviewVideos,
 } from "../services/reviewMedia.server";
 import { unauthenticated } from "../shopify.server";
+import { syncProductStructuredDataInBackground } from "../services/structuredData/sync.server";
 import { checkAndRecordSubmission } from "../services/reviewSubmissionThrottle.server";
 import { appearanceService, getStorefrontAppearance } from "../services/appearance.server";
 import { Button } from "../components/ui/Button";
@@ -150,13 +151,18 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
   let reviewId: string;
   let approvedReview: Awaited<ReturnType<typeof createReview>> | null = null;
 
+  // Verified Buyer needs a real Shopify order behind the request. A request made from a CSV
+  // row (or any other manual path) carries only an email the merchant typed, so a review
+  // submitted from it is a genuine customer review but not a verified purchase.
+  const verifiedPurchase = isOrderBackedRequest(result.request);
+
   try {
     const moderationSettings = await getModerationSettings(result.request.store.id);
     const decision = evaluateReview(moderationSettings, {
       rating,
       title: title || null,
       content,
-      verifiedPurchase: true,
+      verifiedPurchase,
     });
 
     const review = await createReview(result.request.store.id, {
@@ -166,10 +172,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
       content,
       reviewerName,
       reviewerEmail: result.request.email,
-      // Submitted through a merchant-issued request tied to a specific customer/order —
-      // a real, identified purchase, so this is a correct verified-purchase signal, not
-      // a default we're fabricating.
-      verifiedPurchase: true,
+      verifiedPurchase,
       autoApprove: decision.autoApprove,
       moderationStatus: decision.moderationStatus,
       moderationReason: decision.moderationReason,
@@ -258,6 +261,8 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
   // the review's state at creation time (before any media existed). Fire-and-forget: never
   // blocks or affects this response either way — see review.server.ts's issueRewardIfEligible.
   if (approvedReview) {
+    // Published right now, so the product's search-result rating changes with it.
+    syncProductStructuredDataInBackground(result.request.store.domain, approvedReview.productId);
     void issueRewardIfEligible(result.request.store.id, {
       id: approvedReview.id,
       status: approvedReview.status,

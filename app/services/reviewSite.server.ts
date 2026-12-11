@@ -1,6 +1,6 @@
 import { getStoreBySlug } from "./store.server";
 import { getStoreReviewStats, getStoreReviews, type ReviewWithProduct } from "./review.server";
-import { ReviewStatus } from "./review.shared";
+import { isRewardedReview, ReviewStatus } from "./review.shared";
 import { getStoreAiSummary } from "./aiSummary.server";
 import { appearanceService, getStorefrontAppearance } from "./appearance.server";
 import type { AppearanceTokens } from "./appearance.shared";
@@ -29,6 +29,8 @@ export interface PublicSiteReview {
   id: string;
   reviewerName: string;
   verifiedPurchase: boolean;
+  /** Earned a Review Reward; disclosed on the public page. */
+  rewarded: boolean;
   rating: number;
   title: string | null;
   content: string;
@@ -52,6 +54,7 @@ function toPublicSiteReview(review: ReviewWithProduct): PublicSiteReview {
     id: review.id,
     reviewerName: review.reviewerName,
     verifiedPurchase: review.verifiedPurchase,
+    rewarded: isRewardedReview(review),
     rating: review.rating,
     title: review.title,
     content: review.content,
