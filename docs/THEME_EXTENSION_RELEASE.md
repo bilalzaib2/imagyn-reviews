@@ -1,3 +1,16 @@
+# Release 2026-12-12 — app version `imagyn-reviews-116`
+
+App half first: Railway `2480fcf5` (migration 20261212120000, additive). Rollback: release 115;
+Railway `1760c8e7` (ignores the new columns); then optionally the migration's rollback.sql.
+
+- Video Reviews Carousel: "Watch and read the full review" opens the video uncropped beside the
+  full review, with previous/next, arrow keys, focus trap, Escape and focus restore.
+- Trust Badge: an "at risk" store (certified, a requirement failing, inside its 7-day grace) keeps
+  the seal and the panel says a requirement needs attention and until when.
+- Product Reviews and Rating Badge follow the store's storefront-review policy: form and write
+  buttons hidden when "off"; email required and explained under "confirmed buyers"; a note when
+  confirmation emails are on; the success message says what happens next.
+
 # Release 2026-12-12 — app version `imagyn-reviews-115`
 
 "Sort by" no longer wraps beside its select on a 390px theme (seen on a live store after 114).
