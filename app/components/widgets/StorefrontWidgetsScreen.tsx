@@ -132,15 +132,15 @@ export const STOREFRONT_WIDGET_SECTIONS: Array<{
   },
   {
     key: "storeReviews",
-    label: "Store Reviews",
-    description: "Your store-wide rating and distribution, usually on the homepage.",
+    label: "Reviews Summary",
+    description: "Your overall rating and distribution across all product reviews, usually on the homepage.",
     preview: "storeReviews",
     controls: [
       { key: "size", label: "Size", kind: "select", options: SIZE_OPTIONS },
       { key: "maxWidth", label: "Maximum width", kind: "range", min: 480, max: 1200, step: 20, suffix: "px" },
       { key: "showRating", label: "Show the overall rating", kind: "switch" },
       { key: "showDistribution", label: "Show the rating distribution", kind: "switch" },
-      { key: "showCta", label: "Show “Write a review”", kind: "switch" },
+      { key: "showCta", label: "Show “Shop and review”", kind: "switch" },
       {
         key: "showAiSummary",
         label: "Show the store AI summary",

@@ -547,7 +547,7 @@ function StoreReviewsThumbnailPreview({ tokens }: { tokens: AppearanceTokens }) 
           className={styles.storeReviewsPreviewButton}
           style={{ borderColor: tokens.colors.borderColor, borderRadius: `${tokens.corners.radius}px`, color: textColor }}
         >
-          Write a Review
+          Shop and review
         </span>
       </div>
     </div>

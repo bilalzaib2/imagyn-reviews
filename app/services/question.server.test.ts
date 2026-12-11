@@ -133,6 +133,11 @@ describe("asking a question", () => {
     expect(qCreate).not.toHaveBeenCalled();
   });
 
+  it("stores the asker's email lower-cased, so redaction and unsubscribe find it", async () => {
+    await svc.createQuestion("store_1", { askerName: "Dana", askerEmail: "  Dana@Example.COM ", body: "Valid question?" });
+    expect(qCreate.mock.calls[0][0].data.askerEmail).toBe("dana@example.com");
+  });
+
   it("scopes the product check to the asking store", async () => {
     await svc.createQuestion("store_1", { productId: "prod_1", askerName: "Dana", body: "Valid question?" });
     expect(pFindFirst.mock.calls[0][0].where).toMatchObject({ id: "prod_1", storeId: "store_1" });
@@ -141,7 +146,9 @@ describe("asking a question", () => {
 
 describe("answering", () => {
   it("saves the answer, stamps it and publishes", async () => {
-    await svc.answerQuestion("store_1", "q_1", "Yes, it is dishwasher safe.");
+    const result = await svc.answerQuestion("store_1", "q_1", "Yes, it is dishwasher safe.");
+    // The first answer is the one save that emails the asker.
+    expect(result.firstAnswer).toBe(true);
 
     const data = lastUpdateData();
     expect(data.answer).toBe("Yes, it is dishwasher safe.");
@@ -155,8 +162,9 @@ describe("answering", () => {
     const first = new Date("2026-01-01T00:00:00Z");
     qFindFirst.mockResolvedValue({ ...question, answer: "Yes.", answeredAt: first });
 
-    await svc.answerQuestion("store_1", "q_1", "Yes — it is dishwasher safe on the top rack.");
+    const result = await svc.answerQuestion("store_1", "q_1", "Yes — it is dishwasher safe on the top rack.");
     expect(lastUpdateData().answeredAt).toBe(first);
+    expect(result.firstAnswer).toBe(false);
   });
 
   it("clearing the answer unpublishes and unstamps it", async () => {
@@ -237,18 +245,35 @@ describe("tenant isolation", () => {
 });
 
 describe("the storefront view", () => {
-  it("shows only published AND answered questions", async () => {
-    await svc.getPublicQuestions("prod_1");
+  it("shows only published AND answered questions, of this store's product", async () => {
+    await svc.getPublicQuestions("store_1", "prod_1");
 
     const where = lastFindManyWhere();
+    expect(where).toMatchObject({ storeId: "store_1", productId: "prod_1" });
     expect(where.status).toBe(QuestionStatus.PUBLISHED);
     expect(where.answeredAt).toEqual({ not: null });
     expect(where.deletedAt).toBeNull();
   });
 
   it("never exposes the asker's email", async () => {
-    await svc.getPublicQuestions("prod_1");
+    await svc.getPublicQuestions("store_1", "prod_1");
     expect(Object.keys(qFindMany.mock.calls[0][0].select)).not.toContain("askerEmail");
+  });
+
+  it("pages, and caps the page size so a hand-made request cannot ask for everything", async () => {
+    qFindMany.mockResolvedValueOnce([{ id: "a" }, { id: "b" }]);
+    qCount.mockResolvedValueOnce(5);
+
+    const page = await svc.getPublicQuestions("store_1", "prod_1", { offset: 2, limit: 500 });
+
+    expect(qFindMany.mock.calls[0][0]).toMatchObject({ skip: 2, take: 20 });
+    expect(page).toMatchObject({ total: 5, hasMore: true });
+  });
+
+  it("counts with the same filter it lists with", async () => {
+    qCount.mockResolvedValueOnce(3);
+    expect(await svc.countPublicQuestions("store_1", "prod_1")).toBe(3);
+    expect(qCount.mock.calls[0][0].where).toMatchObject({ storeId: "store_1", productId: "prod_1", answeredAt: { not: null } });
   });
 });
 

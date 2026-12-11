@@ -44,7 +44,7 @@ const CATALOG: Array<{ handle: string; name: string; text: string }> = [
   { handle: "collection_rating_badges", name: "Collection Badges", text: "A rating under every product in a collection." },
   { handle: "review_carousel", name: "Review Carousel", text: "Featured reviews on a sliding track, with photos." },
   { handle: "video_reviews_carousel", name: "Video Carousel", text: "Customer videos in a swipeable reel." },
-  { handle: "store_reviews", name: "Store Reviews", text: "Your store's overall rating and breakdown." },
+  { handle: "store_reviews", name: "Reviews Summary", text: "Your store's overall rating and breakdown." },
   { handle: "floating_reviews", name: "Floating Reviews", text: "A tab on every page that opens your reviews." },
   { handle: "trust_badge", name: "Trust Badge", text: "A seal showing your reviews are verified." },
   { handle: "ai_review_summary", name: "AI Review Summary", text: "What customers say about a product, in one paragraph." },

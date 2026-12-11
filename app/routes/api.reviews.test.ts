@@ -45,10 +45,17 @@ vi.mock("../services/reviewMedia.server", () => ({
   getProductMediaGallery: vi.fn(async () => []),
 }));
 
+let questionsEnabled = false;
 vi.mock("../services/widget.server", () => ({
   getStorefrontWidgetSettings: vi.fn(async () => ({})),
-  getStorefrontWidgetCustomization: vi.fn(async () => (await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS),
+  getStorefrontWidgetCustomization: vi.fn(async () => ({
+    ...(await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS,
+    productQuestions: { enabled: questionsEnabled },
+  })),
 }));
+
+const countPublicQuestionsMock = vi.fn(async () => 3);
+vi.mock("../services/question.server", () => ({ countPublicQuestions: countPublicQuestionsMock }));
 
 vi.mock("../services/permissions", () => ({
   getStorePermissions: vi.fn(async () => ({ canUseMultipleWidgetThemes: false })),
@@ -72,6 +79,8 @@ function requestFor(params: Record<string, string>) {
 }
 
 beforeEach(() => {
+  questionsEnabled = false;
+  countPublicQuestionsMock.mockClear();
   storeRecord = { id: "store_1", aiSummaryOnProductReviewsEnabled: true };
   aiSummaryRecord = { summary: "This product's own customers love the fit and quality.", recommendation: "Great for everyday use." };
   getAiSummaryMock.mockClear();
@@ -237,5 +246,24 @@ describe("isAutomatedSubmission", () => {
   it("lets an older script's submission through", async () => {
     const { isAutomatedSubmission } = await import("./api.reviews");
     expect(isAutomatedSubmission("", null)).toBe(false);
+  });
+});
+
+// Storefront Q&A: the reviews response tells the widget whether to show the Questions tab, and
+// costs a count query only on stores that switched it on.
+describe("api.reviews loader — storefront questions", () => {
+  it("reports questions off, without counting, for a store that has not switched them on", async () => {
+    const response = await loader({ request: requestFor({ shop: "verve.myshopify.com", productId: "123" }) } as never);
+
+    expect((await response.json()).questions).toEqual({ enabled: false, total: 0 });
+    expect(countPublicQuestionsMock).not.toHaveBeenCalled();
+  });
+
+  it("reports the published question count for this product when they are on", async () => {
+    questionsEnabled = true;
+    const response = await loader({ request: requestFor({ shop: "verve.myshopify.com", productId: "123" }) } as never);
+
+    expect((await response.json()).questions).toEqual({ enabled: true, total: 3 });
+    expect(countPublicQuestionsMock).toHaveBeenCalledWith("store_1", "product_1");
   });
 });

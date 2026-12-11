@@ -104,11 +104,13 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
   {
     key: "store-reviews",
     placementHint: "Add it as a section on your home page, or a page of its own.",
-    title: "Store Reviews",
+    // Was "Store Reviews". It summarises product reviews across the store; reviews of the store
+    // itself are a separate, not-yet-built feature. Key and block handle are unchanged.
+    title: "Reviews Summary",
     description:
-      "A store-wide rating summary — overall rating and star distribution — typically placed on the homepage.",
+      "Your overall rating and star distribution across every product review — typically placed on the homepage.",
     status: "theme-editor",
-    blockName: "Store Reviews",
+    blockName: "Reviews Summary",
     blockHandle: "store_reviews",
     previewContext: "light",
   },

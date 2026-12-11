@@ -1,0 +1,271 @@
+/*
+ * Imagyn Reviews — Questions & Answers (product-questions.js), inside the Product Reviews block.
+ *
+ * Tabs read as quiet text with an underline on the selected one, not as pills: they sit under
+ * the section heading and must not compete with it. Everything takes the same tokens as the
+ * reviews beside it, so Brand Studio and the theme's own typography apply unchanged.
+ */
+
+.imagyn-qa-tabs {
+  display: flex;
+  gap: var(--imagyn-space-md, 1.25em);
+  margin: 0 0 var(--imagyn-space-md, 1.25em);
+  border-bottom: 1px solid var(--imagyn-color-border, rgba(0, 0, 0, 0.08));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.imagyn-qa-tabs[hidden] {
+  display: none;
+}
+
+.imagyn-qa-tabs__tab {
+  font: inherit;
+  font-size: var(--imagyn-font-size-base, 15px);
+  font-weight: var(--imagyn-font-weight-medium, 500);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 44px;
+  margin: 0 0 -1px;
+  padding: 0 0.1em;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--imagyn-color-text, inherit);
+  opacity: var(--imagyn-color-text-muted-opacity, 0.8);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.imagyn-qa-tabs__tab:hover {
+  opacity: 1;
+  /* Re-declared so a host theme's button:hover colour cannot repaint the label. */
+  color: var(--imagyn-color-text, inherit);
+  background: none;
+}
+
+.imagyn-qa-tabs__tab[aria-selected="true"] {
+  opacity: 1;
+  border-bottom-color: currentColor;
+}
+
+.imagyn-qa-tabs__tab:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: 2px;
+  border-radius: var(--imagyn-radius-sm, 4px);
+}
+
+.imagyn-qa-tabs__count {
+  font-size: var(--imagyn-font-size-sm, 13px);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+[data-imagyn-qa-panel][role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: 4px;
+}
+
+.imagyn-qa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--imagyn-space-md, 1.25em);
+}
+
+.imagyn-qa__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--imagyn-space-sm, 0.75em) var(--imagyn-space-md, 1.25em);
+}
+
+.imagyn-qa__intro {
+  flex: 1 1 16em;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--imagyn-font-size-base, 15px);
+  color: var(--imagyn-color-text, inherit);
+  opacity: var(--imagyn-color-text-muted-opacity, 0.8);
+}
+
+.imagyn-qa__status {
+  margin: 0;
+  padding: 0.85em 1em;
+  border-radius: var(--imagyn-radius-md, 8px);
+  background: var(--imagyn-color-fill-subtle, rgba(0, 0, 0, 0.05));
+  font-size: var(--imagyn-font-size-base, 15px);
+  color: var(--imagyn-color-text, inherit);
+}
+
+.imagyn-qa__status:focus {
+  outline: none;
+}
+
+.imagyn-qa__status:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.imagyn-qa__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--imagyn-space-sm, 0.9em);
+  padding: var(--imagyn-space-md, 1.25em);
+  border: 1px solid var(--imagyn-color-border, rgba(0, 0, 0, 0.08));
+  border-radius: var(--imagyn-radius-lg, 12px);
+}
+
+.imagyn-qa__form[hidden] {
+  display: none;
+}
+
+.imagyn-qa__field-error {
+  margin: 0;
+  font-size: var(--imagyn-font-size-sm, 13px);
+  color: var(--imagyn-color-danger, #c0392b);
+}
+
+.imagyn-qa__form [aria-invalid="true"] {
+  border-color: var(--imagyn-color-danger, #c0392b);
+}
+
+.imagyn-qa__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--imagyn-space-sm, 0.75em);
+}
+
+.imagyn-qa__cancel,
+.imagyn-qa__more,
+.imagyn-qa__retry {
+  font: inherit;
+  min-height: 44px;
+  padding: 0.6em 1.1em;
+  border: 1px solid currentColor;
+  border-radius: var(--imagyn-radius-md, 8px);
+  background: transparent;
+  color: inherit;
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.imagyn-qa__retry {
+  min-height: 0;
+  padding: 0.2em 0.6em;
+  margin-left: 0.25em;
+}
+
+.imagyn-qa__cancel:hover,
+.imagyn-qa__more:hover,
+.imagyn-qa__retry:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.03);
+  color: inherit;
+}
+
+.imagyn-qa__cancel:focus-visible,
+.imagyn-qa__more:focus-visible,
+.imagyn-qa__retry:focus-visible,
+.imagyn-qa__ask:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.imagyn-qa__more {
+  align-self: flex-start;
+}
+
+.imagyn-qa__more:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.imagyn-qa__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.imagyn-qa__list:empty {
+  display: none;
+}
+
+.imagyn-qa__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--imagyn-space-sm, 0.75em);
+  padding: var(--imagyn-space-md, 1.25em) 0;
+  border-top: 1px solid var(--imagyn-color-border, rgba(0, 0, 0, 0.08));
+}
+
+.imagyn-qa__item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.imagyn-qa__row {
+  display: grid;
+  grid-template-columns: 1.75em minmax(0, 1fr);
+  gap: 0.75em;
+  align-items: start;
+}
+
+.imagyn-qa__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: var(--imagyn-radius-full, 999px);
+  border: 1px solid currentColor;
+  font-size: var(--imagyn-font-size-sm, 13px);
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+  line-height: 1;
+}
+
+.imagyn-qa__mark--answer {
+  border-color: transparent;
+  background: var(--imagyn-color-fill-subtle, rgba(0, 0, 0, 0.08));
+}
+
+.imagyn-qa__content {
+  min-width: 0;
+}
+
+.imagyn-qa__text {
+  margin: 0;
+  font-size: var(--imagyn-font-size-base, 15px);
+  line-height: var(--imagyn-line-height-base, 1.55);
+  color: var(--imagyn-color-text, inherit);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.imagyn-qa__row:first-child .imagyn-qa__text {
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+}
+
+.imagyn-qa__text:focus {
+  outline: none;
+}
+
+.imagyn-qa__text:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.imagyn-qa__meta {
+  margin: 0.25em 0 0;
+  font-size: var(--imagyn-font-size-sm, 13px);
+  color: var(--imagyn-color-text, inherit);
+  opacity: var(--imagyn-color-text-muted-opacity, 0.8);
+}
+
+@media (max-width: 480px) {
+  .imagyn-qa__ask {
+    width: 100%;
+  }
+}

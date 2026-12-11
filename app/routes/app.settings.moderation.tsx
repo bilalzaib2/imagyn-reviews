@@ -322,14 +322,14 @@ function LegacySettingsModerationPage() {
           Shares this page's single save/discard flow (same fetcher, same ContextualSaveBar) —
           one screen, one Save, rather than two competing save bars. */}
       <Section
-        title="New review notifications"
-        description="Get an email the moment a customer leaves a review, with a link to read it and reply."
+        title="New review and question notifications"
+        description="Get an email the moment a customer leaves a review or asks a question, with a link to read it and reply."
       >
         <Checkbox
-          label="Email me when a customer submits a new review"
+          label="Email me when a customer submits a new review or question"
           checked={newReviewNotifyEnabled}
           onChange={setNewReviewNotifyEnabled}
-          helpText="Sent for every review a customer submits — from your storefront or from a review request email. Imported reviews and reviews you add yourself never trigger it."
+          helpText="Sent for every review a customer submits — from your storefront or from a review request email — and every question asked on your product pages. Imported reviews and reviews you add yourself never trigger it."
         />
         {newReviewNotifyEnabled ? (
           <TextField

@@ -21,7 +21,7 @@ test.describe("Customer questions — redesign pilot", () => {
     expect(await page.evaluate(() => customElements.get("s-page") !== undefined)).toBe(true);
 
     // The legacy screen is the other branch of the same route; it must not be what rendered.
-    await expect(page.locator("s-section")).toBeVisible();
+    await expect(page.locator("s-section").first()).toBeVisible();
     expect(problems, problems.join("\n")).toEqual([]);
   });
 
@@ -82,6 +82,41 @@ test.describe("Customer questions — redesign pilot", () => {
     await expect(page.locator("s-banner")).toBeVisible();
     await expect(page.locator("#questions-answer-modal")).toBeHidden();
     expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  // Storefront Q&A is off until the merchant turns it on, and the screen says what turning it
+  // on does before they press it.
+  test("offers to turn storefront questions on, and explains what that does", async ({ page }) => {
+    const problems = collectProblems(page);
+    await page.goto(PILOT);
+
+    const section = page.locator("s-section").filter({ hasText: "Questions on your storefront" });
+    await expect(section).toContainText("Off");
+    await expect(section).toContainText("Turn this on to add a Questions tab to the Product Reviews block");
+    await expect(section).toContainText("Questions stay hidden until you answer them");
+    await expect(section.locator("s-button")).toHaveText("Turn on");
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  test("says storefront questions are on, and offers to turn them off", async ({ page }) => {
+    await page.goto("/?screen=questions-next-on");
+
+    const section = page.locator("s-section").filter({ hasText: "Questions on your storefront" });
+    await expect(section).toContainText("Shoppers can ask from the Questions tab");
+    await expect(section.locator("s-button")).toHaveText("Turn off");
+  });
+
+  test("promises the asker an email only for an unanswered question with an address", async ({ page }) => {
+    await page.goto(PILOT);
+    // Row 1 is unanswered in the fixture and has an email address.
+    await page.getByRole("button", { name: /^Answer/ }).first().click();
+    const details = () => page.locator("#questions-answer-modal s-text-area").evaluate((el) => (el as HTMLElement & { details?: string }).details ?? el.getAttribute("details"));
+    await expect.poll(details).toMatch(/We'll email .+ your answer\./);
+
+    // An already-answered question: the asker was emailed the first time, never again.
+    await page.locator("#questions-answer-modal").getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Edit answer" }).first().click();
+    await expect.poll(details).not.toMatch(/We'll email/);
   });
 
   test("has an empty state rather than an empty table", async ({ page }) => {

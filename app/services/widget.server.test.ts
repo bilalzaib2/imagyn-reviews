@@ -54,7 +54,13 @@ vi.mock("../db.server", () => ({
   },
 }));
 
-const { widgetService, getStorefrontWidgetSettings } = await import("./widget.server");
+const {
+  widgetService,
+  getStorefrontWidgetSettings,
+  getStorefrontWidgetCustomization,
+  saveStorefrontWidgetCustomization,
+  setProductQuestionsEnabled,
+} = await import("./widget.server");
 
 describe("widgetService — storeId scoping", () => {
   beforeEach(() => {
@@ -173,5 +179,39 @@ describe("getStorefrontWidgetSettings — Pro layout coercion", () => {
   it("defaults to 'list' (harmless either way) when the store has never saved a widget", async () => {
     const result = await getStorefrontWidgetSettings("store_never_customized", "product_1", "review-list", false);
     expect(result.settings.layout).toBe("list");
+  });
+});
+
+describe("storefront Questions & Answers switch", () => {
+  beforeEach(() => {
+    rows = [];
+    nextId = 1;
+  });
+
+  it("is off for a store that never chose, so no live storefront changes by itself", async () => {
+    expect((await getStorefrontWidgetCustomization("store_1")).productQuestions.enabled).toBe(false);
+  });
+
+  it("turns on and off without touching any other saved widget setting", async () => {
+    await saveStorefrontWidgetCustomization("store_1", { ratingBadge: { size: "large" } });
+    await setProductQuestionsEnabled("store_1", true);
+
+    const on = await getStorefrontWidgetCustomization("store_1");
+    expect(on.productQuestions.enabled).toBe(true);
+    expect(on.ratingBadge.size).toBe("large");
+
+    await setProductQuestionsEnabled("store_1", false);
+    expect((await getStorefrontWidgetCustomization("store_1")).productQuestions.enabled).toBe(false);
+  });
+
+  // The widget editor posts the whole customization object, but it does not own this switch. A
+  // save from it (or from a tab opened before the switch existed) must not turn questions off.
+  it("survives a widget-editor save that does not send it", async () => {
+    await setProductQuestionsEnabled("store_1", true);
+    await saveStorefrontWidgetCustomization("store_1", { ratingBadge: { size: "compact" } });
+
+    const after = await getStorefrontWidgetCustomization("store_1");
+    expect(after.productQuestions.enabled).toBe(true);
+    expect(after.ratingBadge.size).toBe("compact");
   });
 });

@@ -716,6 +716,13 @@ const SCREENS: Record<
     data: questionsLoaderData(),
     redesign: true,
   },
+  "questions-next-on": {
+    label: "Customer questions — redesign, storefront questions on",
+    path: "/app/questions",
+    element: <QuestionsPage />,
+    data: questionsLoaderData({ storefrontEnabled: true }),
+    redesign: true,
+  },
   "questions-next-empty": {
     label: "Customer questions — redesign, empty",
     path: "/app/questions",

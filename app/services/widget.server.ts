@@ -295,13 +295,26 @@ export async function getStorefrontWidgetCustomization(storeId: string): Promise
 }
 
 /** Saves it, normalized first: the database only ever holds values the storefront can render. */
+/** Turns storefront Questions & Answers on or off, keeping every other saved widget setting. */
+export async function setProductQuestionsEnabled(storeId: string, enabled: boolean): Promise<StorefrontWidgetCustomization> {
+  const current = await getStorefrontWidgetCustomization(storeId);
+  return saveStorefrontWidgetCustomization(storeId, { ...current, productQuestions: { enabled } });
+}
+
 export async function saveStorefrontWidgetCustomization(
   storeId: string,
   input: unknown,
 ): Promise<StorefrontWidgetCustomization> {
-  const storefrontWidgets = normalizeStorefrontWidgets(input);
   const storeScoped = await widgetService.listWidgets(storeId);
   const existing = storeScoped.find((widget) => widget.type === STOREFRONT_WIDGETS_TYPE && widget.productId === null);
+  const storefrontWidgets = normalizeStorefrontWidgets(input);
+  // Storefront Q&A is switched on from the Questions screen, not from the widget editor that
+  // posts the rest of this object. An editor (or a tab opened before the switch existed) that
+  // does not send it keeps the saved value rather than resetting it to off.
+  const raw = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  if (!("productQuestions" in raw)) {
+    storefrontWidgets.productQuestions = normalizeStorefrontWidgets(existing?.settings.storefrontWidgets).productQuestions;
+  }
 
   if (existing) {
     await widgetService.updateWidget(storeId, existing.id, {

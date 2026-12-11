@@ -94,6 +94,19 @@ function statusLabelFor(review: { status: ReviewStatus; isPublished: boolean; mo
   return "Waiting for your approval.";
 }
 
+/** Where "Email me every new review and question" goes, or null when it is off or no usable
+ *  address exists. Shared by new-review and new-question alerts so the two can never disagree. */
+export function newSubmissionRecipient(store: {
+  newReviewNotifyEnabled: boolean;
+  newReviewNotifyEmail: string | null;
+  contactEmail: string | null;
+}): string | null {
+  if (!store.newReviewNotifyEnabled) return null;
+  const preferred = store.newReviewNotifyEmail?.trim() || null;
+  const contact = store.contactEmail?.trim() || null;
+  return (isHeaderSafeAddress(preferred) ? preferred : null) ?? (isHeaderSafeAddress(contact) ? contact : null);
+}
+
 export interface SendNewReviewNotificationParams {
   storeId: string;
   reviewId: string;
@@ -159,13 +172,9 @@ export async function sendNewReviewNotification(params: SendNewReviewNotificatio
     // Shopify's own customer-facing contact address (synced by shopContactEmail.server.ts),
     // which is the mailbox Shopify designates for exactly this purpose. Both are re-validated
     // here, because this is the value that actually becomes a To header.
-    const preferredNotifyEmail = review.store.newReviewNotifyEmail?.trim() || null;
-    const contactNotifyEmail = review.store.contactEmail?.trim() || null;
-    const notifyEmail =
-      (isHeaderSafeAddress(preferredNotifyEmail) ? preferredNotifyEmail : null) ??
-      (isHeaderSafeAddress(contactNotifyEmail) ? contactNotifyEmail : null);
+    const notifyEmail = newSubmissionRecipient(review.store);
 
-    if (!review.store.newReviewNotifyEnabled || !notifyEmail) {
+    if (!notifyEmail) {
       return;
     }
 

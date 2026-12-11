@@ -411,7 +411,7 @@ export function SeoScreen() {
 
           <h4 className={styles.subheading}>Show it on</h4>
           <s-checkbox
-            label="The Store Reviews widget"
+            label="The Reviews Summary widget"
             checked={surfaces.storeReviews}
             {...(!canUseAI || surfacesBusy ? { disabled: true } : {})}
             onChange={(event) => toggleSurface("storeReviews", (event.target as HTMLInputElement).checked)}

@@ -81,7 +81,7 @@ export const SURFACE_KEYS: SurfaceKey[] = [
 ];
 
 export const SURFACE_LABELS: Record<SurfaceKey, string> = {
-  store_reviews: "Store Reviews widget",
+  store_reviews: "Reviews Summary widget",
   product_reviews: "Product Reviews widget",
   review_carousel: "Review Carousel",
   video_reviews_carousel: "Video Reviews Carousel",

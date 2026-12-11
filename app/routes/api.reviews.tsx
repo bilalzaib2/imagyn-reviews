@@ -20,6 +20,7 @@ import {
 } from "../services/reviewMedia.server";
 import { getOrSyncProductForStoreByShopifyId } from "../services/product.server";
 import { getGroupedProductIds } from "../services/productGroup.server";
+import { countPublicQuestions } from "../services/question.server";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontWidgetSettings, getStorefrontWidgetCustomization } from "../services/widget.server";
 import { getAiSummary } from "../services/aiSummary.server";
@@ -193,6 +194,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     paged && "total" in result
       ? { offset: pageOffset, total: result.total, hasMore: result.hasMore, sort: pageSort, filter: pageFilter }
       : null;
+  // Storefront Q&A (a tab in this block), only when the merchant has switched it on. The
+  // questions themselves load from api.reviews.questions.tsx when the tab is opened; this is
+  // just the count for the tab label, and costs a query only on stores that use it.
+  const questions = customization.productQuestions.enabled
+    ? { enabled: true, total: await countPublicQuestions(store.id, product.id) }
+    : { enabled: false, total: 0 };
+
   const myVotes = await getVisitorVotes(
     orderedReviews.map((review) => review.id),
     visitorId,
@@ -208,6 +216,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // saved-widget-settings side is already coerced server-side above.
     permissions: { canUseAdvancedLayout: permissions.canUseMultipleWidgetThemes },
     pagination,
+    questions,
     // How the storefront form behaves (Store.webReviewPolicy): hidden when "off"; email required
     // and a confirmation note under "confirmed_buyers"; a confirmation note when emails go out.
     reviewForm: {

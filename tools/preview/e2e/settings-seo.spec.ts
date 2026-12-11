@@ -114,7 +114,7 @@ test.describe("AI", () => {
     await page.goto(SEO);
 
     await expect(page.getByRole("checkbox", { name: /Product Reviews widget/ })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: /Store Reviews widget/ })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: /Reviews Summary widget/ })).not.toBeChecked();
     await expect(page.getByRole("checkbox", { name: /public review page/ })).not.toBeChecked();
   });
 

@@ -973,6 +973,20 @@
             document.dispatchEvent(new CustomEvent("imagyn:review-form-policy", { detail: data.reviewForm }));
           }
 
+          // Storefront questions (product-questions.js adds the Reviews / Questions tabs when the
+          // merchant has them switched on). Sent on every load; that script acts only once.
+          if (data.questions) {
+            document.dispatchEvent(
+              new CustomEvent("imagyn:questions-config", {
+                detail: {
+                  root: root,
+                  questions: data.questions,
+                  totalReviews: data.summary && data.summary.totalReviews ? data.summary.totalReviews : 0,
+                },
+              })
+            );
+          }
+
           // Grid/Carousel is Pro-only (permissions.ts's canUseMultipleWidgetThemes). The
           // saved-widget-settings side is already coerced server-side (getStorefrontWidgetSettings),
           // but a merchant can *also* pick Grid/Carousel directly as a native Shopify Theme

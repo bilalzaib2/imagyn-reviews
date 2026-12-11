@@ -38,7 +38,7 @@ test("offers every one of the ten real blocks", async ({ page }) => {
     "Collection Rating Badge",
     "Review Carousel",
     "Video Reviews Carousel",
-    "Store Reviews",
+    "Reviews Summary",
     "Floating Reviews",
     "Product AI Summary",
     "Store AI Summary",
@@ -110,7 +110,7 @@ test.describe("every action goes somewhere real", () => {
       ["Trust Badge", /\/app\/widgets\/storefront\?widget=trustBadge/],
       ["Product Rating Badge", /\/app\/widgets\/storefront\?widget=ratingBadge/],
       ["Collection Rating Badge", /\/app\/widgets\/storefront\?widget=collectionBadge/],
-      ["Store Reviews", /\/app\/widgets\/storefront\?widget=storeReviews/],
+      ["Reviews Summary", /\/app\/widgets\/storefront\?widget=storeReviews/],
       ["Floating Reviews", /\/app\/widgets\/storefront\?widget=floatingReviews/],
     ] as const) {
       await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveAttribute("href", href);

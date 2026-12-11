@@ -42,15 +42,24 @@ async function handleCustomersDataRequest(shop: string, payload: CustomersDataRe
     return;
   }
 
-  const [reviews, reviewRequests] = await Promise.all([
+  const [reviews, reviewRequests, questions] = await Promise.all([
     db.review.findMany({ where: { storeId: store.id, reviewerEmail: email }, select: { id: true } }),
     db.reviewRequest.findMany({ where: { storeId: store.id, email }, select: { id: true } }),
+    // Storefront questions store the asker's email lower-cased; match it however Shopify sends it.
+    db.question.findMany({
+      where: { storeId: store.id, askerEmail: { equals: email, mode: "insensitive" } },
+      select: { id: true },
+    }),
   ]);
 
   console.log(
     `[GDPR] customers/data_request for ${shop}, customer ${payload.customer.id} (${email}): ` +
-      `${reviews.length} review(s), ${reviewRequests.length} review request(s) on file.`,
-    { reviewIds: reviews.map((review) => review.id), reviewRequestIds: reviewRequests.map((item) => item.id) },
+      `${reviews.length} review(s), ${reviewRequests.length} review request(s), ${questions.length} question(s) on file.`,
+    {
+      reviewIds: reviews.map((review) => review.id),
+      reviewRequestIds: reviewRequests.map((item) => item.id),
+      questionIds: questions.map((item) => item.id),
+    },
   );
 
   await recordDataAccess({
@@ -59,7 +68,7 @@ async function handleCustomersDataRequest(shop: string, payload: CustomersDataRe
     action: "data_request",
     resource: "review.contact_fields",
     success: true,
-    detail: `${reviews.length} review(s), ${reviewRequests.length} review request(s) on file`,
+    detail: `${reviews.length} review(s), ${reviewRequests.length} review request(s), ${questions.length} question(s) on file`,
   });
 }
 
@@ -82,7 +91,7 @@ async function handleCustomersRedact(shop: string, payload: CustomersRedactPaylo
     return;
   }
 
-  const [redactedReviews, redactedRequests] = await Promise.all([
+  const [redactedReviews, redactedRequests, redactedQuestions] = await Promise.all([
     db.review.updateMany({
       where: { storeId: store.id, reviewerEmail: email },
       data: { reviewerEmail: null, reviewerName: "Redacted customer", reviewerLocation: null },
@@ -91,11 +100,17 @@ async function handleCustomersRedact(shop: string, payload: CustomersRedactPaylo
       where: { storeId: store.id, email },
       data: { email: null, name: "Redacted customer" },
     }),
+    // The question and its answer stay (they are the merchant's product content); who asked
+    // does not.
+    db.question.updateMany({
+      where: { storeId: store.id, askerEmail: { equals: email, mode: "insensitive" } },
+      data: { askerEmail: null, askerName: "Redacted customer" },
+    }),
   ]);
 
   console.log(
     `[GDPR] customers/redact for ${shop}, customer ${payload.customer.id}: ` +
-      `redacted ${redactedReviews.count} review(s), ${redactedRequests.count} review request(s).`,
+      `redacted ${redactedReviews.count} review(s), ${redactedRequests.count} review request(s), ${redactedQuestions.count} question(s).`,
   );
 
   await recordDataAccess({
@@ -104,7 +119,7 @@ async function handleCustomersRedact(shop: string, payload: CustomersRedactPaylo
     action: "redact",
     resource: "review.contact_fields",
     success: true,
-    detail: `redacted ${redactedReviews.count} review(s), ${redactedRequests.count} review request(s)`,
+    detail: `redacted ${redactedReviews.count} review(s), ${redactedRequests.count} review request(s), ${redactedQuestions.count} question(s)`,
   });
 }
 

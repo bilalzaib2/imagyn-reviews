@@ -194,14 +194,13 @@ describe("workspace navigation", () => {
     }
   });
 
-  // No tab without something real behind it, for the shopper as well as the merchant. Customer
-  // Questions has an admin queue but no storefront surface that can ever put a question in it,
-  // so the tab stays out until one exists. When the storefront Q&A block ships, its route
-  // (api.reviews.questions) is what lets this tab back in.
-  it("offers no Customer Questions tab while shoppers have no way to ask one", () => {
+  // No tab without something real behind it, for the shopper as well as the merchant. The
+  // Questions tab is allowed only because shoppers can now ask from the storefront
+  // (api.reviews.questions); without that route the queue could never fill.
+  it("offers the Questions tab only while shoppers have a way to ask one", () => {
     const labels = [...TABS.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
-    expect(labels).toEqual(["Reviews", "Review Requests"]);
-    expect(existsSync("app/routes/api.reviews.questions.tsx")).toBe(false);
+    expect(labels).toEqual(["Reviews", "Questions", "Review Requests"]);
+    expect(existsSync("app/routes/api.reviews.questions.tsx")).toBe(true);
   });
 
   it("every tab points at a route file that exists", () => {

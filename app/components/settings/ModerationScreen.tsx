@@ -288,10 +288,10 @@ export function ModerationScreen() {
       {/* Deliberately outside the switch above: this notification is useful whether or not a
           store runs moderation rules, so hiding it behind that switch would make it
           unreachable for the stores most likely to want it. */}
-      <s-section heading="When a customer leaves a review">
+      <s-section heading="When a customer leaves a review or asks a question">
         <s-checkbox
-          label="Email me every new review"
-          details="Sent for reviews customers submit, from your storefront or a request email. Reviews you import or add yourself never trigger it."
+          label="Email me every new review and question"
+          details="Sent for reviews customers submit, from your storefront or a request email, and for questions asked on your product pages. Reviews you import or add yourself never trigger it."
           checked={notifyNewReview}
           onChange={(event) => setNotifyNewReview((event.target as HTMLInputElement).checked)}
         />

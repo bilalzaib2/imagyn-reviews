@@ -23,11 +23,14 @@ const MAX_VOTES_PER_WINDOW = 60;
 const WINDOW_MINUTES = 15;
 
 /** Separate counting buckets inside the one throttle table. */
-export type ThrottleScope = "submission" | "vote";
+export type ThrottleScope = "submission" | "vote" | "question";
 
+// Questions get their own bucket at the review ceiling: asking about a product must not use up
+// a shopper's ability to review it, and the reverse.
 const LIMIT_BY_SCOPE: Record<ThrottleScope, number> = {
   submission: MAX_SUBMISSIONS_PER_WINDOW,
   vote: MAX_VOTES_PER_WINDOW,
+  question: MAX_SUBMISSIONS_PER_WINDOW,
 };
 
 // Never store the raw IP — this table only ever needs to answer "how many hits from this

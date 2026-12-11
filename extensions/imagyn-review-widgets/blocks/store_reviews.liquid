@@ -13,10 +13,14 @@
   "store review" entity — no such concept exists in the schema, and none is introduced here;
   every real review is still tied to a specific product.
 
+  Named "Reviews Summary" since 2026-12-12 (it was "Store Reviews", which promised reviews of
+  the store itself; those do not exist yet). The handle, store_reviews, is unchanged so every
+  placed block and its saved settings keep working.
+
   CTA (added in the 2026-09-09 layout redesign): there is still no unified "write a store
   review" submission flow — every real write-a-review form lives on a product's own page (see
-  star_rating.liquid). Rather than fabricate a flow that doesn't exist, the CTA honestly reads
-  "Write a Review" and sends a shopper to the storefront's real all-products page
+  star_rating.liquid). Rather than fabricate a flow that doesn't exist, the CTA reads
+  "Shop and review" and sends a shopper to the storefront's real all-products page
   (`routes.all_products_collection_url`, a URL every Shopify store has) to pick a product to
   review — the same real destination every review is genuinely tied to, not a dead end. If a
   merchant later adds a store-level submission flow, only this one data attribute needs to
@@ -44,10 +48,10 @@
 
 {% schema %}
 {
-  "name": "Store Reviews",
+  "name": "Reviews Summary",
   "target": "section",
   "settings": [
-    { "type": "text", "id": "heading", "label": "Heading", "default": "Store Reviews" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Customer reviews" },
     {
       "type": "range",
       "id": "max_width",
@@ -74,8 +78,8 @@
     },
     { "type": "checkbox", "id": "show_rating", "label": "Show overall rating", "default": true },
     { "type": "checkbox", "id": "show_distribution", "label": "Show rating distribution", "default": true },
-    { "type": "checkbox", "id": "show_cta", "label": "Show \"Write a Review\" button", "default": true },
-    { "type": "text", "id": "cta_label", "label": "Write-a-review button label", "default": "Write a Review" },
+    { "type": "checkbox", "id": "show_cta", "label": "Show a button to browse products", "default": true },
+    { "type": "text", "id": "cta_label", "label": "Button label", "default": "Shop and review" },
     {
       "type": "checkbox",
       "id": "show_ai_summary",

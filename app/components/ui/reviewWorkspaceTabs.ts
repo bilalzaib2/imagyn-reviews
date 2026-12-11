@@ -7,11 +7,11 @@
 import type { WorkspaceTab } from "./WorkspaceTabs";
 
 //
-// Customer Questions came out again on 2026-12-12. The admin screen works, but no storefront
-// surface lets a shopper ask a question or read an answer (question.server.ts's createQuestion
-// and getPublicQuestions have no caller), so the tab led to a queue nothing could ever fill.
-// It returns with the storefront Q&A block. /app/questions itself still resolves.
+// Customer Questions came out on 2026-12-12 because no storefront surface could put a question
+// in its queue, and came back with storefront Q&A (api.reviews.questions.tsx, the Questions
+// tab in the Product Reviews block).
 export const REVIEW_WORKSPACE_TABS: readonly WorkspaceTab[] = [
   { label: "Reviews", to: "/app/reviews" },
+  { label: "Questions", to: "/app/questions" },
   { label: "Review Requests", to: "/app/requests" },
 ];

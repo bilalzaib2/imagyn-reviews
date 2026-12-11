@@ -52,7 +52,7 @@ const NO_PRODUCT_REASON = "This store has no synced products yet, so there's no 
 const CAROUSEL_NOT_ON_HOME_REASON =
   "Not detected on your homepage. Review Carousel can be added to any page, so this can't be fully confirmed automatically — check your Theme Editor.";
 const STORE_REVIEWS_NOT_ON_HOME_REASON =
-  "Not detected on your homepage. Store Reviews can be added to any page, so this can't be fully confirmed automatically — check your Theme Editor.";
+  "Not detected on your homepage. Reviews Summary can be added to any page, so this can't be fully confirmed automatically — check your Theme Editor.";
 const STORE_AI_SUMMARY_NOT_ON_HOME_REASON =
   "Not detected on your homepage. Store AI Summary can be added to any page, so this can't be fully confirmed automatically — check your Theme Editor.";
 

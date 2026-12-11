@@ -27,6 +27,12 @@ vi.mock("../services/question.server", async (importOriginal) => {
   return { ...stubbed, ...questions };
 });
 
+const notifications = { sendQuestionAnsweredEmail: vi.fn(async () => "sent") };
+vi.mock("../services/questionNotifications.server", () => notifications);
+
+const widgets = { setProductQuestionsEnabled: vi.fn(async () => ({})), getStorefrontWidgetCustomization: vi.fn() };
+vi.mock("../services/widget.server", () => widgets);
+
 const { action } = await import("./app.questions");
 
 function post(fields: Record<string, string>) {
@@ -42,10 +48,47 @@ beforeEach(() => {
 
 describe("app.questions action", () => {
   it("answer: reads questionId and answer", async () => {
+    questions.answerQuestion.mockResolvedValueOnce({ id: "q_1", answer: "Yes.", askerName: "Dana", firstAnswer: false } as never);
     const result = await post({ _intent: "answer", questionId: "q_1", answer: "Yes, it is machine washable." });
 
     expect(questions.answerQuestion).toHaveBeenCalledWith("store_1", "q_1", "Yes, it is machine washable.");
     expect(result).toEqual({ ok: true, message: "Answer saved and published." });
+    // Rewording an existing answer never emails the asker again.
+    expect(notifications.sendQuestionAnsweredEmail).not.toHaveBeenCalled();
+  });
+
+  it("answer: the first answer emails the asker and says so", async () => {
+    questions.answerQuestion.mockResolvedValueOnce({ id: "q_1", answer: "Yes.", askerName: "Dana", firstAnswer: true } as never);
+    const result = await post({ _intent: "answer", questionId: "q_1", answer: "Yes." });
+
+    expect(notifications.sendQuestionAnsweredEmail).toHaveBeenCalledWith("store_1", "q_1");
+    expect(result).toEqual({ ok: true, message: "Answer published. We emailed Dana your answer." });
+  });
+
+  it("answer: says plainly when an unsubscribed asker was not emailed", async () => {
+    questions.answerQuestion.mockResolvedValueOnce({ id: "q_1", answer: "Yes.", askerName: "Dana", firstAnswer: true } as never);
+    notifications.sendQuestionAnsweredEmail.mockResolvedValueOnce("unsubscribed");
+    const result = await post({ _intent: "answer", questionId: "q_1", answer: "Yes." });
+
+    expect(result).toEqual({ ok: true, message: "Answer published. Dana unsubscribed from your store's emails, so they were not emailed." });
+  });
+
+  it("answer: clearing an answer reports that the question is unpublished", async () => {
+    questions.answerQuestion.mockResolvedValueOnce({ id: "q_1", answer: null, askerName: "Dana", firstAnswer: false } as never);
+    const result = await post({ _intent: "answer", questionId: "q_1", answer: "" });
+
+    expect(result).toEqual({ ok: true, message: "Answer removed. The question is no longer published." });
+    expect(notifications.sendQuestionAnsweredEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["true", true, "Shoppers can now ask questions on your product pages."],
+    ["false", false, "Questions are turned off on your storefront."],
+  ])("storefront-questions enabled=%s: switches storefront Q&A without a question id", async (value, enabled, message) => {
+    const result = await post({ _intent: "storefront-questions", enabled: value });
+
+    expect(widgets.setProductQuestionsEnabled).toHaveBeenCalledWith("store_1", enabled);
+    expect(result).toEqual({ ok: true, message });
   });
 
   it("publish: reads questionId", async () => {
@@ -72,6 +115,7 @@ describe("app.questions action", () => {
   it.each(["answer", "publish", "hide", "delete"])("%s: refuses a request with no questionId and calls nothing", async (intent) => {
     expect(await post({ _intent: intent })).toEqual({ ok: false, error: "Missing question id." });
     for (const spy of Object.values(questions)) expect(spy).not.toHaveBeenCalled();
+    expect(widgets.setProductQuestionsEnabled).not.toHaveBeenCalled();
   });
 
   it("rejects an intent it does not know", async () => {

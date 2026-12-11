@@ -31,7 +31,16 @@ import {
   publishQuestion,
   type QuestionWithProduct,
 } from "../services/question.server";
-import { answeredFilterForTab, QUESTION_TABS, QuestionStatus } from "../services/question.shared";
+import { sendQuestionAnsweredEmail } from "../services/questionNotifications.server";
+import { getStorefrontWidgetCustomization, setProductQuestionsEnabled } from "../services/widget.server";
+import {
+  answeredFilterForTab,
+  answerHint,
+  answerSavedMessage,
+  QUESTION_TABS,
+  QuestionStatus,
+  storefrontQuestionsCopy,
+} from "../services/question.shared";
 import { REVIEW_HIDE_REASONS, reviewHideReasonLabel, type ReviewHideReasonId } from "../services/review.shared";
 import shellStyles from "../styles/app.shell.module.css";
 import styles from "../styles/app.questions.module.css";
@@ -48,12 +57,20 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const filters = { search: search || undefined };
 
-  const [result, counts] = await Promise.all([
+  const [result, counts, customization] = await Promise.all([
     getStoreQuestions(store.id, { ...filters, answered: answeredFilterForTab(tab), limit: PAGE_SIZE }),
     getStoreQuestionCounts(store.id, filters),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
-  return { questions: result.questions, totalCount: result.totalCount, counts, tab, search };
+  return {
+    questions: result.questions,
+    totalCount: result.totalCount,
+    counts,
+    tab,
+    search,
+    storefrontEnabled: customization.productQuestions.enabled,
+  };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -64,15 +81,29 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const intent = String(formData.get("_intent") || "");
   const questionId = String(formData.get("questionId") || "");
 
+  // Store-wide, so it carries no question id.
+  if (intent === "storefront-questions") {
+    const enabled = formData.get("enabled") === "true";
+    await setProductQuestionsEnabled(store.id, enabled);
+    return {
+      ok: true,
+      message: enabled ? "Shoppers can now ask questions on your product pages." : "Questions are turned off on your storefront.",
+    };
+  }
+
   if (!questionId) {
     return { ok: false, error: "Missing question id." };
   }
 
   try {
     switch (intent) {
-      case "answer":
-        await answerQuestion(store.id, questionId, String(formData.get("answer") || ""));
-        return { ok: true, message: "Answer saved and published." };
+      case "answer": {
+        const answered = await answerQuestion(store.id, questionId, String(formData.get("answer") || ""));
+        if (!answered.answer) return { ok: true, message: "Answer removed. The question is no longer published." };
+        // The asker is emailed once, on the first answer, if they left an address.
+        const email = answered.firstAnswer ? await sendQuestionAnsweredEmail(store.id, answered.id) : "no_email";
+        return { ok: true, message: answerSavedMessage(email, answered.askerName) };
+      }
       case "publish":
         await publishQuestion(store.id, questionId);
         return { ok: true, message: "Question published." };
@@ -115,7 +146,8 @@ export default function QuestionsPage() {
 }
 
 function LegacyQuestionsPage() {
-  const { questions, counts, tab, search } = useLoaderData<typeof loader>();
+  const { questions, counts, tab, search, storefrontEnabled } = useLoaderData<typeof loader>();
+  const storefrontCopy = storefrontQuestionsCopy(storefrontEnabled);
   const location = useLocation();
   const navigation = useNavigation();
   const fetcher = useFetcher<typeof action>();
@@ -254,6 +286,23 @@ function LegacyQuestionsPage() {
           <WorkspaceTabs tabs={REVIEW_WORKSPACE_TABS} currentPath={location.pathname} search={location.search} />
 
           <Section>
+            <div className={styles.storefront}>
+              <div className={styles.storefrontText}>
+                <p className={styles.storefrontTitle}>Questions on your storefront: {storefrontCopy.status}</p>
+                <p className={styles.storefrontBody}>{storefrontCopy.summary}</p>
+                <p className={styles.fieldHint}>{storefrontCopy.detail}</p>
+              </div>
+              <Button
+                variant={storefrontEnabled ? "secondary" : "primary"}
+                disabled={isBusy}
+                onClick={() => submit({ _intent: "storefront-questions", enabled: String(!storefrontEnabled) })}
+              >
+                {storefrontCopy.buttonLabel}
+              </Button>
+            </div>
+          </Section>
+
+          <Section>
             <div className={styles.toolbar}>
               <div className={styles.tabs} role="group" aria-label="Filter questions">
                 {QUESTION_TABS.map((option) => (
@@ -335,10 +384,7 @@ function LegacyQuestionsPage() {
             onChange={(event) => setAnswerDraft(event.target.value)}
             placeholder="Answer the question as you would to a customer."
           />
-          <p className={styles.fieldHint}>
-            Saving publishes the question and your answer to the product page. Clearing the answer
-            unpublishes it again.
-          </p>
+          <p className={styles.fieldHint}>{answering ? answerHint(answering) : null}</p>
         </Modal.Section>
       </Modal>
 

@@ -603,7 +603,7 @@ function LegacySettingsSeoPage() {
                     below shows the exact same summary.
                   </p>
                   <Checkbox
-                    label="Store Reviews Widget"
+                    label="Reviews Summary widget"
                     checked={aiSummaryOnStoreReviewsEnabled}
                     onChange={(next) => toggleDisplaySurface("storeReviews", next)}
                     disabled={!canUseAI || displaySurfaceFetcher.state !== "idle"}

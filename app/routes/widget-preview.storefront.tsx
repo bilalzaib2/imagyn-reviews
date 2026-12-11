@@ -59,7 +59,7 @@ const WIDGETS: Record<PreviewWidget, { styles: string[]; scripts: string[]; mark
   storeReviews: {
     styles: ["imagyn-component-histogram.css", "imagyn-component-summary.css", "imagyn-component-store-reviews.css"],
     scripts: ["store-reviews.js"],
-    markup: '<div data-imagyn-store-reviews data-heading="Store Reviews" data-cta-label="Write a Review" data-cta-url="#"></div>',
+    markup: '<div data-imagyn-store-reviews data-heading="Customer reviews" data-cta-label="Shop and review" data-cta-url="#"></div>',
   },
   floating: {
     styles: ["imagyn-component-histogram.css", "imagyn-component-floating-reviews.css"],

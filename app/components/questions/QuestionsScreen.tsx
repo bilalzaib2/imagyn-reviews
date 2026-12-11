@@ -26,7 +26,7 @@ import { REVIEW_WORKSPACE_TABS } from "../ui/reviewWorkspaceTabs";
 import { showToast } from "../ui/toast";
 import { useOverlay } from "../ui/useOverlay";
 import type { QuestionWithProduct } from "../../services/question.server";
-import { QUESTION_TABS, QuestionStatus } from "../../services/question.shared";
+import { answerHint, QUESTION_TABS, QuestionStatus, storefrontQuestionsCopy } from "../../services/question.shared";
 import { REVIEW_HIDE_REASONS, reviewHideReasonLabel, type ReviewHideReasonId } from "../../services/review.shared";
 import styles from "../../styles/app.questions.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
@@ -40,6 +40,7 @@ type QuestionsLoaderData = {
   counts: { all: number; answered: number; unanswered: number };
   tab: string;
   search: string;
+  storefrontEnabled: boolean;
 };
 
 type QuestionsActionData = { ok: boolean; message?: string; error?: string };
@@ -57,7 +58,8 @@ function statusLabelFor(question: QuestionWithProduct) {
 }
 
 export function QuestionsScreen() {
-  const { questions, counts, tab, search } = useLoaderData() as QuestionsLoaderData;
+  const { questions, counts, tab, search, storefrontEnabled } = useLoaderData() as QuestionsLoaderData;
+  const storefrontCopy = storefrontQuestionsCopy(storefrontEnabled);
   const location = useLocation();
   const navigation = useNavigation();
   const fetcher = useFetcher<QuestionsActionData>();
@@ -255,6 +257,25 @@ export function QuestionsScreen() {
           ariaLabel="Reviews workspace"
         />
 
+        <s-section heading="Questions on your storefront">
+          <div className={styles.storefront}>
+            <div className={styles.storefrontText}>
+              <p className={styles.storefrontTitle}>
+                <s-badge {...(storefrontEnabled ? { tone: "success" as const } : {})}>{storefrontCopy.status}</s-badge>{" "}
+                {storefrontCopy.summary}
+              </p>
+              <p className={styles.storefrontBody}>{storefrontCopy.detail}</p>
+            </div>
+            <s-button
+              variant={storefrontEnabled ? "secondary" : "primary"}
+              {...(isBusy ? { disabled: true } : {})}
+              onClick={() => submit({ _intent: "storefront-questions", enabled: String(!storefrontEnabled) })}
+            >
+              {storefrontCopy.buttonLabel}
+            </s-button>
+          </div>
+        </s-section>
+
         <s-section>
           <div className={styles.toolbar}>
             <div className={styles.tabs} role="group" aria-label="Filter questions">
@@ -322,7 +343,7 @@ export function QuestionsScreen() {
           rows={5}
           value={answerDraft}
           placeholder="Answer the question as you would to a customer."
-          details="Saving publishes the question and your answer to the product page. Clearing the answer unpublishes it again."
+          details={answering ? answerHint(answering) : undefined}
           onInput={(event) => setAnswerDraft((event.target as HTMLTextAreaElement).value)}
         />
 

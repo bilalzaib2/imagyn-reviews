@@ -834,7 +834,7 @@ function LegacyAppearancePage() {
                 Block, and email inherits it automatically. Changes preview instantly on the right.
               </p>
               <a className={styles.themeEditorShortcut} href={storeReviewsThemeEditorHref} target="_top">
-                Customize the Store Reviews widget in your Theme Editor →
+                Customize the Reviews Summary widget in your Theme Editor →
               </a>
             </div>
           </header>

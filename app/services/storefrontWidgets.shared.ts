@@ -94,7 +94,14 @@ export interface VideoCarouselCustomization {
   showDots: boolean;
 }
 
+/** Storefront Questions & Answers, a tab in the Product Reviews block. Off until the merchant
+ *  turns it on in the app (Reviews → Questions), so no live storefront changes by itself. */
+export interface ProductQuestionsCustomization {
+  enabled: boolean;
+}
+
 export interface StorefrontWidgetCustomization {
+  productQuestions: ProductQuestionsCustomization;
   trustBadge: TrustBadgeCustomization;
   ratingBadge: RatingBadgeCustomization;
   collectionBadge: CollectionBadgeCustomization;
@@ -108,6 +115,7 @@ export interface StorefrontWidgetCustomization {
 export const STOREFRONT_WIDGETS_TYPE = "storefront-widgets" as const;
 
 export const DEFAULT_STOREFRONT_WIDGETS: StorefrontWidgetCustomization = {
+  productQuestions: { enabled: false },
   trustBadge: {
     design: "pill",
     style: "outline",
@@ -203,6 +211,7 @@ export function normalizeStorefrontWidgets(raw: unknown): StorefrontWidgetCustom
   const video = record(input.videoCarousel);
 
   return {
+    productQuestions: { enabled: flag(record(input.productQuestions).enabled, d.productQuestions.enabled) },
     trustBadge: {
       design: pick(trust.design, ["pill", "seal"] as const, d.trustBadge.design),
       style: pick(trust.style, ["outline", "filled"] as const, d.trustBadge.style),

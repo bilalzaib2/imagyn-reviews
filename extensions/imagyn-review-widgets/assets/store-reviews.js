@@ -74,7 +74,7 @@
 
     if (visibility.cta && ctaUrl) {
       html += '<div class="imagyn-store-reviews__cta">';
-      html += '<a class="imagyn-store-reviews__write" href="' + escapeHtml(ctaUrl) + '">' + escapeHtml(ctaLabel || "Write a Review") + "</a>";
+      html += '<a class="imagyn-store-reviews__write" href="' + escapeHtml(ctaUrl) + '">' + escapeHtml(ctaLabel || "Shop and review") + "</a>";
       html += "</div>";
     }
 

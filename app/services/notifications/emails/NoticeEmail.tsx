@@ -10,14 +10,17 @@ export interface NoticeEmailProps {
   /** Optional closing line under the button, before the plain-text link. */
   footnote?: string;
   preview: string;
+  /** For an email to a customer: the signed link that stops this store's emails to them. */
+  unsubscribeUrl?: string;
 }
 
 const FONT_FAMILY = "Helvetica, Arial, sans-serif";
 
 // A short, single-purpose email: a heading, a few sentences and one action. Used for the
-// Imagyn Certified status notices to merchants and the review confirmation sent to customers.
+// Imagyn Certified status notices to merchants, and the review confirmation and question-answered
+// emails sent to customers.
 // Same monochrome, React-Email-primitives-only style as ReviewHeldEmail.tsx.
-export function NoticeEmail({ eyebrow, heading, paragraphs, buttonLabel, buttonUrl, footnote, preview }: NoticeEmailProps) {
+export function NoticeEmail({ eyebrow, heading, paragraphs, buttonLabel, buttonUrl, footnote, preview, unsubscribeUrl }: NoticeEmailProps) {
   return (
     <Html lang="en">
       <Head />
@@ -70,6 +73,14 @@ export function NoticeEmail({ eyebrow, heading, paragraphs, buttonLabel, buttonU
                 {buttonUrl}
               </a>
             </Text>
+            {unsubscribeUrl ? (
+              <Text style={{ margin: "12px 0 0", fontSize: "12px", lineHeight: "1.6", color: "#6b6b6b" }}>
+                <a href={unsubscribeUrl} style={{ color: "#6b6b6b" }}>
+                  Unsubscribe
+                </a>{" "}
+                from emails from {eyebrow}.
+              </Text>
+            ) : null}
           </Section>
         </Container>
       </Body>

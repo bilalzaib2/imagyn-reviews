@@ -179,7 +179,9 @@ export async function createQuestion(storeId: string, input: CreateQuestionInput
       productId: input.productId || null,
       productTitle,
       askerName: askerName.slice(0, NAME_MAX_LENGTH),
-      askerEmail: input.askerEmail?.trim() || null,
+      // Lower-cased like EmailSuppression's addresses, so a GDPR redaction and an unsubscribe
+      // both find it however the shopper typed it.
+      askerEmail: input.askerEmail?.trim().toLowerCase() || null,
       body,
     },
     include: questionInclude,
@@ -191,7 +193,13 @@ export async function createQuestion(storeId: string, input: CreateQuestionInput
  *  Answering publishes: a merchant who has written a public answer has decided the question
  *  is fit to show, and making them press a second button is a step that only produces
  *  answered-but-invisible questions. Clearing the answer reverses both. */
-export async function answerQuestion(storeId: string, id: string, answer: string): Promise<QuestionWithProduct> {
+export type AnsweredQuestion = QuestionWithProduct & {
+  /** True only for the save that answered a previously unanswered question: the one moment
+   *  the asker is emailed (questionNotifications.server.ts). Rewording an answer is false. */
+  firstAnswer: boolean;
+};
+
+export async function answerQuestion(storeId: string, id: string, answer: string): Promise<AnsweredQuestion> {
   const existing = await requireQuestion(storeId, id);
   const trimmed = answer.trim();
 
@@ -200,14 +208,15 @@ export async function answerQuestion(storeId: string, id: string, answer: string
   }
 
   if (!trimmed) {
-    return prisma.question.update({
+    const cleared = await prisma.question.update({
       where: { id: existing.id },
       data: { answer: null, answeredAt: null, status: QuestionStatus.PENDING },
       include: questionInclude,
     });
+    return { ...cleared, firstAnswer: false };
   }
 
-  return prisma.question.update({
+  const answered = await prisma.question.update({
     where: { id: existing.id },
     data: {
       answer: trimmed,
@@ -220,6 +229,7 @@ export async function answerQuestion(storeId: string, id: string, answer: string
     },
     include: questionInclude,
   });
+  return { ...answered, firstAnswer: existing.answeredAt === null };
 }
 
 export async function publishQuestion(storeId: string, id: string): Promise<QuestionWithProduct> {
@@ -253,20 +263,58 @@ export async function deleteQuestion(storeId: string, id: string): Promise<void>
   await prisma.question.update({ where: { id: existing.id }, data: { deletedAt: new Date() } });
 }
 
-/** The storefront view: published, answered questions for one product, newest first.
+/** What the storefront may see of a question: never the asker's email. */
+const publicQuestionSelect = {
+  id: true,
+  askerName: true,
+  body: true,
+  answer: true,
+  answeredAt: true,
+  createdAt: true,
+} satisfies Prisma.QuestionSelect;
+
+export type PublicQuestion = Prisma.QuestionGetPayload<{ select: typeof publicQuestionSelect }>;
+
+export const PUBLIC_QUESTIONS_PAGE_SIZE = 10;
+
+/** The storefront view: published, answered questions for one product, newest answer first.
  *
  *  Both conditions matter. An unanswered question on a product page is worse than none — it
- *  advertises an unanswered doubt to every future shopper. */
-export async function getPublicQuestions(productId: string, limit = 20) {
-  return prisma.question.findMany({
-    where: {
-      productId,
-      deletedAt: null,
-      status: QuestionStatus.PUBLISHED,
-      answeredAt: { not: null },
-    },
-    select: { id: true, askerName: true, body: true, answer: true, answeredAt: true, createdAt: true },
-    orderBy: [{ answeredAt: "desc" }, { id: "desc" }],
-    take: limit,
-  });
+ *  advertises an unanswered doubt to every future shopper. Scoped by store as well as product,
+ *  so a product id can never read another store's questions. */
+function publicQuestionWhere(storeId: string, productId: string): Prisma.QuestionWhereInput {
+  return {
+    storeId,
+    productId,
+    deletedAt: null,
+    status: QuestionStatus.PUBLISHED,
+    answeredAt: { not: null },
+  };
+}
+
+export async function countPublicQuestions(storeId: string, productId: string): Promise<number> {
+  return prisma.question.count({ where: publicQuestionWhere(storeId, productId) });
+}
+
+export async function getPublicQuestions(
+  storeId: string,
+  productId: string,
+  options: { offset?: number; limit?: number } = {},
+): Promise<{ questions: PublicQuestion[]; total: number; hasMore: boolean }> {
+  const offset = Math.max(0, Math.floor(options.offset ?? 0));
+  const limit = Math.min(20, Math.max(1, Math.floor(options.limit ?? PUBLIC_QUESTIONS_PAGE_SIZE)));
+  const where = publicQuestionWhere(storeId, productId);
+
+  const [questions, total] = await Promise.all([
+    prisma.question.findMany({
+      where,
+      select: publicQuestionSelect,
+      orderBy: [{ answeredAt: "desc" }, { id: "desc" }],
+      skip: offset,
+      take: limit,
+    }),
+    prisma.question.count({ where }),
+  ]);
+
+  return { questions, total, hasMore: offset + questions.length < total };
 }

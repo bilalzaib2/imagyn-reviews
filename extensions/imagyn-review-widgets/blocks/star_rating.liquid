@@ -10,6 +10,7 @@
 {{ 'imagyn-component-ratings-section.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-review-card.css' | asset_url | stylesheet_tag }}
 {{ 'reviews-widget.css' | asset_url | stylesheet_tag }}
+{{ 'imagyn-component-questions.css' | asset_url | stylesheet_tag }}
 
 {% comment %}
   Rendered here (inside the product info column) only until reviews-widget.js's init()
@@ -47,14 +48,26 @@
       {% if block.settings.layout != 'list' %}data-layout="{{ block.settings.layout | escape }}"{% endif %}
       {% if block.settings.show_load_more_button != true %}data-show-load-more-button="false"{% endif %}
     >
-      <div data-imagyn-summary></div>
-      <div data-imagyn-attributes></div>
-      <div data-imagyn-gallery></div>
-      <div data-imagyn-sort></div>
-      <div class="imagyn-reviews__results" data-imagyn-list>
-        <p class="imagyn-reviews__loading">Loading reviews…</p>
+      {% comment %}
+        Reviews / Questions tabs. Hidden, and the panels plain containers, until
+        product-questions.js finds that the store has storefront questions switched on (Reviews >
+        Questions in the app). A store that has not looks exactly as before.
+      {% endcomment %}
+      <div class="imagyn-qa-tabs" role="tablist" aria-label="Reviews and questions" data-imagyn-qa-tabs hidden>
+        <button type="button" class="imagyn-qa-tabs__tab" role="tab" id="imagyn-qa-tab-reviews-{{ block.id }}" aria-controls="imagyn-qa-panel-reviews-{{ block.id }}" aria-selected="true" data-imagyn-qa-tab="reviews">Reviews</button>
+        <button type="button" class="imagyn-qa-tabs__tab" role="tab" id="imagyn-qa-tab-questions-{{ block.id }}" aria-controls="imagyn-qa-panel-questions-{{ block.id }}" aria-selected="false" tabindex="-1" data-imagyn-qa-tab="questions">Questions</button>
       </div>
-      <div class="imagyn-reviews__write" data-imagyn-write></div>
+      <div id="imagyn-qa-panel-reviews-{{ block.id }}" data-imagyn-qa-panel="reviews">
+        <div data-imagyn-summary></div>
+        <div data-imagyn-attributes></div>
+        <div data-imagyn-gallery></div>
+        <div data-imagyn-sort></div>
+        <div class="imagyn-reviews__results" data-imagyn-list>
+          <p class="imagyn-reviews__loading">Loading reviews…</p>
+        </div>
+        <div class="imagyn-reviews__write" data-imagyn-write></div>
+      </div>
+      <div id="imagyn-qa-panel-questions-{{ block.id }}" data-imagyn-qa-panel="questions" hidden></div>
     </div>
   </div>
 </div>
@@ -87,6 +100,7 @@
 {% endcomment %}
 <script src="{{ 'imagyn-appearance.js' | asset_url }}" defer></script>
 <script src="{{ 'reviews-widget.js' | asset_url }}" defer></script>
+<script src="{{ 'product-questions.js' | asset_url }}" defer></script>
 
 {% schema %}
 {

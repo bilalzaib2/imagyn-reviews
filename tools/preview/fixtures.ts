@@ -150,7 +150,7 @@ function question(index: number) {
   };
 }
 
-export function questionsLoaderData({ empty = false } = {}) {
+export function questionsLoaderData({ empty = false, storefrontEnabled = false } = {}) {
   const questions = empty ? [] : Array.from({ length: 6 }, (_, index) => question(index));
   return {
     questions,
@@ -158,6 +158,7 @@ export function questionsLoaderData({ empty = false } = {}) {
     counts: empty ? { all: 0, answered: 0, unanswered: 0 } : { all: 14, answered: 9, unanswered: 5 },
     tab: "",
     search: "",
+    storefrontEnabled,
   };
 }
 
