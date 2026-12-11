@@ -12,7 +12,8 @@ import {
   ensureDevelopmentStoreFlag,
   getAllPlans,
   getBillingSnapshot,
-  selectStarterPlan,
+  hasShopifyManagedSubscription,
+  requestStarterPlan,
   syncBillingFromShopify,
   type BillingSnapshot,
 } from "../services/billing/billing.server";
@@ -23,6 +24,8 @@ import styles from "../styles/app.billing.module.css";
 type LoaderData = {
   plans: Plan[];
   snapshot: BillingSnapshot;
+  /** A paid plan held by a live Shopify subscription: Free is chosen on Shopify's page, not here. */
+  hasShopifySubscription: boolean;
 };
 
 type ActionData = {
@@ -46,6 +49,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
   return {
     plans: getAllPlans(),
     snapshot: getBillingSnapshot(refreshed),
+    hasShopifySubscription: hasShopifyManagedSubscription(refreshed),
   };
 };
 
@@ -54,15 +58,20 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
 // this route still performs itself is Starter, because it's a local, no-Shopify-charge choice
 // (see selectStarterPlan) rather than a Billing API operation.
 export const action = async ({ request }: ActionFunctionArgs): Promise<ActionData> => {
-  const { session } = await authenticateAdminDeduped(request);
+  const { session, admin } = await authenticateAdminDeduped(request);
   const store = await getOrCreateStore(session.shop);
 
   const formData = await request.formData();
   const intent = String(formData.get("_intent") || "");
 
   if (intent === "select-starter") {
-    await selectStarterPlan(store.id);
-    return { ok: true };
+    const result = await requestStarterPlan(admin, store);
+    return result.ok
+      ? { ok: true }
+      : {
+          ok: false,
+          error: "Your Pro plan is billed through Shopify. Use “Downgrade to Free” to change it on Shopify’s plan page.",
+        };
   }
 
   return { ok: false, error: "Unsupported action." };
@@ -84,10 +93,12 @@ function PlanCard({
   onSelectStarter,
   isBusy,
   index,
+  hasShopifySubscription,
 }: {
   plan: Plan;
   snapshot: BillingSnapshot;
   manageUrl: string;
+  hasShopifySubscription: boolean;
   onSelectStarter: () => void;
   isBusy: boolean;
   index: number;
@@ -124,7 +135,13 @@ function PlanCard({
         ))}
       </ul>
 
-      {plan.id === "starter" ? (
+      {plan.id === "starter" && hasShopifySubscription && !isCurrent ? (
+        // A live Shopify subscription is cancelled on Shopify's pricing page, the same one the
+        // paid card uses; a local "Select Free" would only overwrite our record.
+        <a href={manageUrl} className={`${styles.cardAction} ${styles.ctaSecondary}`}>
+          Downgrade to Free
+        </a>
+      ) : plan.id === "starter" ? (
         <button
           type="button"
           onClick={onSelectStarter}
@@ -151,7 +168,7 @@ function PlanCard({
 }
 
 export default function BillingPage() {
-  const { plans, snapshot } = useLoaderData<typeof loader>();
+  const { plans, snapshot, hasShopifySubscription } = useLoaderData<typeof loader>();
   const location = useLocation();
   const fetcher = useFetcher<ActionData>();
   const isBusy = fetcher.state !== "idle";
@@ -213,6 +230,7 @@ export default function BillingPage() {
                 onSelectStarter={handleSelectStarter}
                 isBusy={isBusy}
                 index={index}
+                hasShopifySubscription={hasShopifySubscription}
               />
             ))}
           </div>

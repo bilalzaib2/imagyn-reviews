@@ -208,6 +208,47 @@ export async function syncBillingFromShopify(
   });
 }
 
+// Statuses under which a paid plan is held by a live Shopify subscription. Frozen counts: the
+// subscription still exists on Shopify's side and is only on hold.
+const SHOPIFY_MANAGED_STATUSES = new Set(["active", "trialing", "frozen"]);
+
+/** True when the store's paid plan is backed by a Shopify subscription the app must not override locally. */
+export function hasShopifyManagedSubscription(store: {
+  plan: string;
+  planStatus: string;
+  shopifySubscriptionId: string | null;
+}): boolean {
+  return (
+    Boolean(store.shopifySubscriptionId) &&
+    (store.plan === "growth" || store.plan === "scale") &&
+    SHOPIFY_MANAGED_STATUSES.has(store.planStatus)
+  );
+}
+
+export type StarterPlanRequest = { ok: true } | { ok: false; reason: "shopify-subscription" };
+
+// The billing page's "Select Free". Selecting Free locally while a Shopify subscription is live
+// would only overwrite our record (the next sync restores Pro, and Shopify keeps billing) — a
+// paid plan is downgraded on Shopify's own pricing page, never here. Re-syncs first so a
+// subscription cancelled in Shopify, with its webhook missed, doesn't block a legitimate switch.
+export async function requestStarterPlan(
+  admin: AdminApiContext,
+  store: { id: string; plan: string; planStatus: string },
+): Promise<StarterPlanRequest> {
+  await syncBillingFromShopify(admin, store);
+
+  const current = await prisma.store.findUnique({
+    where: { id: store.id },
+    select: { plan: true, planStatus: true, shopifySubscriptionId: true },
+  });
+  if (current && hasShopifyManagedSubscription(current)) {
+    return { ok: false, reason: "shopify-subscription" };
+  }
+
+  await selectStarterPlan(store.id);
+  return { ok: true };
+}
+
 // Free plan — a local, no-Shopify-charge selection. Still an explicit choice (matches the
 // plan-selection page's "must pick something" flow), not a silent default.
 export async function selectStarterPlan(storeId: string) {

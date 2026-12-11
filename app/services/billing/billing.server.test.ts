@@ -6,8 +6,9 @@
 // failed detection degrades to `false` without persisting (so the very next load retries).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const storeFindUnique = vi.fn();
 vi.mock("../../db.server", () => ({
-  default: {},
+  default: { store: { findUnique: (args: unknown) => storeFindUnique(args) } },
 }));
 
 const setDevelopmentStoreFlag = vi.fn(async (id: string, isDevelopmentStore: boolean) => ({ id, isDevelopmentStore }));
@@ -19,7 +20,14 @@ vi.mock("../store.server", () => ({
   setDevelopmentStoreFlag: (id: string, isDevelopmentStore: boolean) => setDevelopmentStoreFlag(id, isDevelopmentStore),
 }));
 
-import { ensureDevelopmentStoreFlag, getPricingPlansUrl, selectStarterPlan, syncBillingFromShopify } from "./billing.server";
+import {
+  ensureDevelopmentStoreFlag,
+  getPricingPlansUrl,
+  hasShopifyManagedSubscription,
+  requestStarterPlan,
+  selectStarterPlan,
+  syncBillingFromShopify,
+} from "./billing.server";
 
 function fakeAdmin(graphql: () => Promise<{ json: () => Promise<unknown> }>) {
   return { graphql } as unknown as Parameters<typeof ensureDevelopmentStoreFlag>[0];
@@ -208,4 +216,77 @@ describe("syncBillingFromShopify", () => {
       });
     },
   );
+});
+
+// Regression (2026-12-11): on Verve, an active Pro subscriber clicked "Select Free" and the action
+// overwrote the local plan to Starter while Shopify kept the Pro subscription; the next sync put
+// Pro back. A live Shopify subscription is changed on Shopify's pricing page, never locally.
+describe("hasShopifyManagedSubscription", () => {
+  const SUB = "gid://shopify/AppSubscription/1";
+
+  it.each(["active", "trialing", "frozen"])("is true for a paid plan with a %s Shopify subscription", (planStatus) => {
+    expect(hasShopifyManagedSubscription({ plan: "growth", planStatus, shopifySubscriptionId: SUB })).toBe(true);
+    expect(hasShopifyManagedSubscription({ plan: "scale", planStatus, shopifySubscriptionId: SUB })).toBe(true);
+  });
+
+  it("is false without a subscription id, on Starter or Owner, or while pending", () => {
+    expect(hasShopifyManagedSubscription({ plan: "growth", planStatus: "active", shopifySubscriptionId: null })).toBe(false);
+    expect(hasShopifyManagedSubscription({ plan: "starter", planStatus: "active", shopifySubscriptionId: SUB })).toBe(false);
+    expect(hasShopifyManagedSubscription({ plan: "owner", planStatus: "active", shopifySubscriptionId: SUB })).toBe(false);
+    expect(hasShopifyManagedSubscription({ plan: "growth", planStatus: "pending", shopifySubscriptionId: SUB })).toBe(false);
+  });
+});
+
+describe("requestStarterPlan", () => {
+  beforeEach(() => {
+    updateBillingState.mockClear();
+    storeFindUnique.mockReset();
+  });
+
+  function subscriptionAdmin(subscription: unknown) {
+    return fakeAdmin(
+      vi.fn(async () => ({
+        json: async () => ({ data: { currentAppInstallation: { activeSubscriptions: subscription ? [subscription] : [] } } }),
+      })),
+    );
+  }
+
+  const activePro = {
+    id: "gid://shopify/AppSubscription/36634460459",
+    name: "Pro",
+    status: "ACTIVE",
+    test: true,
+    trialDays: 0,
+    createdAt: "2026-07-15T00:25:13Z",
+  };
+
+  it("refuses, and never writes Starter, while Shopify holds an active Pro subscription", async () => {
+    storeFindUnique.mockResolvedValue({ plan: "growth", planStatus: "active", shopifySubscriptionId: activePro.id });
+
+    const result = await requestStarterPlan(subscriptionAdmin(activePro), { id: "store_1", plan: "growth", planStatus: "active" });
+
+    expect(result).toEqual({ ok: false, reason: "shopify-subscription" });
+    // The only write is the sync re-asserting Shopify's own Pro state.
+    expect(updateBillingState).toHaveBeenCalledTimes(1);
+    expect(updateBillingState).toHaveBeenCalledWith("store_1", expect.objectContaining({ plan: "growth", shopifySubscriptionId: activePro.id }));
+    expect(updateBillingState).not.toHaveBeenCalledWith("store_1", expect.objectContaining({ plan: "starter" }));
+  });
+
+  it("selects Starter for a store with no Shopify subscription", async () => {
+    storeFindUnique.mockResolvedValue({ plan: "starter", planStatus: "pending", shopifySubscriptionId: null });
+
+    const result = await requestStarterPlan(subscriptionAdmin(null), { id: "store_1", plan: "starter", planStatus: "pending" });
+
+    expect(result).toEqual({ ok: true });
+    expect(updateBillingState).toHaveBeenCalledWith("store_1", expect.objectContaining({ plan: "starter", planStatus: "active" }));
+  });
+
+  it("re-syncs first, so a subscription already cancelled in Shopify does not block the switch", async () => {
+    // Local record still says Pro (webhook missed); Shopify has nothing active.
+    storeFindUnique.mockResolvedValue({ plan: "starter", planStatus: "active", shopifySubscriptionId: null });
+
+    const result = await requestStarterPlan(subscriptionAdmin(null), { id: "store_1", plan: "growth", planStatus: "active" });
+
+    expect(result).toEqual({ ok: true });
+  });
 });
