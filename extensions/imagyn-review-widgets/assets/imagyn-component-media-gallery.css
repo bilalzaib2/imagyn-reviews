@@ -114,3 +114,120 @@
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Gallery options (Widgets > Product Reviews > Customer photos). The defaults — a strip of
+ * medium square tiles — keep the gallery a deliberate row of evenly sized photos; a grid wraps
+ * them instead. Tiles keep their shape whatever the photo's own size, and crop rather than
+ * stretch (object-fit: cover above).
+ * ------------------------------------------------------------------------------------------- */
+.imagyn-media-gallery {
+  --imagyn-gallery-tile: 96px;
+  --imagyn-gallery-ratio: 1 / 1;
+}
+
+.imagyn-media-gallery--size-small {
+  --imagyn-gallery-tile: 72px;
+}
+
+.imagyn-media-gallery--size-large {
+  --imagyn-gallery-tile: 128px;
+}
+
+.imagyn-media-gallery--aspect-portrait {
+  --imagyn-gallery-ratio: 4 / 5;
+}
+
+.imagyn-media-gallery--aspect-landscape {
+  --imagyn-gallery-ratio: 4 / 3;
+}
+
+.imagyn-media-gallery__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  margin-bottom: var(--imagyn-space-px-sm, 12px);
+}
+
+.imagyn-media-gallery__head .imagyn-ratings-section__label {
+  margin: 0;
+}
+
+.imagyn-media-gallery__count {
+  font-size: var(--imagyn-font-size-sm, 13px);
+  font-variant-numeric: tabular-nums;
+  color: var(--imagyn-color-text, inherit);
+  opacity: var(--imagyn-color-text-muted-opacity, 0.8);
+}
+
+.imagyn-media-gallery .imagyn-media-gallery__track {
+  gap: var(--imagyn-space-px-sm, 10px);
+}
+
+.imagyn-media-gallery .imagyn-media-gallery__item {
+  width: auto;
+  height: auto;
+  flex: 0 0 calc(var(--imagyn-gallery-tile) * (var(--imagyn-gallery-ratio)));
+  border-radius: var(--imagyn-radius-md, 8px);
+}
+
+.imagyn-media-gallery .imagyn-media-gallery__image {
+  aspect-ratio: var(--imagyn-gallery-ratio);
+  height: auto;
+}
+
+/* Strip: tiles keep one height, the row scrolls sideways. */
+.imagyn-media-gallery--strip .imagyn-media-gallery__item {
+  flex-basis: auto;
+  height: var(--imagyn-gallery-tile);
+}
+
+.imagyn-media-gallery--strip .imagyn-media-gallery__image {
+  height: 100%;
+  width: auto;
+}
+
+/* Grid: as many columns as fit at the chosen size, never wider than the block. */
+.imagyn-media-gallery--grid .imagyn-media-gallery__track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--imagyn-gallery-tile), 40%), 1fr));
+  overflow: visible;
+}
+
+.imagyn-media-gallery--grid .imagyn-media-gallery__item {
+  width: 100%;
+}
+
+.imagyn-media-gallery--grid .imagyn-media-gallery__image {
+  width: 100%;
+}
+
+.imagyn-media-gallery__more {
+  font: inherit;
+  font-size: var(--imagyn-font-size-sm, 13px);
+  margin-top: var(--imagyn-space-px-sm, 12px);
+  min-height: 40px;
+  padding: 0.45em 1em;
+  border: 1px solid var(--imagyn-color-border, rgba(0, 0, 0, 0.15));
+  border-radius: var(--imagyn-radius-full, 999px);
+  background: transparent;
+  color: var(--imagyn-color-text, inherit);
+  cursor: pointer;
+}
+
+.imagyn-media-gallery__more:hover {
+  border-color: currentColor;
+  color: var(--imagyn-color-text, inherit);
+  background: transparent;
+}
+
+.imagyn-media-gallery__more:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, #0a0a0a);
+  outline-offset: 2px;
+}
+
+/* A video with no poster frame: a quiet surface with the play mark, never a broken image. */
+.imagyn-media-poster {
+  display: block;
+  background: var(--imagyn-color-fill-subtle, rgba(0, 0, 0, 0.08));
+}

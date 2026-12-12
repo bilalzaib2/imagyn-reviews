@@ -107,6 +107,8 @@ function previewRoutesPlugin(appRoot: string): Plugin {
         // carousel editor's is widget-preview.carousel.tsx; neither reads the request.
         const PREVIEW_ROUTES: Record<string, string> = {
           "/widget-preview/carousel": "app/routes/widget-preview.carousel.tsx",
+          // Reads ?widget= to choose the block, so the query is passed through below.
+          "/widget-preview/storefront": "app/routes/widget-preview.storefront.tsx",
           "/appearance-preview": "app/routes/appearance-preview.tsx",
         };
 
@@ -114,7 +116,7 @@ function previewRoutesPlugin(appRoot: string): Plugin {
           const module = (await server.ssrLoadModule(join(appRoot, PREVIEW_ROUTES[url]))) as {
             loader: (args?: unknown) => Promise<Response>;
           };
-          const result = await module.loader({ request: new Request(`http://localhost${url}`) });
+          const result = await module.loader({ request: new Request(`http://localhost${request.url || url}`) });
           const html = await result.text();
           response.statusCode = 200;
           response.setHeader("Content-Type", "text/html; charset=utf-8");

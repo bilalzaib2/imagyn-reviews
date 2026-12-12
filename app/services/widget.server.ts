@@ -6,6 +6,7 @@ import {
   type WidgetType,
 } from "./widget.shared";
 import { normalizeCarouselSettings, type CarouselSettings } from "./carouselSettings.shared";
+import { normalizeProductReviewsSettings, type ProductReviewsSettings } from "./productReviewsSettings.shared";
 import {
   STOREFRONT_WIDGETS_TYPE,
   normalizeStorefrontWidgets,
@@ -295,6 +296,44 @@ export async function getStorefrontWidgetCustomization(storeId: string): Promise
 }
 
 /** Saves it, normalized first: the database only ever holds values the storefront can render. */
+// ---------------------------------------------------------------- Product Reviews (review-list)
+//
+// The row the storefront reads when a product has no row of its own: store-wide, enabled, newest
+// first — exactly the order getStorefrontWidgetSettings searches in, so what the editor shows and
+// saves is what the storefront uses.
+async function storeReviewListRow(storeId: string): Promise<WidgetRecord | null> {
+  const rows = (await widgetService.listWidgets(storeId)).filter(
+    (widget) => widget.type === "review-list" && widget.productId === null,
+  );
+  return rows.find((widget) => widget.settings.enabled) ?? rows[0] ?? null;
+}
+
+export async function getProductReviewsSettings(storeId: string): Promise<ProductReviewsSettings> {
+  const row = await storeReviewListRow(storeId);
+  return normalizeProductReviewsSettings(row?.settings);
+}
+
+/** Saves the Product Reviews editor. Only the editor's own keys change; everything else the row
+ *  holds (name, enabled, legacy builder fields) is kept. */
+export async function saveProductReviewsSettings(storeId: string, input: unknown): Promise<ProductReviewsSettings> {
+  const settings = normalizeProductReviewsSettings(input);
+  const row = await storeReviewListRow(storeId);
+
+  if (row) {
+    await widgetService.updateWidget(storeId, row.id, { settings: { ...row.settings, ...settings } });
+  } else {
+    const defaults = getDefaultWidgetSettings("review-list");
+    await widgetService.createWidget({
+      storeId,
+      name: defaults.widgetName,
+      type: "review-list",
+      settings: { ...defaults, ...settings },
+    });
+  }
+
+  return settings;
+}
+
 /** Turns storefront Questions & Answers on or off, keeping every other saved widget setting. */
 export async function setProductQuestionsEnabled(storeId: string, enabled: boolean): Promise<StorefrontWidgetCustomization> {
   const current = await getStorefrontWidgetCustomization(storeId);

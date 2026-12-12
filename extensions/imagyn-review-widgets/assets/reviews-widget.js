@@ -165,6 +165,20 @@
     return s;
   }
 
+  // The heading above the block is the theme editor's "Section heading". The app's heading
+  // (Widgets > Product Reviews) replaces it only while that setting is still at its default,
+  // which the block marks by leaving out data-theme-heading.
+  function applyHeading(root, s) {
+    if (root.hasAttribute("data-theme-heading")) return;
+    var section = root.closest ? root.closest("[data-imagyn-ratings-section]") : null;
+    var headingEl = section ? section.querySelector(".imagyn-ratings-section__heading") : null;
+    if (!headingEl) return;
+    if (!headingEl.hasAttribute("data-imagyn-default-heading")) {
+      headingEl.setAttribute("data-imagyn-default-heading", headingEl.textContent);
+    }
+    headingEl.textContent = s.heading ? s.heading : headingEl.getAttribute("data-imagyn-default-heading");
+  }
+
   function applyStyle(root, s) {
     var style = root.style;
 
@@ -179,6 +193,7 @@
 
     root.classList.remove("imagyn-reviews--layout-list", "imagyn-reviews--layout-grid", "imagyn-reviews--layout-carousel");
     root.classList.add("imagyn-reviews--layout-" + (s.layout || "list"));
+    root.classList.toggle("imagyn-reviews--compact", s.density === "compact");
   }
 
   // Review Summary component (STOREFRONT_ARCHITECTURE.md): a pure renderer of
@@ -274,7 +289,10 @@
     var averageRating = summary.averageRating || 0;
     var ratingCounts = summary.ratingCounts || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 
-    var showStats = totalReviews > 0 && (s.showAverageRating !== false || s.showReviewCount !== false);
+    var showHistogram = s.showHistogram !== false;
+    var showRecommendation = s.showRecommendation !== false;
+    var showStats =
+      totalReviews > 0 && (s.showAverageRating !== false || s.showReviewCount !== false || showHistogram || showRecommendation);
     var showWrite = s.showWriteReviewButton !== false;
     var recommendPercent = totalReviews > 0 ? Math.round(((ratingCounts[5] || 0) + (ratingCounts[4] || 0)) / totalReviews * 100) : 0;
     var hasEmptyState = totalReviews === 0;
@@ -292,8 +310,8 @@
     if (showStats) {
       var srSummary =
         "Average rating " + averageRating.toFixed(1) + " out of 5 stars, based on " +
-        totalReviews + (totalReviews === 1 ? " review" : " reviews") + ". " +
-        recommendPercent + "% of customers recommend this product.";
+        totalReviews + (totalReviews === 1 ? " review" : " reviews") + "." +
+        (showRecommendation ? " " + recommendPercent + "% of customers recommend this product." : "");
       html += '<span class="imagyn-visually-hidden">' + escapeHtml(srSummary) + "</span>";
     }
 
@@ -311,26 +329,17 @@
     if (hasEmptyState) {
       html += '<p class="imagyn-empty-state">No reviews yet — be the first to share your experience.</p>';
     } else if (showStats) {
-      // The recommendation stat leads as its own centered statement (matching the section
-      // heading above it), ahead of the rating/histogram cluster it's derived from — both
-      // aria-hidden, fully redundant with the sr-only summary sentence rendered above.
-      html +=
-        '<p class="imagyn-summary__recommend" aria-hidden="true">' +
-        recommendPercent + "% of customers recommend this product</p>";
-
-      // The rating headline + Histogram share a tight internal rhythm
-      // (.imagyn-summary__hero's own gap), distinct from the more generous gap
-      // .imagyn-summary uses to separate this whole cluster from AI Summary/Customer
-      // Photos/etc. aria-hidden goes on the headline itself, NOT the hero wrapper — the
-      // Histogram inside it has its own real per-star sr-only text (see renderHistogram)
-      // that a wrapper-level aria-hidden would silence.
+      // The score (average, its stars, the count and the recommendation) sits beside the
+      // breakdown on a wide block and above it on a narrow one (reviews-widget.css). All of it is
+      // aria-hidden: the sentence rendered above says the same, and the histogram carries its
+      // own per-star text, which a wrapper-level aria-hidden would silence.
       html += '<div class="imagyn-summary__hero">';
-      html += '<div class="imagyn-summary__headline" aria-hidden="true">';
-
+      html += '<div class="imagyn-summary__score" aria-hidden="true">';
+      html += '<div class="imagyn-summary__headline">';
       if (s.showAverageRating !== false) {
         html += '<span class="imagyn-summary__rating">' + averageRating.toFixed(1) + "</span>";
+        html += '<span class="imagyn-summary__stars">' + renderStars(averageRating) + "</span>";
       }
-
       if (s.showReviewCount !== false) {
         html +=
           '<span class="imagyn-summary__count">' +
@@ -338,8 +347,14 @@
           "</span>";
       }
       html += "</div>"; // headline
+      if (showRecommendation) {
+        html +=
+          '<p class="imagyn-summary__recommend">' +
+          recommendPercent + "% of customers recommend this product</p>";
+      }
+      html += "</div>"; // score
 
-      html += renderHistogram(ratingCounts);
+      if (showHistogram) html += renderHistogram(ratingCounts);
       html += "</div>"; // hero
     }
 
@@ -371,7 +386,7 @@
       });
     }
 
-    if (totalReviews > 0 && showStats) {
+    if (totalReviews > 0 && showStats && showHistogram) {
       animateHistogramFills(summaryEl);
     }
   }
@@ -591,6 +606,9 @@
   function renderMediaThumb(item, index, total, itemClass, imageClass) {
     var isVideo = item.type === "VIDEO";
     var label = isVideo ? "video" : "photo";
+    // A video's url is the video file, never an image: without a poster frame the tile is a
+    // plain neutral surface with the play mark, not a broken image.
+    var src = isVideo ? item.thumbnailUrl : item.thumbnailUrl || item.url;
 
     return (
       '<button type="button" class="' +
@@ -598,7 +616,9 @@
       '" data-media-index="' +
       index +
       '" aria-label="View ' + label + " " + (index + 1) + " of " + total + '">' +
-      '<img class="' + imageClass + '" src="' + escapeHtml(item.thumbnailUrl || item.url) + '" alt="" loading="lazy">' +
+      (src
+        ? '<img class="' + imageClass + '" src="' + escapeHtml(src) + '" alt="" loading="lazy" data-imagyn-media-img>'
+        : '<span class="' + imageClass + ' imagyn-media-poster" aria-hidden="true"></span>') +
       (isVideo
         ? '<span class="imagyn-media-play" aria-hidden="true">' +
           '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7-11-7z" fill="currentColor"></path></svg>' +
@@ -623,35 +643,96 @@
   // each Review Card's own inline photo row, rendered separately in renderList). Renders
   // nothing when there are no photos yet, same "render nothing" rule as the rest of this
   // widget's optional sections.
-  function renderGallery(galleryEl, items) {
-    if (!items || items.length === 0) {
+  // A photo whose file is gone (deleted from Shopify Files, an import's dead link) is removed
+  // rather than shown as a broken image; a gallery left empty disappears with it.
+  function dropBrokenMedia(scope, onEmpty) {
+    Array.prototype.forEach.call(scope.querySelectorAll("[data-imagyn-media-img]"), function (img) {
+      function drop() {
+        var item = img.closest("[data-media-index]");
+        if (item && item.parentNode) item.parentNode.removeChild(item);
+        if (onEmpty && !scope.querySelector("[data-media-index]")) onEmpty();
+      }
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) drop();
+      else img.addEventListener("error", drop);
+    });
+  }
+
+  var GALLERY_SIZES = { small: true, medium: true, large: true };
+  var GALLERY_ASPECTS = { square: true, portrait: true, landscape: true };
+
+  function renderGallery(galleryEl, items, s) {
+    s = s || {};
+    if (!items || items.length === 0 || s.showGallery === false) {
       galleryEl.innerHTML = "";
       return;
     }
 
-    var html =
-      '<div class="imagyn-media-gallery">' +
-      '<p class="imagyn-ratings-section__label">Customer photos</p>' +
-      // No list role: the items are buttons, and a list's children must be list items (axe
-      // aria-required-children). The label above names the group.
-      '<div class="imagyn-media-gallery__track">' +
-      items
-        .map(function (item, index) {
-          return renderMediaThumb(item, index, items.length, "imagyn-media-gallery__item", "imagyn-media-gallery__image");
-        })
-        .join("") +
-      "</div>" +
-      "</div>";
-
-    galleryEl.innerHTML = html;
-
+    var layout = s.galleryLayout === "grid" ? "grid" : "strip";
+    var size = GALLERY_SIZES[s.galleryThumbSize] ? s.galleryThumbSize : "medium";
+    var aspect = GALLERY_ASPECTS[s.galleryAspect] ? s.galleryAspect : "square";
+    var max = s.galleryMaxItems > 0 ? s.galleryMaxItems : 12;
+    var hasVideo = items.some(function (item) {
+      return item.type === "VIDEO";
+    });
+    var label = hasVideo ? "Customer photos and videos" : "Customer photos";
+    var expanded = false;
     var lightboxItems = mediaToLightboxItems(items);
 
-    Array.prototype.forEach.call(galleryEl.querySelectorAll("[data-media-index]"), function (btn) {
-      btn.addEventListener("click", function () {
-        getLightbox().open(lightboxItems, Number(btn.getAttribute("data-media-index")), btn);
+    function paint(focusIndex) {
+      var shown = expanded ? items : items.slice(0, max);
+      var html =
+        '<div class="imagyn-media-gallery imagyn-media-gallery--' + layout +
+        " imagyn-media-gallery--size-" + size + " imagyn-media-gallery--aspect-" + aspect + '">' +
+        '<div class="imagyn-media-gallery__head">' +
+        '<p class="imagyn-ratings-section__label">' + label + "</p>" +
+        '<span class="imagyn-media-gallery__count">' + items.length + "</span>" +
+        "</div>" +
+        // No list role: the items are buttons, and a list's children must be list items (axe
+        // aria-required-children). The label above names the group.
+        '<div class="imagyn-media-gallery__track" role="group" aria-label="' + label + '">' +
+        shown
+          .map(function (item, index) {
+            return renderMediaThumb(item, index, items.length, "imagyn-media-gallery__item", "imagyn-media-gallery__image");
+          })
+          .join("") +
+        "</div>" +
+        (items.length > max
+          ? '<button type="button" class="imagyn-media-gallery__more" aria-expanded="' + (expanded ? "true" : "false") + '" data-imagyn-gallery-more>' +
+            (expanded ? "Show fewer" : "Show all " + items.length) +
+            "</button>"
+          : "") +
+        "</div>";
+
+      galleryEl.innerHTML = html;
+
+      Array.prototype.forEach.call(galleryEl.querySelectorAll("[data-media-index]"), function (btn) {
+        btn.addEventListener("click", function () {
+          getLightbox().open(lightboxItems, Number(btn.getAttribute("data-media-index")), btn);
+        });
       });
-    });
+
+      var moreBtn = galleryEl.querySelector("[data-imagyn-gallery-more]");
+      if (moreBtn) {
+        moreBtn.addEventListener("click", function () {
+          expanded = !expanded;
+          paint(expanded ? max : null);
+        });
+      }
+
+      // After "Show all", focus moves to the first photo that appeared.
+      if (typeof focusIndex === "number") {
+        var first = galleryEl.querySelector('[data-media-index="' + focusIndex + '"]');
+        if (first) first.focus();
+      } else if (focusIndex === null && moreBtn) {
+        moreBtn.focus();
+      }
+
+      dropBrokenMedia(galleryEl, function () {
+        galleryEl.innerHTML = "";
+      });
+    }
+
+    paint();
   }
 
   // Per-review thumbnail row, rendered beneath a review's body text when it has photos —
@@ -694,6 +775,12 @@
     );
   }
 
+  function initials(name) {
+    var parts = String(name || "").trim().split(/\s+/);
+    var letters = (parts[0] ? parts[0].charAt(0) : "") + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : "");
+    return letters.toUpperCase() || "?";
+  }
+
   function renderList(listEl, data, s, visibleCount, state, onLoadMore) {
     var reviews = data.reviews || [];
     var visibleReviews = reviews.slice(0, visibleCount);
@@ -714,6 +801,9 @@
               '<li class="imagyn-review-card" data-review-id="' + escapeHtml(review.id) + '">' +
               '<div class="imagyn-review-card__header">' +
               '<span class="imagyn-review-card__identity">' +
+              (s.showAvatar === true
+                ? '<span class="imagyn-review-card__avatar" aria-hidden="true">' + escapeHtml(initials(review.reviewerName)) + "</span>"
+                : "") +
               // showReviewerName / showDate are the saved widget settings (both on by default,
               // which is what every store showed before they were read).
               (s.showReviewerName !== false
@@ -727,14 +817,14 @@
               "</div>" +
               '<span class="imagyn-review-card__stars" aria-hidden="true">' + renderStars(review.rating) + "</span>" +
               '<span class="imagyn-visually-hidden">Rated ' + review.rating + " out of 5 stars</span>" +
-              (review.title
+              (review.title && s.showTitle !== false
                 ? '<p class="imagyn-review-card__title">' + escapeHtml(review.title) + "</p>"
                 : "") +
               '<p class="imagyn-review-card__body">' + escapeHtml(review.content) + "</p>" +
               window.ImagynShared.renderRewardNote(review) +
-              renderReviewMedia(review) +
-              renderMerchantReply(review) +
-              '<div class="imagyn-review-card__footer">' + renderHelpfulRow(review) + "</div>" +
+              (s.showCardMedia !== false ? renderReviewMedia(review) : "") +
+              (s.showReply !== false ? renderMerchantReply(review) : "") +
+              (s.showHelpful !== false ? '<div class="imagyn-review-card__footer">' + renderHelpfulRow(review) + "</div>" : "") +
               "</li>"
             );
           })
@@ -755,6 +845,7 @@
       "</p>";
 
     listEl.innerHTML = listHtml;
+    dropBrokenMedia(listEl, null);
 
     var loadMoreBtn = listEl.querySelector("[data-imagyn-load-more]");
     if (loadMoreBtn) {
@@ -998,6 +1089,11 @@
           }
 
           applyStyle(root, s);
+          applyHeading(root, s);
+
+          // An empty sort asked for the store's default (Widgets > Product Reviews); the server
+          // says which one it used, and the control shows that.
+          if (!state.sort) state.sort = (data.pagination && data.pagination.sort) || "recent";
 
           if (summaryEl) {
             renderSummary(
@@ -1009,13 +1105,13 @@
           }
 
           if (galleryEl) {
-            renderGallery(galleryEl, data.gallery || []);
+            renderGallery(galleryEl, data.gallery || [], s);
           }
 
           if (sortEl) {
             // Kept while a filter is on even when it matches nothing, so the shopper can undo it.
             var hasAnyReview = data.summary && data.summary.totalReviews > 0;
-            if (hasAnyReview || (data.reviews || []).length > 0) {
+            if (s.showFilters !== false && (hasAnyReview || (data.reviews || []).length > 0)) {
               renderSortControl(sortEl, state, function (nextState) {
                 fetchAndRender(nextState);
               });
@@ -1116,7 +1212,7 @@
         });
     }
 
-    fetchAndRender({ sort: "recent", filter: "" });
+    fetchAndRender({ sort: "", filter: "" });
   }
 
   // The trigger for this form lives in the separate Rating Badge block, above the product

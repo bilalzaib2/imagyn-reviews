@@ -176,6 +176,7 @@ export const WIDGET_CARDS: WidgetCardDef[] = [
  * One map, read by both renderings of /app/widgets, so the two cannot disagree.
  */
 const IN_APP_EDITOR: Record<string, string> = {
+  "product-reviews-widget": "/app/widgets/product-reviews",
   "review-carousel": "/app/widgets/carousel",
   "trust-badge": "/app/widgets/storefront?widget=trustBadge",
   "product-rating-badge": "/app/widgets/storefront?widget=ratingBadge",

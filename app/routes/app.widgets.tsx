@@ -1156,8 +1156,13 @@ function LegacyWidgetsPage() {
                           </Button>
                         </div>
                       </Popover>
-                      <Button type="button" variant="primary" onClick={() => setView("customize")}>
+                      {/* The Product Reviews editor (app.widgets_.product-reviews.tsx) is where the
+                          block's display settings live; the original builder below stays available. */}
+                      <a className={styles.widgetCustomizeAction} href={inAppEditorHref(card.key, location.search) ?? undefined}>
                         Customize
+                      </a>
+                      <Button type="button" variant="secondary" onClick={() => setView("customize")}>
+                        Classic builder
                       </Button>
                       <InstallStateAction status={reviewsInstallStatus} addToThemeHref={addToThemeHref(card.blockHandle!)} />
                     </div>

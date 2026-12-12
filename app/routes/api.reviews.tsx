@@ -21,6 +21,7 @@ import {
 import { getOrSyncProductForStoreByShopifyId } from "../services/product.server";
 import { getGroupedProductIds } from "../services/productGroup.server";
 import { countPublicQuestions } from "../services/question.server";
+import { storefrontProductReviewsSettings } from "../services/productReviewsSettings.shared";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontWidgetSettings, getStorefrontWidgetCustomization } from "../services/widget.server";
 import { getAiSummary } from "../services/aiSummary.server";
@@ -110,7 +111,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // 114). A request without `offset` is an older cached script and gets the response it was
   // written for: the latest 50, paged in the browser.
   const paged = url.searchParams.has("offset");
-  const pageSort = parseStorefrontReviewSort(url.searchParams.get("sort"));
+  // An empty sort means "the store's default" (Widgets > Product Reviews), resolved once the
+  // widget settings are read below. Scripts before version 118 always send one.
+  const requestedSort = url.searchParams.get("sort")?.trim() || "";
   const pageFilter = parseStorefrontReviewFilter(url.searchParams.get("filter"));
   const pageOffset = Number(url.searchParams.get("offset")) || 0;
   const pageLimit = Number(url.searchParams.get("limit")) || 10;
@@ -165,21 +168,29 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // overwhelming majority of products, which aren't grouped at all.
   const reviewProductIds = await getGroupedProductIds(product.id);
 
-  const [summary, result, widget, aiSummary, gallery, appearance, customization] = await Promise.all([
+  // Read first: the merchant's default sort decides the first page. The Product Reviews
+  // editor's settings (productReviewsSettings.shared.ts) are sent flat with the rest, normalized,
+  // with the Pro layouts coerced for a Free store.
+  const savedWidget = await getStorefrontWidgetSettings(store.id, product.id, "review-list", permissions.canUseMultipleWidgetThemes);
+  const reviewsSettings = storefrontProductReviewsSettings(savedWidget.settings, permissions.canUseMultipleWidgetThemes);
+  const widget = { ...savedWidget, settings: { ...savedWidget.settings, ...reviewsSettings } };
+  const pageSort = parseStorefrontReviewSort(requestedSort || reviewsSettings.defaultSort);
+
+  const [summary, result, aiSummary, gallery, appearance, customization] = await Promise.all([
     getPublicReviewSummary(reviewProductIds),
     paged
       ? getStorefrontProductReviewPage(reviewProductIds, { sort: pageSort, filter: pageFilter, offset: pageOffset, limit: pageLimit })
       : getProductReviews(reviewProductIds, { status: ReviewStatus.APPROVED, limit: 50 }),
-    getStorefrontWidgetSettings(store.id, product.id, "review-list", permissions.canUseMultipleWidgetThemes),
     // Pure cache read — never triggers generation, so this can never slow down or block a
     // storefront page view. Returns null until a merchant has generated one at least once,
     // and is never even fetched when the merchant has this display surface turned off (see
     // Store.aiSummaryOnProductReviewsEnabled's own schema comment) — same "omit the data
     // entirely when disabled" convention api.reviews.store.tsx already uses.
     store.aiSummaryOnProductReviewsEnabled ? getAiSummary(product.id) : Promise.resolve(null),
-    // The aggregated, product-level Media Gallery — every customer photo across this
-    // product's approved reviews, independent of which review page/sort is showing.
-    getProductMediaGallery(product.id),
+    // The aggregated Media Gallery — every customer photo and video across the approved reviews
+    // this block lists (the product and any product grouped with it), independent of which
+    // review page/sort is showing. Nothing is sent when the merchant turned the gallery off.
+    reviewsSettings.showGallery ? getProductMediaGallery(reviewProductIds) : Promise.resolve([]),
     // The centralized Appearance System's resolved tokens — every widget on this page
     // (this one, plus the Rating Badge fetching the same endpoint independently)
     // consumes the same resolved value. See imagyn-appearance.js. Surface key

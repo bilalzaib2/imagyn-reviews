@@ -1,3 +1,4 @@
+import { DEFAULT_PRODUCT_REVIEWS_SETTINGS } from "../../app/services/productReviewsSettings.shared";
 // Fixture data shaped exactly like each route's loader return.
 //
 // Deliberately hostile where it matters: long product titles, a long customer name, a long
@@ -1188,4 +1189,37 @@ export function emailPreviewHtml(subject: string, heading: string, theme: string
   return `<!doctype html><html><body style="margin:0;background:${background};color:${color};font-family:Helvetica,Arial,sans-serif">
 <p data-preview-subject>${escape(subject)}</p><h1 data-preview-heading>${escape(heading)}</h1>
 <p data-preview-theme>${escape(theme)}</p></body></html>`;
+}
+
+// --------------------------------------------------------------------- Product Reviews editor
+
+export function productReviewsEditorData({ free = false, withReviews = true } = {}) {
+  return {
+    settings: { ...DEFAULT_PRODUCT_REVIEWS_SETTINGS },
+    canUseAdvancedLayout: !free,
+    preview: withReviews
+      ? {
+          productName: "Stoneware Mug",
+          summary: { averageRating: 4.6, totalReviews: 5, ratingCounts: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 4 } },
+          reviews: [
+            {
+              id: "r1", reviewerName: "Amelia Reyes", verifiedPurchase: true, rating: 5, title: "Exactly as described",
+              content: "Heavier than it looks, in a good way. The glaze is lovely in person.", createdAt: "2026-11-20T00:00:00.000Z",
+              reply: null, repliedAt: null, helpfulCount: 4, notHelpfulCount: 0, myVote: null,
+              media: [{ id: "m1", type: "IMAGE", url: "/preview-media/one.svg", thumbnailUrl: "/preview-media/one.svg" }],
+            },
+            {
+              id: "r2", reviewerName: "Jonas P.", verifiedPurchase: false, rating: 3, title: "Good, a little small",
+              content: "Holds a regular coffee, not a large one.", createdAt: "2026-11-02T00:00:00.000Z",
+              reply: "Thank you — a larger size is on its way.", repliedAt: "2026-11-03T00:00:00.000Z", helpfulCount: 1, notHelpfulCount: 0, myVote: null, media: [],
+            },
+          ],
+          gallery: [
+            { id: "m1", reviewId: "r1", type: "IMAGE", url: "/preview-media/one.svg", thumbnailUrl: "/preview-media/one.svg" },
+            { id: "m2", reviewId: "r1", type: "IMAGE", url: "/preview-media/two.svg", thumbnailUrl: "/preview-media/two.svg" },
+          ],
+          aiSummary: null,
+        }
+      : null,
+  };
 }

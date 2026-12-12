@@ -47,6 +47,7 @@
       {% if block.settings.body_size != 14 %}data-body-font-size="{{ block.settings.body_size | escape }}"{% endif %}
       {% if block.settings.layout != 'list' %}data-layout="{{ block.settings.layout | escape }}"{% endif %}
       {% if block.settings.show_load_more_button != true %}data-show-load-more-button="false"{% endif %}
+      {% if block.settings.section_heading != "Ratings & Reviews" %}data-theme-heading{% endif %}
     >
       {% comment %}
         Reviews / Questions tabs. Hidden, and the panels plain containers, until

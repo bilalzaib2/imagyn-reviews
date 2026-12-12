@@ -73,6 +73,28 @@ export interface WidgetSettings {
   carousel?: CarouselSettings;
   /** Only on the `storefront-widgets` row; see storefrontWidgets.shared.ts. */
   storefrontWidgets?: StorefrontWidgetCustomization;
+  /** The Product Reviews editor's own keys (productReviewsSettings.shared.ts), stored flat on
+   *  the review-list row. Optional: a row saved before they existed reads their defaults. */
+  heading?: string | null;
+  density?: string;
+  showAverageRating?: boolean;
+  showReviewCount?: boolean;
+  showHistogram?: boolean;
+  showRecommendation?: boolean;
+  showAiSummary?: boolean;
+  showGallery?: boolean;
+  galleryLayout?: string;
+  galleryThumbSize?: string;
+  galleryAspect?: string;
+  galleryMaxItems?: number;
+  showAvatar?: boolean;
+  showTitle?: boolean;
+  showCardMedia?: boolean;
+  showHelpful?: boolean;
+  showReply?: boolean;
+  defaultSort?: string;
+  showFilters?: boolean;
+  reviewsPerPage?: number;
 }
 
 const defaultSettingsByType: Record<Exclude<WidgetType, "storefront-widgets">, WidgetSettings> & Partial<Record<WidgetType, WidgetSettings>> = {

@@ -243,3 +243,34 @@
     transition: none;
   }
 }
+
+/* Reviewer initials (Widgets > Product Reviews > Review cards > Show avatar). Initials only:
+ * the app holds no reviewer photos, and a stock silhouette would imply one. */
+.imagyn-review-card__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.25em;
+  height: 2.25em;
+  margin-right: 0.25em;
+  border-radius: var(--imagyn-radius-full, 999px);
+  background: var(--imagyn-color-fill-subtle, rgba(0, 0, 0, 0.08));
+  color: var(--imagyn-color-text, inherit);
+  font-size: var(--imagyn-font-size-sm, 13px);
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+  letter-spacing: 0.02em;
+}
+
+/* Compact density: the same card, tighter. */
+.imagyn-reviews--compact .imagyn-review-card {
+  padding: var(--imagyn-space-px-md, 16px);
+}
+
+.imagyn-reviews--compact .imagyn-review-card__header {
+  margin-bottom: var(--imagyn-space-px-xs, 8px);
+}
+
+.imagyn-reviews--compact .imagyn-reviews__list {
+  gap: 0.75em;
+}

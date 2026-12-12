@@ -59,12 +59,14 @@ import {
   newReviewLoaderData,
   editReviewLoaderData,
   productDetailLoaderData,
+  productReviewsEditorData,
 } from "./fixtures";
 
 // Each screen is mounted through a memory router whose loader returns the fixture, which is
 // exactly how the real route receives its data — so useLoaderData, useSearchParams and
 // useNavigation all behave normally.
 import CarouselCustomizePage from "../../app/routes/app.widgets_.carousel";
+import ProductReviewsPage from "../../app/routes/app.widgets_.product-reviews";
 import DesignFoundations from "./DesignFoundations";
 import { DEFAULT_CAROUSEL_SETTINGS, applyCarouselPreset } from "../../app/services/carouselSettings.shared";
 
@@ -127,6 +129,18 @@ const SCREENS: Record<
     path: "/app/widgets/carousel",
     element: <CarouselCustomizePage />,
     data: carouselLoaderData("editorial"),
+  },
+  "widgets-product-reviews": {
+    label: "Widgets › Product Reviews editor",
+    path: "/app/widgets/product-reviews",
+    element: <ProductReviewsPage />,
+    data: productReviewsEditorData(),
+  },
+  "widgets-product-reviews-free": {
+    label: "Widgets › Product Reviews editor — Free, no reviews yet",
+    path: "/app/widgets/product-reviews",
+    element: <ProductReviewsPage />,
+    data: productReviewsEditorData({ free: true, withReviews: false }),
   },
   "carousel-customize-next": {
     label: "Widgets › Review Carousel — redesign",

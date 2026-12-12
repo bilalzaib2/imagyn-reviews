@@ -22,12 +22,15 @@ vi.mock("../services/product.server", () => ({
   getOrSyncProductForStoreByShopifyId: vi.fn(async () => ({ id: "product_1", name: "Brown Ceramic Plate" })),
 }));
 
+let groupedIds: string[] | null = null;
 vi.mock("../services/productGroup.server", () => ({
-  getGroupedProductIds: vi.fn(async (productId: string) => [productId]),
+  getGroupedProductIds: vi.fn(async (productId: string) => groupedIds ?? [productId]),
 }));
 
 const getProductReviewsMock = vi.fn(async () => ({ reviews: [] }));
-const getStorefrontProductReviewPageMock = vi.fn(async () => ({ reviews: [], total: 120, hasMore: true }));
+const getStorefrontProductReviewPageMock = vi.fn<(ids: string[], options: Record<string, unknown>) => Promise<{ reviews: never[]; total: number; hasMore: boolean }>>(
+  async () => ({ reviews: [], total: 120, hasMore: true }),
+);
 vi.mock("../services/review.server", async () => {
   const actual = await vi.importActual<typeof import("../services/review.server")>("../services/review.server");
   return {
@@ -41,13 +44,15 @@ vi.mock("../services/review.server", async () => {
   };
 });
 
+const galleryMock = vi.fn<(ids: string[]) => Promise<unknown[]>>(async () => []);
 vi.mock("../services/reviewMedia.server", () => ({
-  getProductMediaGallery: vi.fn(async () => []),
+  getProductMediaGallery: (ids: string[]) => galleryMock(ids),
 }));
 
 let questionsEnabled = false;
+let savedReviewSettings: Record<string, unknown> = {};
 vi.mock("../services/widget.server", () => ({
-  getStorefrontWidgetSettings: vi.fn(async () => ({})),
+  getStorefrontWidgetSettings: vi.fn(async () => ({ type: "review-list", settings: savedReviewSettings })),
   getStorefrontWidgetCustomization: vi.fn(async () => ({
     ...(await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS,
     productQuestions: { enabled: questionsEnabled },
@@ -80,6 +85,10 @@ function requestFor(params: Record<string, string>) {
 
 beforeEach(() => {
   questionsEnabled = false;
+  savedReviewSettings = {};
+  groupedIds = null;
+  galleryMock.mockClear();
+  getStorefrontProductReviewPageMock.mockClear();
   countPublicQuestionsMock.mockClear();
   storeRecord = { id: "store_1", aiSummaryOnProductReviewsEnabled: true };
   aiSummaryRecord = { summary: "This product's own customers love the fit and quality.", recommendation: "Great for everyday use." };
@@ -265,5 +274,53 @@ describe("api.reviews loader — storefront questions", () => {
 
     expect((await response.json()).questions).toEqual({ enabled: true, total: 3 });
     expect(countPublicQuestionsMock).toHaveBeenCalledWith("store_1", "product_1");
+  });
+});
+
+// Widgets > Product Reviews: the editor's settings reach the block, and the ones the server acts
+// on (default sort, gallery) take effect here.
+describe("api.reviews loader — Product Reviews settings", () => {
+  const paged = (extra: Record<string, string> = {}) =>
+    requestFor({ shop: "verve.myshopify.com", productId: "123", offset: "0", limit: "50", ...extra });
+
+  it("sends every setting, normalized, with the defaults filled in", async () => {
+    savedReviewSettings = { showHistogram: false, galleryAspect: "portrait", junk: "x" };
+    const json = await (await loader({ request: paged() } as never)).json();
+
+    expect(json.widget.settings).toMatchObject({ showHistogram: false, galleryAspect: "portrait", showGallery: true, defaultSort: "recent" });
+  });
+
+  it("shows a Free store the list layout even if cards were saved", async () => {
+    savedReviewSettings = { layout: "grid" };
+    const json = await (await loader({ request: paged() } as never)).json();
+    expect(json.widget.settings.layout).toBe("list");
+  });
+
+  it("opens on the merchant's default sort when the shopper has not chosen one", async () => {
+    savedReviewSettings = { defaultSort: "helpful" };
+    const json = await (await loader({ request: paged({ sort: "" }) } as never)).json();
+
+    expect(getStorefrontProductReviewPageMock.mock.calls[0][1]).toMatchObject({ sort: "helpful" });
+    expect(json.pagination.sort).toBe("helpful");
+  });
+
+  it("a sort the shopper chose wins over the default", async () => {
+    savedReviewSettings = { defaultSort: "helpful" };
+    await loader({ request: paged({ sort: "lowest" }) } as never);
+    expect(getStorefrontProductReviewPageMock.mock.calls[0][1]).toMatchObject({ sort: "lowest" });
+  });
+
+  it("reads the gallery from the same grouped products as the list", async () => {
+    groupedIds = ["product_1", "product_2"];
+    await loader({ request: paged() } as never);
+    expect(galleryMock).toHaveBeenCalledWith(["product_1", "product_2"]);
+  });
+
+  it("sends no gallery, and reads none, while it is switched off", async () => {
+    savedReviewSettings = { showGallery: false };
+    const json = await (await loader({ request: paged() } as never)).json();
+
+    expect(json.gallery).toEqual([]);
+    expect(galleryMock).not.toHaveBeenCalled();
   });
 });

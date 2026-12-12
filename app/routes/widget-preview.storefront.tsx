@@ -162,6 +162,12 @@ ${styles}
   var FIXTURE = ${JSON.stringify(fixture)};
   var draft = { customization: {}, widgetSettings: {}, certified: true, appearance: null };
 
+  // Sample artwork, labelled as samples in the editor, so the gallery settings can be tried on a
+  // store that has no customer photos yet.
+  var SAMPLE_MEDIA = ["one", "two", "three", "one", "two", "three", "one", "two"].map(function (name, index) {
+    return { id: "s" + index, reviewId: "p1", type: "IMAGE", url: "/preview-media/" + name + ".svg", thumbnailUrl: "/preview-media/" + name + ".svg" };
+  });
+
   function daysAgo(days) {
     return new Date(Date.now() - days * 86400000).toISOString();
   }
@@ -287,37 +293,51 @@ ${styles}
     }
 
     if (path.indexOf("/apps/reviews") === 0) {
+      // The Product Reviews editor sends the store's own reviews (reviewsData), "empty" for a
+      // product before its first review, or nothing for the samples below.
+      var settings = draft.widgetSettings || {};
+      var real = draft.reviewsData && typeof draft.reviewsData === "object" ? draft.reviewsData : null;
+      var empty = draft.reviewsData === "empty";
+      var sort = /[?&]sort=([a-z]+)/.exec(path);
+      var appliedSort = (sort && sort[1]) || settings.defaultSort || "recent";
+      var sampleReviews = FIXTURE.reviews.map(function (review, index) {
+        return {
+          id: review.id,
+          reviewerName: review.reviewerName,
+          rating: review.rating,
+          title: review.title,
+          content: review.content,
+          verifiedPurchase: review.verifiedPurchase,
+          createdAt: daysAgo(review.daysAgo),
+          media: index === 0 ? [SAMPLE_MEDIA[0], SAMPLE_MEDIA[1]] : [],
+          helpfulCount: [6, 2, 0][index] || 0,
+          notHelpfulCount: 0,
+          myVote: null,
+          reply: index === 1 ? "Thank you — a second colour is on its way this spring." : null,
+          repliedAt: index === 1 ? daysAgo(9) : null,
+        };
+      });
+      var reviews = empty ? [] : real ? real.reviews : sampleReviews;
       return respond({
         ok: true,
-        summary: totals(),
-        widget: { type: "review-list", settings: draft.widgetSettings || {} },
+        summary: empty ? { averageRating: 0, totalReviews: 0, ratingCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } } : real ? real.summary : totals(),
+        widget: { type: "review-list", settings: settings },
         permissions: { canUseAdvancedLayout: true },
+        pagination: { offset: 0, total: reviews.length, hasMore: false, sort: appliedSort, filter: "" },
         appearance: draft.appearance,
-        aiSummary: {
-          summary: FIXTURE.summary,
-          recommendation: FIXTURE.recommendation,
-          positives: insights.positives,
-          negatives: insights.negatives,
-          reviewCountUsed: FIXTURE.reviewCountUsed,
-        },
-        gallery: [],
-        reviews: FIXTURE.reviews.map(function (review) {
-          return {
-            id: review.id,
-            reviewerName: review.reviewerName,
-            rating: review.rating,
-            title: review.title,
-            content: review.content,
-            verifiedPurchase: review.verifiedPurchase,
-            createdAt: daysAgo(review.daysAgo),
-            media: [],
-            helpfulCount: 0,
-            notHelpfulCount: 0,
-            myVote: null,
-            reply: null,
-            repliedAt: null,
-          };
-        }),
+        aiSummary: empty
+          ? null
+          : real
+            ? real.aiSummary
+            : {
+                summary: FIXTURE.summary,
+                recommendation: FIXTURE.recommendation,
+                positives: insights.positives,
+                negatives: insights.negatives,
+                reviewCountUsed: FIXTURE.reviewCountUsed,
+              },
+        gallery: empty || settings.showGallery === false ? [] : real ? real.gallery : SAMPLE_MEDIA,
+        reviews: reviews,
         customization: { ratingBadge: c.ratingBadge, productAiSummary: c.productAiSummary },
       });
     }

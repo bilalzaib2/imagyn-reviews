@@ -413,10 +413,14 @@ export interface ProductGalleryItem extends UploadedReviewMedia {
 // review for a product, newest first) — distinct from the per-review thumbnail row each
 // Review Card renders inline. Only APPROVED, non-deleted reviews contribute, matching every
 // other public-facing review query's visibility rule.
-export async function getProductMediaGallery(productId: string, limit = 24): Promise<ProductGalleryItem[]> {
+/** `productIds` is the product plus any product grouped with it (productGroup.server.ts), the
+ *  same set the review list reads, so a photo never appears in the gallery whose review is not in
+ *  the list. A single id is still accepted. */
+export async function getProductMediaGallery(productIds: string | string[], limit = 24): Promise<ProductGalleryItem[]> {
+  const ids = Array.isArray(productIds) ? productIds : [productIds];
   return prisma.reviewMedia.findMany({
     where: {
-      review: { productId, ...LIVE_REVIEW, status: ReviewStatus.APPROVED },
+      review: { productId: { in: ids }, ...LIVE_REVIEW, status: ReviewStatus.APPROVED },
     },
     orderBy: { createdAt: "desc" },
     take: limit,

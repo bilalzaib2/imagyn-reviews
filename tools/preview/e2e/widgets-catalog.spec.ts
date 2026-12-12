@@ -104,7 +104,9 @@ test.describe("every action goes somewhere real", () => {
   test("Customize appears on the blocks with an in-app editor, each to its own editor", async ({ page }) => {
     await page.goto(WIDGETS);
 
-    const card = (title: string) => page.getByRole("listitem").filter({ hasText: title }).first();
+    // By the card's own title: a description may name another widget ("Store AI Summary").
+    const card = (title: string) =>
+      page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
     for (const [title, href] of [
       ["Review Carousel", /\/app\/widgets\/carousel/],
       ["Trust Badge", /\/app\/widgets\/storefront\?widget=trustBadge/],
@@ -112,13 +114,13 @@ test.describe("every action goes somewhere real", () => {
       ["Collection Rating Badge", /\/app\/widgets\/storefront\?widget=collectionBadge/],
       ["Reviews Summary", /\/app\/widgets\/storefront\?widget=storeReviews/],
       ["Floating Reviews", /\/app\/widgets\/storefront\?widget=floatingReviews/],
+      ["Video Reviews Carousel", /\/app\/widgets\/storefront\?widget=videoCarousel/],
+      ["Product AI Summary", /\/app\/widgets\/storefront\?widget=productAiSummary/],
+      ["Store AI Summary", /\/app\/widgets\/storefront\?widget=storeAiSummary/],
+      // Its own editor since version 118 (app.widgets_.product-reviews.tsx), so all ten have one.
+      ["Product Reviews Widget", /\/app\/widgets\/product-reviews/],
     ] as const) {
       await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveAttribute("href", href);
-    }
-
-    // Product Reviews is edited on the Widgets screen itself, not a separate editor.
-    for (const title of ["Product Reviews Widget"]) {
-      await expect(card(title).getByRole("link", { name: "Customize" }), title).toHaveCount(0);
     }
   });
 

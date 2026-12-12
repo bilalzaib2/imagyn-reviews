@@ -60,6 +60,8 @@ const {
   getStorefrontWidgetCustomization,
   saveStorefrontWidgetCustomization,
   setProductQuestionsEnabled,
+  getProductReviewsSettings,
+  saveProductReviewsSettings,
 } = await import("./widget.server");
 
 describe("widgetService — storeId scoping", () => {
@@ -213,5 +215,56 @@ describe("storefront Questions & Answers switch", () => {
     const after = await getStorefrontWidgetCustomization("store_1");
     expect(after.productQuestions.enabled).toBe(true);
     expect(after.ratingBadge.size).toBe("compact");
+  });
+});
+
+describe("Product Reviews settings", () => {
+  beforeEach(() => {
+    rows = [];
+    nextId = 1;
+  });
+
+  it("reads the defaults for a store that never saved", async () => {
+    expect((await getProductReviewsSettings("store_1")).showGallery).toBe(true);
+  });
+
+  it("saves onto the store-wide review-list row, keeping its name, enabled flag and other keys", async () => {
+    await widgetService.createWidget({
+      storeId: "store_1",
+      name: "My reviews",
+      type: "review-list",
+      settings: { ...getDefaultWidgetSettings("review-list"), customCss: ".x{}" },
+    });
+
+    const saved = await saveProductReviewsSettings("store_1", { showHistogram: false, galleryLayout: "grid", junk: 1 });
+
+    expect(saved).toMatchObject({ showHistogram: false, galleryLayout: "grid" });
+    expect(rows).toHaveLength(1);
+    const stored = JSON.parse(rows[0].settings as string);
+    expect(stored).toMatchObject({ showHistogram: false, galleryLayout: "grid", customCss: ".x{}", enabled: true });
+    expect(stored).not.toHaveProperty("junk");
+    expect(rows[0].name).toBe("My reviews");
+    expect((await getProductReviewsSettings("store_1")).galleryLayout).toBe("grid");
+  });
+
+  it("creates the row when the store has none, and never writes to a product's own row", async () => {
+    await widgetService.createWidget({
+      storeId: "store_1",
+      productId: "product_1",
+      name: "One product",
+      type: "review-list",
+      settings: getDefaultWidgetSettings("review-list"),
+    });
+
+    await saveProductReviewsSettings("store_1", { showAvatar: true });
+
+    const storeRow = rows.find((row) => row.productId === null);
+    expect(JSON.parse(storeRow!.settings as string).showAvatar).toBe(true);
+    expect(JSON.parse(rows.find((row) => row.productId === "product_1")!.settings as string).showAvatar).toBeUndefined();
+  });
+
+  it("keeps each store's settings to itself", async () => {
+    await saveProductReviewsSettings("store_1", { showFilters: false });
+    expect((await getProductReviewsSettings("store_2")).showFilters).toBe(true);
   });
 });
