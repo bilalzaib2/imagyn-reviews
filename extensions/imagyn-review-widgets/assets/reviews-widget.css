@@ -563,10 +563,12 @@
     justify-content: flex-end;
   }
 
+  /* em, not rem: a theme that shrinks the root font size (html { font-size: 62.5% }) would
+     otherwise shrink the breakdown to a stub, as it did on a live store with version 118. */
   .imagyn-reviews .imagyn-summary__hero {
     display: grid;
-    grid-template-columns: minmax(9rem, max-content) minmax(0, 26rem);
-    column-gap: clamp(1.5rem, 5cqi, 3.5rem);
+    grid-template-columns: minmax(9em, max-content) minmax(0, 28em);
+    column-gap: clamp(1.5em, 5cqi, 3.5em);
     align-items: center;
   }
 }

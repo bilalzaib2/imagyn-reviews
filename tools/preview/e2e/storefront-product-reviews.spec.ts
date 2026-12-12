@@ -214,6 +214,16 @@ test("theme-editor colours stay unapplied, as they always have been", async ({ p
   expect(color).not.toBe("rgb(192, 57, 43)");
 });
 
+// A theme that shrinks the root font size must not shrink the breakdown (version 118 sized it in
+// rem, and a live store's 62.5% root made its bars a stub).
+test("the breakdown keeps a usable width on a theme with a small root font size", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openProduct(page);
+  await page.addStyleTag({ content: "html { font-size: 62.5%; }" });
+  const width = await page.locator(".imagyn-summary__hero > :last-child").evaluate((el) => el.getBoundingClientRect().width);
+  expect(width).toBeGreaterThan(360);
+});
+
 for (const width of [320, 390, 768, 1280]) {
   test(`fits ${width}px with the grid gallery and avatars, and passes axe`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

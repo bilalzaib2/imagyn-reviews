@@ -1,3 +1,10 @@
+# Release 2026-12-12 — app version `imagyn-reviews-119`
+
+Extension only (no server change; Railway stays `def0abe7`). Rollback: release 118.
+
+- Product Reviews header columns sized in em, not rem: on a theme with a 62.5% root font size
+  (a live store) version 118 drew the rating breakdown at about a third of its intended width.
+
 # Release 2026-12-12 — app version `imagyn-reviews-118`
 
 App half first: Railway `def0abe7` (commit 374bc79; no migration). Rollback: release 117; Railway
