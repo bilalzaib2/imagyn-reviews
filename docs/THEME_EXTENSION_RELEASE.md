@@ -1,3 +1,21 @@
+# Release 2026-12-12 — app version `imagyn-reviews-118`
+
+App half first: Railway `def0abe7` (commit 374bc79; no migration). Rollback: release 117; Railway
+`ce75778e`. Version 117 scripts were checked against the new server on a live store before this
+release (they ignore the new settings and send their own sort).
+
+- Product Reviews follows Widgets > Product Reviews: heading (unless changed in the theme editor,
+  marked by the new data-theme-heading attribute), breakdown, recommendation, gallery (row or
+  grid, size, shape, count before Show all), initials, title, card media, helpful votes, replies,
+  compact spacing, filters, default sort (first request sends an empty sort).
+- Header: score column (large average, stars, count, recommendation) beside a width-limited
+  breakdown on blocks 640px and wider (container query); narrower blocks stack as before.
+- Customer photos: medium tiles (96px) by default; "Customer photos and videos" when a video is
+  present; count beside the label; photos whose file is gone are removed; a video without a
+  poster is a plain tile with the play mark.
+- Unchanged on purpose: the block's theme-editor colour, corner and text-size settings are still
+  not applied (one live store set 10px text there).
+
 # Release 2026-12-12 — app version `imagyn-reviews-117`
 
 App half first: Railway `4152654c` (commit 6e2952c; no migration). Rollback: release 116; Railway
