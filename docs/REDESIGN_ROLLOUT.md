@@ -4,7 +4,7 @@ The admin is being rebuilt screen by screen behind a per-store flag. This record
 which claims about the rebuilt surfaces are backed by evidence and which are not, so that
 turning the flag on for a real store is a decision made with the gaps in view.
 
-Current state: **off for every store.** No merchant has seen any rebuilt screen.
+Current state (2026-12-17): **on for every store** (`REDESIGN_SHOPS=*`), after QA on Verve Online. Evidence and rollback: `docs/REDESIGN_ROLLOUT_HANDOVER_2026-12-17.md`.
 
 Rebuilt and behind the flag as of 2026-11-25: **Reviews, Requests, Questions, Dashboard,
 Analytics, Widgets and the Settings index** — seven screens. Each renders the screen that
