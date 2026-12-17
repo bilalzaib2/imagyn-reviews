@@ -4,6 +4,7 @@
 {{ 'imagyn-component-skeleton.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-video-carousel.css' | asset_url | stylesheet_tag }}
 
+<div class="imagyn-block-spacing" style="{% render 'imagyn-spacing-style', s: block.settings %}">
 {% comment %}
   Video Reviews Carousel — PRO ONLY.
 
@@ -55,6 +56,7 @@
   </div>
   <div class="imagyn-vcarousel__controls" data-imagyn-vcarousel-controls hidden></div>
   <div class="imagyn-vcarousel__dots" data-imagyn-vcarousel-dots hidden></div>
+</div>
 </div>
 
 <script src="{{ 'imagyn-appearance.js' | asset_url }}" defer></script>
@@ -185,6 +187,20 @@
       "id": "empty_message",
       "label": "Empty message",
       "default": "Video reviews are coming soon."
+    },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    {
+      "type": "select",
+      "id": "mobile_spacing",
+      "label": "Spacing on mobile",
+      "options": [
+        { "value": "same", "label": "Same as desktop" },
+        { "value": "reduced", "label": "Half" },
+        { "value": "none", "label": "None" }
+      ],
+      "default": "same"
     }
   ]
 }

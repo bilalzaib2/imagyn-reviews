@@ -57,6 +57,7 @@ export interface AppearanceScreenData {
   canUseBrandStudio: boolean;
   savedThemes: AppearanceRecord[];
   surfaceOverrides: Partial<Record<SurfaceKey, Partial<AppearanceTokens>>>;
+  poweredBy: { showing: boolean; canHide: boolean; lockedOn: boolean };
 }
 
 type AppearanceActionData =
@@ -70,6 +71,7 @@ type AppearanceActionData =
   | { ok: true; intent: "saveOverride"; surfaceKey: SurfaceKey; tokens: Partial<AppearanceTokens> }
   | { ok: true; intent: "resetOverride"; surfaceKey: SurfaceKey }
   | { ok: true; intent: "upload-logo"; url: string }
+  | { ok: true; intent: "setPoweredBy"; showing: boolean }
   | { ok: false; intent: string; error: string };
 
 type PendingReset = { scope: "global" } | { scope: "surface"; surfaceKey: SurfaceKey };
@@ -81,6 +83,7 @@ export function AppearanceScreen() {
     canUseBrandStudio,
     savedThemes,
     surfaceOverrides,
+    poweredBy,
   } = useLoaderData() as AppearanceScreenData;
   const location = useLocation();
   const revalidator = useRevalidator();
@@ -91,6 +94,7 @@ export function AppearanceScreen() {
   const aiFetcher = useFetcher<AppearanceActionData>();
   const emailFetcher = useFetcher<AppearanceActionData>();
   const overrideFetcher = useFetcher<AppearanceActionData>();
+  const poweredByFetcher = useFetcher<AppearanceActionData>();
 
   const [draft, setDraft] = useState<AppearanceTokens>(loadedTokens);
   const [baseline, setBaseline] = useState<AppearanceTokens>(loadedTokens);
@@ -650,6 +654,9 @@ export function AppearanceScreen() {
               </details>
             </section>
 
+            {/* ---------------------------------------------- Powered by */}
+            <PoweredBySection poweredBy={poweredBy} fetcher={poweredByFetcher} billingHref={`/app/billing${appContextSearch(location.search)}`} />
+
             {/* ---------------------------------------------- Pro */}
             <section className={styles.block} aria-labelledby="brand-pro">
               <h2 id="brand-pro" className={styles.blockTitle}>
@@ -1091,5 +1098,57 @@ function RangeField({
         </output>
       </span>
     </label>
+  );
+}
+
+/** "Powered by Imagyn Reviews" under the storefront widgets. Saves on its own, at once: it is
+ *  a storefront switch, not part of the brand draft the save bar commits. */
+function PoweredBySection({
+  poweredBy,
+  fetcher,
+  billingHref,
+}: {
+  poweredBy: AppearanceScreenData["poweredBy"];
+  fetcher: ReturnType<typeof useFetcher<AppearanceActionData>>;
+  billingHref: string;
+}) {
+  const pending = fetcher.state !== "idle" && fetcher.formData?.get("_intent") === "setPoweredBy";
+  const saved = fetcher.data && fetcher.data.ok && fetcher.data.intent === "setPoweredBy" ? fetcher.data.showing : null;
+  const showing = pending ? fetcher.formData?.get("show") === "true" : (saved ?? poweredBy.showing);
+  const error = fetcher.data && !fetcher.data.ok && fetcher.data.intent === "setPoweredBy" ? fetcher.data.error : null;
+
+  const toggle = (show: boolean) => {
+    const formData = new FormData();
+    formData.set("_intent", "setPoweredBy");
+    formData.set("show", String(show));
+    fetcher.submit(formData, { method: "post" });
+  };
+
+  return (
+    <section className={styles.block} aria-labelledby="brand-powered-by">
+      <h2 id="brand-powered-by" className={styles.blockTitle}>
+        Powered by Imagyn Reviews
+      </h2>
+      <p className={styles.subNote}>
+        A small Imagyn Reviews mark under your Product Reviews, carousels and Reviews Summary — once per widget,
+        never inside a review. It names the review platform; it does not say your store is certified.
+      </p>
+      <s-checkbox
+        label="Show “Powered by Imagyn Reviews” on my storefront"
+        checked={showing}
+        {...(poweredBy.lockedOn || pending ? { disabled: true } : {})}
+        onChange={(event) => toggle((event.target as HTMLInputElement).checked)}
+      />
+      {poweredBy.lockedOn ? (
+        <p className={styles.subNote}>
+          Hiding it is part of Pro. <s-link href={billingHref}>Compare plans</s-link>
+        </p>
+      ) : null}
+      {error ? (
+        <s-banner tone="critical">
+          <s-paragraph>{error}</s-paragraph>
+        </s-banner>
+      ) : null}
+    </section>
   );
 }

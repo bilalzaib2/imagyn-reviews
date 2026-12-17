@@ -572,3 +572,70 @@
     align-items: center;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Version 120 layout. On a phone the header reads in order — score, breakdown, then one
+ * full-width "Write a review" — instead of opening with the button. On a wide block the button
+ * sits level with the score rather than pinned to the top corner. The two filter selects share
+ * one row on a phone, each half the width, instead of stacking at ragged widths.
+ * ------------------------------------------------------------------------------------------- */
+@media (max-width: 749px) {
+  .imagyn-reviews {
+    padding-inline: var(--imagyn-space-px-sm, 12px);
+  }
+}
+
+.imagyn-reviews .imagyn-summary__quickbar-write {
+  min-height: 40px;
+  padding-inline: 1.25em;
+  font-size: var(--imagyn-font-size-base, 15px);
+}
+
+@container imagyn-reviews (max-width: 639px) {
+  .imagyn-reviews .imagyn-summary {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .imagyn-reviews .imagyn-summary > * {
+    order: 2;
+  }
+
+  .imagyn-reviews .imagyn-summary > .imagyn-summary__hero,
+  .imagyn-reviews .imagyn-summary > .imagyn-empty-state {
+    order: 0;
+  }
+
+  .imagyn-reviews .imagyn-summary > .imagyn-summary__quickbar {
+    order: 1;
+    margin-block: var(--imagyn-space-md, 1em) var(--imagyn-space-sm, 0.6em);
+  }
+
+  .imagyn-reviews .imagyn-summary__quickbar-write {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .imagyn-reviews .imagyn-reviews__filters-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+    gap: var(--imagyn-space-px-sm, 12px);
+  }
+
+  .imagyn-reviews .imagyn-reviews__sort {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35em;
+  }
+
+  .imagyn-reviews .imagyn-reviews__sort-select {
+    width: 100%;
+    min-height: 40px;
+  }
+}
+
+@container imagyn-reviews (min-width: 640px) {
+  .imagyn-reviews .imagyn-summary > .imagyn-summary__quickbar {
+    align-self: center;
+  }
+}

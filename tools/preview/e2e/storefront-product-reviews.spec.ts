@@ -40,6 +40,7 @@ interface Options {
   settings?: Partial<ProductReviewsSettings>;
   attributes?: string;
   gallery?: unknown[];
+  poweredBy?: boolean;
 }
 
 async function openProduct(page: Page, options: Options = {}) {
@@ -65,6 +66,7 @@ async function openProduct(page: Page, options: Options = {}) {
         summary: { averageRating: 4.5, totalReviews: 2, ratingCounts: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 } },
         widget: { type: "review-list", settings },
         permissions: { canUseAdvancedLayout: true },
+        branding: { poweredBy: options.poweredBy ?? false },
         pagination: { offset: 0, total: 2, hasMore: false, sort, filter: "" },
         questions: { enabled: false, total: 0 },
         reviewForm: { policy: "everyone", confirmsEmail: false },
@@ -100,6 +102,36 @@ test.describe("defaults", () => {
     await expect(page.locator(".imagyn-review-card__avatar")).toHaveCount(0);
     await expect(page.locator("[data-imagyn-sort-select]")).toHaveValue("recent");
     expect(problems, problems.join("\n")).toEqual([]);
+  });
+});
+
+test.describe("Powered by Imagyn Reviews", () => {
+  test("shows once, under the reviews, linking to Imagyn Reviews in a new tab", async ({ page }) => {
+    await openProduct(page, { poweredBy: true });
+    const badge = page.locator("[data-imagyn-powered-by]");
+    await expect(badge).toHaveCount(1);
+    await expect(badge).toHaveText("Powered by Imagyn Reviews");
+    await expect(badge.getByRole("link")).toHaveAttribute("target", "_blank");
+    // Never inside a review card.
+    await expect(page.locator(".imagyn-review-card [data-imagyn-powered-by]")).toHaveCount(0);
+    // After the list, in the Reviews panel.
+    expect(await badge.evaluate((el) => el.parentElement?.getAttribute("data-imagyn-qa-panel"))).toBe("reviews");
+  });
+
+  test("is absent when the store does not show it", async ({ page }) => {
+    await openProduct(page);
+    await expect(page.locator("[data-imagyn-powered-by]")).toHaveCount(0);
+  });
+
+  test("a phone reads score, breakdown, then one full-width Write a review", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openProduct(page);
+    const score = await page.locator(".imagyn-summary__hero").boundingBox();
+    const write = await page.locator(".imagyn-summary__quickbar-write").boundingBox();
+    const list = await page.locator(".imagyn-reviews").boundingBox();
+    expect(score && write && write.y > score.y).toBe(true);
+    // Full width of the widget's content box.
+    expect(write && list && write.width > list.width - 40).toBe(true);
   });
 });
 

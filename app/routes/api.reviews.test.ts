@@ -62,7 +62,8 @@ vi.mock("../services/widget.server", () => ({
 const countPublicQuestionsMock = vi.fn(async () => 3);
 vi.mock("../services/question.server", () => ({ countPublicQuestions: countPublicQuestionsMock }));
 
-vi.mock("../services/permissions", () => ({
+vi.mock("../services/permissions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/permissions")>()),
   getStorePermissions: vi.fn(async () => ({ canUseMultipleWidgetThemes: false })),
 }));
 

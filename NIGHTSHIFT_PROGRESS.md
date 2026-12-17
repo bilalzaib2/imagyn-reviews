@@ -15,6 +15,58 @@ data).
 - Rollback for the redesign: set `REDESIGN_SHOPS=verveonline.myshopify.com`.
 - Rollback for code: redeploy commit `566e8d3`.
 
+## Night shift 2026-12-18 — product perfection (in progress)
+
+Plan, in priority order. Evidence types as above.
+
+1. [x] **Blank page after an in-app navigation (stability).**
+   - Shopify's auth library answers `redirect(url, {target:"_top"})`, the bounce page and the
+     exit-iframe page with a status-200 page of App Bridge `<script>` tags. On a client-side
+     navigation that body reached the /app error boundary as route-error data, and
+     `boundary.error()` wrote it in with innerHTML, where scripts never run: a blank page. The
+     same path showed "401 Unauthorized" for add-to-theme earlier (see app.widgets.tsx).
+   - Fix: `app/components/ui/routeErrorRecovery.ts` + app.tsx ErrorBoundary. First-render
+     errors still go to Shopify's boundary (scripts are server-rendered and run); a 200/401 after
+     hydration reloads the URL as a document once (10 s loop guard); anything else gets an honest
+     page. (unit, 7 tests)
+   - Not changed: root.tsx stays without an ErrorBoundary. The auth routes (auth.$.tsx) have no
+     boundary of their own and serve Shopify's bounce page through that path; adding one at the
+     root risks the install flow. Unknown URLs still show React Router's bare "404 Not Found".
+   - Prod logs (24 h, 5,000 lines): no 5xx from app routes; 41 ErrorResponse lines are all bot
+     probes for /.env, /phpinfo.php etc. Three scheduled certification rechecks failed (two
+     Shopify HTTP 500, one "Shop is under review"); they retry on the next sweep.
+2. [x] **Verified Buyer mark**: a scalloped seal with a check (the certified seal's family), one
+   definition in `ImagynShared.verifiedIcon`, used by review cards, the review carousel, floating
+   reviews and the video carousel (the last two had private copies). (unit, harness)
+3. [x] **"Powered by Imagyn Reviews"** (owner asked for it "like the trust seal"): a disc with
+   IMAGYN's eight dots cut out (SVG mask, currentColor, so it works on light and dark sections),
+   then "Powered by Imagyn Reviews", linking to reviews.imagyn.co in a new tab. Once per widget,
+   under Product Reviews, Review Carousel, Video Carousel and Reviews Summary; never in a card.
+   - Who sees it (`storefrontBranding.server.ts`): explicit "show" always; "hide" only on a plan
+     with `canUseCustomBranding` (Pro); no choice = shown for stores created from 2026-12-18,
+     hidden for every store that existed before, so **no live storefront changes on release**.
+   - Stored in the existing store-wide `storefront-widgets` row (`branding.poweredBy`): no
+     migration, and Brand Studio saves cannot drop it.
+   - Brand Studio → "Powered by Imagyn Reviews" switch, saved at once. Free stores installed
+     since the release see it on and locked, with "Compare plans". New intent `setPoweredBy`
+     (contract test, dispatch entry). (unit, harness)
+4. [x] **Spacing on every placeable block** (Product Reviews, Rating Badge, Review Carousel,
+   Reviews Summary, Trust Badge, Video Carousel, both AI summaries): Space above / below,
+   -40 to 120px, and "Spacing on mobile": same, half, none. Zero by default, written only when
+   changed (`snippets/imagyn-spacing-style.liquid`), and dropped when the widget hides itself.
+   Theme check: 12 files, no offenses.
+5. [x] **Product Reviews** (owner asked to check it):
+   - Phone: score, breakdown, then one full-width "Write a review"; it used to open the widget,
+     above the score.
+   - Phone: content 24px from the screen edge instead of 40px.
+   - Filters share one row on a phone, each half width, labels above.
+   - Desktop: "Write a review" level with the score instead of pinned to the top corner; 40px tall.
+   - "AI REVIEW SUMMARY" / "CUSTOMER PHOTOS" tiny capitals are now sentence-case headings at body
+     size, on every widget that uses that label.
+   - Before/after: `tools/storefront-harness/shoot.ts` (real extension files, fixture data).
+6. [ ] Video carousel and remaining widget polish.
+7. [ ] Release extension, verify in the theme editor on the unpublished "Dawn" draft theme.
+
 ## Done, not yet deployed (working tree on `redesign/stage-1-foundations`)
 
 1. **Dead first click after a page load (P0).**

@@ -4,6 +4,7 @@ import { getPublicStoreReviewSummary } from "../services/review.server";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
 import { getStorefrontWidgetCustomization } from "../services/widget.server";
+import { storefrontShowsPoweredBy } from "../services/storefrontBranding.server";
 import { getStoreAiSummary } from "../services/aiSummary.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
@@ -58,5 +59,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       ? { summary: storeAiSummary.summary, reviewCountUsed: storeAiSummary.reviewCountUsed }
       : null,
     customization: { storeReviews: customization.storeReviews },
+    branding: { poweredBy: storefrontShowsPoweredBy(store, customization.branding) },
   });
 };

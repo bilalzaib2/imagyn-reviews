@@ -34,7 +34,8 @@ vi.mock("../services/appearance.server", () => ({
   getStorefrontAppearance: (...args: unknown[]) => getStorefrontAppearanceMock(...(args as [])),
 }));
 
-vi.mock("../services/permissions", () => ({
+vi.mock("../services/permissions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/permissions")>()),
   getStorePermissions: vi.fn(async () => permissions),
 }));
 

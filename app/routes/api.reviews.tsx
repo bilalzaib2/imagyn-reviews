@@ -24,6 +24,7 @@ import { countPublicQuestions } from "../services/question.server";
 import { storefrontProductReviewsSettings } from "../services/productReviewsSettings.shared";
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontWidgetSettings, getStorefrontWidgetCustomization } from "../services/widget.server";
+import { storefrontShowsPoweredBy } from "../services/storefrontBranding.server";
 import { getAiSummary } from "../services/aiSummary.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
 import { getStorePermissions } from "../services/permissions";
@@ -226,6 +227,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // see getStorefrontWidgetSettings's own comment) — the one enforcement point left once the
     // saved-widget-settings side is already coerced server-side above.
     permissions: { canUseAdvancedLayout: permissions.canUseMultipleWidgetThemes },
+    // "Powered by Imagyn Reviews" under the widget (storefrontBranding.server.ts).
+    branding: { poweredBy: storefrontShowsPoweredBy(store, customization.branding) },
     pagination,
     questions,
     // How the storefront form behaves (Store.webReviewPolicy): hidden when "off"; email required

@@ -16,11 +16,12 @@ const LIQUID = readFileSync(`${EXTENSION}/blocks/star_rating.liquid`, "utf8");
 export function blockHtml(attributes = ""): string {
   const stylesheets = [...LIQUID.matchAll(/\{\{ '([^']+\.css)' \| asset_url \| stylesheet_tag \}\}/g)].map((m) => m[1]);
   const scripts = [...LIQUID.matchAll(/<script src="\{\{ '([^']+\.js)' \| asset_url \}\}" defer><\/script>/g)].map((m) => m[1]);
-  const start = LIQUID.indexOf('<div class="imagyn-ratings-section"');
+  const start = LIQUID.indexOf('<div class="imagyn-ratings-section');
   // The block's markup ends where its JSON-LD comment begins.
   const end = LIQUID.lastIndexOf("{% comment %}", LIQUID.indexOf("Server-rendered JSON-LD"));
   const markup = LIQUID.slice(start, end)
     .replace(/\{% comment %\}[\s\S]*?\{% endcomment %\}/g, "")
+    .replace(/\{% render [^%]*%\}/g, "")
     .replace(/\{% if [\s\S]*?\{% endif %\}/g, "")
     .replace(/\{\{ block\.id \}\}/g, "b1")
     .replace(/\{\{ product\.id \}\}/g, "7797228798035")

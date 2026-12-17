@@ -22,6 +22,7 @@
   and a block placed and never touched follows the app. trust-badge.js resolves both.
 {% endcomment %}
 {% if block.settings.enabled %}
+  <div class="imagyn-block-spacing" style="{% render 'imagyn-spacing-style', s: block.settings %}">
   <div
     class="imagyn-trust-badge-wrap"
     data-imagyn-trust-badge
@@ -36,6 +37,7 @@
     style="--imagyn-trust-badge-spacing: {{ block.settings.spacing | escape }}px;"
     hidden
   ></div>
+  </div>
 
   <script src="{{ 'imagyn-appearance.js' | asset_url }}" defer></script>
   <script src="{{ 'trust-badge.js' | asset_url }}" defer></script>
@@ -115,6 +117,20 @@
     {
       "type": "paragraph",
       "content": "Typography and base surface colors come from Brand Studio (Settings > Brand Studio in the app) — this badge always matches the rest of your Imagyn widgets automatically."
+    },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    {
+      "type": "select",
+      "id": "mobile_spacing",
+      "label": "Spacing on mobile",
+      "options": [
+        { "value": "same", "label": "Same as desktop" },
+        { "value": "reduced", "label": "Half" },
+        { "value": "none", "label": "None" }
+      ],
+      "default": "same"
     }
   ]
 }

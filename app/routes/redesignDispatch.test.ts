@@ -52,6 +52,8 @@ interface FlaggedRoute {
    * new route to something the app could already do.
    */
   addedIntents?: Record<string, string>;
+  /** Fields only an added intent submits, each with the reason, as for addedIntents. */
+  addedFields?: Record<string, string>;
 }
 
 /** Every route carrying a flagged rebuild. Stage by stage, this list grows. */
@@ -96,6 +98,13 @@ const FLAGGED: FlaggedRoute[] = [
     route: "app/routes/app.appearance.tsx",
     screen: "app/components/settings/AppearanceScreen.tsx",
     legacyComponent: "LegacyAppearancePage",
+    addedIntents: {
+      setPoweredBy:
+        "The storefront's \"Powered by Imagyn Reviews\" badge needs an on/off switch. Hiding it " +
+        "is Pro (canUseCustomBranding); off on Free returns to the default, which never hides " +
+        "the badge on a store installed since it existed.",
+    },
+    addedFields: { show: "setPoweredBy's on/off value; no other intent reads it." },
   },
   {
     route: "app/routes/app.widgets_.carousel.tsx",
@@ -355,7 +364,7 @@ describe("flagged routes have something to check", () => {
 
 describe.each(FLAGGED)(
   "$route",
-  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {}, intentless = false, jsxNames = false }) => {
+  ({ route, screen, screenParts = [], legacyComponent, droppedIntents = {}, addedIntents = {}, addedFields = {}, intentless = false, jsxNames = false }) => {
   const routeSource = readFileSync(route, "utf8");
   const screenSource = [screen, ...screenParts].map((path) => readFileSync(path, "utf8")).join("\n");
 
@@ -443,6 +452,7 @@ describe.each(FLAGGED)(
 
     expect(legacy.size).toBeGreaterThan(0);
     for (const field of rebuilt) {
+      if (field in addedFields) continue;
       expect(legacy, `the rebuilt screen submits "${field}", which the legacy screen never did`).toContain(field);
     }
   });

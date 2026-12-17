@@ -46,14 +46,15 @@
 
   // ------------------------------------------------------------------ card markup
 
-  // Same check disc and words as every other widget's Verified Buyer mark, under this block's
-  // own class names (it does not load the review-card stylesheet).
-  var VERIFIED_BUYER =
-    '<span class="imagyn-vcarousel__verified">' +
-    '<svg class="imagyn-vcarousel__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
-    '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
-    '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
-    "</svg>Verified Buyer</span>";
+  // The shared Verified Buyer seal and words (ImagynShared.verifiedIcon), under this block's own
+  // class names (it does not load the review-card stylesheet).
+  function verifiedBuyer() {
+    return (
+      '<span class="imagyn-vcarousel__verified">' +
+      window.ImagynShared.verifiedIcon("imagyn-vcarousel__verified-icon") +
+      "Verified Buyer</span>"
+    );
+  }
 
   function renderCard(review, options, index) {
     var video = review.media && review.media[0];
@@ -113,7 +114,7 @@
       // Rendered only when the review is genuinely verified against a real order — the
       // merchant's toggle can hide the badge but can never add it to an unverified review.
       if (options.showVerified && review.verifiedPurchase) {
-        html += VERIFIED_BUYER;
+        html += verifiedBuyer();
       }
       html += "</p>";
     }
@@ -200,7 +201,7 @@
       html += window.ImagynShared.renderRewardNote ? window.ImagynShared.renderRewardNote(review) : "";
       html += '<p class="imagyn-vviewer__meta"><span class="imagyn-vviewer__name">' + escapeHtml(review.reviewerName) + "</span>";
       if (options.showVerified && review.verifiedPurchase) {
-        html += VERIFIED_BUYER;
+        html += verifiedBuyer();
       }
       html += "</p>";
       if (review.product && review.product.name) {
@@ -501,6 +502,9 @@
         return renderCard(review, options, index);
       })
       .join("");
+
+    // "Powered by Imagyn Reviews" under the row, when this store shows it.
+    window.ImagynShared.syncPoweredBy(root, payload);
 
     var viewer = null;
     root.querySelectorAll("[data-imagyn-expand]").forEach(function (button) {

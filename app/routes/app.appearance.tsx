@@ -21,6 +21,8 @@ import { appearanceThemes } from "../services/appearance.themes";
 import { generateAiBrandSuggestion, type BrandSuggestion } from "../services/brandSuggestion.server";
 import { emailTemplateService } from "../services/emailTemplate.server";
 import { assertPermission, getStorePermissions } from "../services/permissions";
+import { getStorefrontWidgetCustomization, setPoweredByPreference } from "../services/widget.server";
+import { storefrontShowsPoweredBy } from "../services/storefrontBranding.server";
 import {
   getDefaultAppearanceTokens,
   mergeAppearanceTokens,
@@ -55,6 +57,10 @@ type LoaderData = {
   // an explicit override saved (see surfaceBrandOverride.server.ts), so the Surface
   // Overrides section below can show real state, never a guess.
   surfaceOverrides: Partial<Record<SurfaceKey, Partial<AppearanceTokens>>>;
+  // "Powered by Imagyn Reviews" under the storefront widgets (storefrontBranding.server.ts):
+  // the saved choice, whether shoppers see it right now, and whether this plan may hide it.
+  // lockedOn: a Free store installed after the badge existed, which cannot turn it off.
+  poweredBy: { showing: boolean; canHide: boolean; lockedOn: boolean };
 };
 
 type ActionData =
@@ -68,6 +74,7 @@ type ActionData =
   | { ok: true; intent: "saveOverride"; surfaceKey: SurfaceKey; tokens: Partial<AppearanceTokens> }
   | { ok: true; intent: "resetOverride"; surfaceKey: SurfaceKey }
   | { ok: true; intent: "upload-logo"; url: string }
+  | { ok: true; intent: "setPoweredBy"; showing: boolean }
   | { ok: false; intent: string; error: string };
 
 export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderData> => {
@@ -75,11 +82,12 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
   const store = await getOrCreateStore(session.shop);
   const permissions = await getStorePermissions(store.id);
 
-  const [active, savedThemes, overrideEntries] = await Promise.all([
+  const [active, savedThemes, overrideEntries, widgetCustomization] = await Promise.all([
     appearanceService.getActive(store.id),
     // Saved Themes is Pro-only — no point listing rows a Free store can't act on.
     permissions.canUseBrandStudio ? appearanceService.list(store.id) : Promise.resolve([]),
     Promise.all(SURFACE_KEYS.map(async (key) => [key, await getSurfaceOverrideTokens(store.id, key)] as const)),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   const surfaceOverrides: Partial<Record<SurfaceKey, Partial<AppearanceTokens>>> = {};
@@ -95,6 +103,11 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     apiKey: process.env.SHOPIFY_API_KEY || "",
     savedThemes,
     surfaceOverrides,
+    poweredBy: {
+      showing: storefrontShowsPoweredBy(store, widgetCustomization.branding),
+      canHide: permissions.canUseCustomBranding,
+      lockedOn: !permissions.canUseCustomBranding && storefrontShowsPoweredBy(store, { poweredBy: "default" }),
+    },
   };
 };
 
@@ -131,6 +144,17 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
     // Uploads the file and hands back a URL; it is NOT persisted here. The merchant still
     // has to save for it to become their brand logo, which matches how Email Studio's
     // upload behaves and keeps "I picked a file" distinct from "I committed to it".
+    // "Powered by Imagyn Reviews" on or off. Hiding it is Pro (canUseCustomBranding, the same
+    // entitlement as the email footer). Off on Free goes back to the default instead, so a store
+    // that predates the badge and switched it on can switch it off again, while one installed
+    // since keeps it (storefrontBranding.server.ts).
+    if (intent === "setPoweredBy") {
+      const show = String(formData.get("show")) === "true";
+      const preference = show ? "show" : permissions.canUseCustomBranding ? "hide" : "default";
+      const saved = await setPoweredByPreference(store.id, preference);
+      return { ok: true, intent: "setPoweredBy", showing: storefrontShowsPoweredBy(store, saved.branding) };
+    }
+
     if (intent === "upload-logo") {
       const file = formData.get("logo");
       const rejection = validateRasterLogo(file instanceof File ? file : null);

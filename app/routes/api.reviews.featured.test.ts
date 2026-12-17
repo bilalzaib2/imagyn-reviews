@@ -36,6 +36,7 @@ vi.mock("../services/review.server", () => ({
 
 vi.mock("../services/widget.server", () => ({
   getStorefrontCarouselSettings: vi.fn(async () => ({})),
+  getStorefrontWidgetCustomization: vi.fn(async () => (await import("../services/storefrontWidgets.shared")).DEFAULT_STOREFRONT_WIDGETS),
 }));
 
 vi.mock("../services/appearance.server", () => ({

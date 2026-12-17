@@ -5,7 +5,8 @@ import { getFeaturedReviews, getPublicReviewSummaryBatch, getPublicStoreReviewSu
 import { getStoreBySlug } from "../services/store.server";
 import { getOrSyncProductForStoreByShopifyId } from "../services/product.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
-import { getStorefrontCarouselSettings } from "../services/widget.server";
+import { getStorefrontCarouselSettings, getStorefrontWidgetCustomization } from "../services/widget.server";
+import { storefrontShowsPoweredBy } from "../services/storefrontBranding.server";
 import { carouselCssText, normalizeCarouselSettings } from "../services/carouselSettings.shared";
 import { getAiSummary, getStoreAiSummary } from "../services/aiSummary.server";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
@@ -91,7 +92,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return json({ ok: false, error: "Shop not found." }, { status: 404 });
   }
 
-  const [reviews, widget, appearance, storeSummary, aiSummary] = await Promise.all([
+  const [reviews, widget, appearance, storeSummary, aiSummary, customization] = await Promise.all([
     getFeaturedReviews(store.id, limit),
     getStorefrontCarouselSettings(store.id),
     // Same centralized Appearance System tokens every other widget on the page resolves.
@@ -102,6 +103,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // above the cards (stars + average + count + verified badge).
     getPublicStoreReviewSummary(store.id),
     getCarouselAiSummary(store, productId, admin),
+    getStorefrontWidgetCustomization(store.id),
   ]);
 
   // Each product's own real aggregate rating (average + total, APPROVED reviews only) — the
@@ -125,6 +127,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     carousel,
     carouselCss: carouselCssText(carousel),
     appearance,
+    // "Powered by Imagyn Reviews" under the carousel (storefrontBranding.server.ts).
+    branding: { poweredBy: storefrontShowsPoweredBy(store, customization.branding) },
     storeSummary: {
       averageRating: storeSummary.averageRating,
       totalReviews: storeSummary.totalReviews,

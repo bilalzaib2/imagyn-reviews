@@ -25,6 +25,16 @@
  * never redefines the selector rules that consume them).
  */
 (function () {
+  // Verified Buyer seal: twelve shallow scallops around the centre of a 20x20 box.
+  var VERIFIED_SEAL_PATH =
+    "M12.15 1.98Q14.8 1.69 15.87 4.13Q18.31 5.2 18.02 7.85Q19.6 10 18.02 12.15Q18.31 14.8 15.87 15.87Q14.8 18.31 12.15 18.02Q10 19.6 7.85 18.02Q5.2 18.31 4.13 15.87Q1.69 14.8 1.98 12.15Q0.4 10 1.98 7.85Q1.69 5.2 4.13 4.13Q5.2 1.69 7.85 1.98Q10 0.4 12.15 1.98Z";
+  // IMAGYN's mark (public/favicon.svg): a 3x3 grid of dots without its centre, larger on the
+  // axes than at the corners. [cx, cy, r] in a 24x24 box.
+  var IMAGYN_MARK_DOTS = [
+    [12, 6.7, 1.8], [12, 17.3, 1.8], [6.7, 12, 1.8], [17.3, 12, 1.8],
+    [6.7, 6.7, 1.2], [17.3, 6.7, 1.2], [6.7, 17.3, 1.2], [17.3, 17.3, 1.2],
+  ];
+  var poweredByMarks = 0;
   var BASE_FONT_SIZE = { xs: 12, sm: 13, base: 15, md: 17, lg: 20, xl: 26, "2xl": 34 };
   var BASE_SPACE_EM = { "3xs": 0.2, "2xs": 0.3, xs: 0.4, sm: 0.6, md: 1, lg: 1.5, xl: 2.5 };
   var BASE_SPACE_PX = { xs: 8, sm: 12, md: 16, lg: 24, xl: 40 };
@@ -319,19 +329,68 @@
         });
       });
     },
-    // The one "Verified Buyer" mark every widget that shows a review uses: a filled check disc
-    // and the label, never the icon alone. The caller decides eligibility
-    // (review.verifiedPurchase plus its own show setting); this only draws it.
+    // The one "Verified Buyer" mark every widget that shows a review uses: a scalloped seal with
+    // a check, from the same seal family as the Imagyn Certified mark, and the label, never the
+    // icon alone. The caller decides eligibility (review.verifiedPurchase plus its own show
+    // setting); this only draws it. verifiedIcon(className) is the bare mark, for widgets that
+    // lay the label out themselves (floating reviews, video carousel).
+    verifiedIcon: function (className) {
+      return (
+        '<svg class="' + className + '" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
+        '<path d="' + VERIFIED_SEAL_PATH + '" fill="currentColor"></path>' +
+        '<path d="M6.3 10.3 8.8 12.8 13.8 7.6" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
+        "</svg>"
+      );
+    },
     renderVerifiedBuyer: function () {
       return (
         '<span class="imagyn-review-card__verified">' +
-        '<svg class="imagyn-review-card__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
-        '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
-        '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
-        "</svg>" +
+        window.ImagynShared.verifiedIcon("imagyn-review-card__verified-icon") +
         '<span class="imagyn-review-card__verified-label">Verified Buyer</span>' +
         "</span>"
       );
+    },
+    // "Powered by Imagyn Reviews": the platform's attribution, once per widget and never inside
+    // a review card. The mark is the Imagyn Certified seal's family: a disc with IMAGYN's own
+    // eight dots cut out of it (a mask, not painted dots), drawn in currentColor so it reads on
+    // light and dark sections alike. The server decides whether a store shows it
+    // (payload.branding.poweredBy); compact drops the "Powered by" words for tight spaces.
+    renderPoweredBy: function (options) {
+      var compact = options && options.compact;
+      var dots = "";
+      for (var i = 0; i < IMAGYN_MARK_DOTS.length; i++) {
+        var dot = IMAGYN_MARK_DOTS[i];
+        dots += '<circle cx="' + dot[0] + '" cy="' + dot[1] + '" r="' + dot[2] + '" fill="#000"></circle>';
+      }
+      poweredByMarks += 1;
+      var maskId = "imagyn-powered-by-mask-" + poweredByMarks;
+      return (
+        '<div class="imagyn-powered-by' + (compact ? " imagyn-powered-by--compact" : "") + '" data-imagyn-powered-by>' +
+        '<a class="imagyn-powered-by__link" href="https://reviews.imagyn.co/?utm_source=storefront&amp;utm_medium=powered_by" target="_blank" rel="noopener">' +
+        '<svg class="imagyn-powered-by__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<mask id="' + maskId + '"><rect width="24" height="24" fill="#fff"></rect>' + dots + "</mask>" +
+        '<circle cx="12" cy="12" r="12" fill="currentColor" mask="url(#' + maskId + ')"></circle>' +
+        "</svg>" +
+        '<span class="imagyn-powered-by__text">' +
+        (compact ? "" : '<span class="imagyn-powered-by__lead">Powered by </span>') +
+        '<span class="imagyn-powered-by__name">Imagyn Reviews</span>' +
+        "</span>" +
+        "</a>" +
+        "</div>"
+      );
+    },
+    // Puts the attribution at the end of a widget's root when its payload says this store shows
+    // it, and takes it away when it does not. Safe to call on every re-render.
+    syncPoweredBy: function (root, payload, options) {
+      if (!root) return;
+      var existing = root.querySelector("[data-imagyn-powered-by]");
+      var show = Boolean(payload && payload.branding && payload.branding.poweredBy);
+      if (!show) {
+        if (existing) existing.parentNode.removeChild(existing);
+        return;
+      }
+      if (existing) return;
+      root.insertAdjacentHTML("beforeend", window.ImagynShared.renderPoweredBy(options));
     },
     // Disclosure for a review that earned a Review Reward (the review's `rewarded` flag). Plain
     // words, no icon: an incentive must be stated, not decorated. Same line on every widget.

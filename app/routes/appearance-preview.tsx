@@ -229,7 +229,7 @@ const BLOCKS: PreviewBlock[] = [
     surfaces: ["store_ai_summary", "product_reviews", "store_reviews"],
     html:
       '<div class="imagyn-ai-summary">' +
-      '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>' +
+      '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI review summary</p>' +
       '<p class="imagyn-ai-summary__text">Customers consistently praise the fit and fabric quality, with several noting it runs slightly small.</p>' +
       '<p class="imagyn-ai-summary__recommendation">Based on 128 approved reviews</p>' +
       "</div>",

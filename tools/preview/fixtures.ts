@@ -285,6 +285,8 @@ export function appearanceLoaderData({ fresh = true, pro = true } = {}) {
           { id: "t2", name: "Everyday", preset: "ink", isActive: true, createdAt: new Date("2026-09-12").toISOString() },
         ],
     surfaceOverrides: fresh ? {} : { trust_badge: { colors: { starColor: "#1f3a34" } } },
+    // A Free store installed since the badge existed: shown, and only Pro may hide it.
+    poweredBy: { showing: true, canHide: pro, lockedOn: !pro },
   };
 }
 

@@ -15,7 +15,7 @@ export interface BillingSnapshot {
 
 const ACCESS_GRANTED_STATUSES = new Set(["active", "trialing"]);
 
-function toPlanId(value: string): PlanId {
+export function toPlanId(value: string): PlanId {
   if (value === "growth" || value === "scale" || value === "owner") {
     return value;
   }

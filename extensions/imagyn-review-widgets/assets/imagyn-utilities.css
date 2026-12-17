@@ -118,3 +118,56 @@
   color: var(--imagyn-color-text, inherit);
   opacity: var(--imagyn-color-text-muted-opacity, 0.72);
 }
+
+/* "Powered by Imagyn Reviews" (ImagynShared.renderPoweredBy). One quiet line under a widget:
+   the ring-and-dots mark, then the words, in the section's own text colour at reduced
+   strength, so it sits on light and dark sections alike and never competes with the reviews. */
+.imagyn-powered-by {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--imagyn-space-lg, 1.5em);
+}
+
+.imagyn-powered-by__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.3em 0.2em;
+  color: var(--imagyn-color-text, currentColor);
+  font-size: var(--imagyn-font-size-xs, 12px);
+  line-height: 1.2;
+  text-decoration: none;
+  opacity: 0.62;
+  transition: opacity 160ms ease;
+}
+
+.imagyn-powered-by__link:hover {
+  opacity: 0.9;
+}
+
+.imagyn-powered-by__link:focus-visible {
+  outline: 2px solid var(--imagyn-color-focus, currentColor);
+  outline-offset: 2px;
+  border-radius: 4px;
+  opacity: 1;
+}
+
+.imagyn-powered-by__mark {
+  width: 1.6em;
+  height: 1.6em;
+  flex: none;
+}
+
+.imagyn-powered-by__name {
+  font-weight: var(--imagyn-font-weight-semibold, 600);
+}
+
+.imagyn-powered-by--compact {
+  margin-top: var(--imagyn-space-md, 1em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imagyn-powered-by__link {
+    transition: none;
+  }
+}

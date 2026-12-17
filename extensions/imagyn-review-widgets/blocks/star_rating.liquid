@@ -25,7 +25,7 @@
   Editor change still wins, and a block placed and never touched follows the app. The
   defaults here equal the app's own defaults, so an untouched store renders as before.
 {% endcomment %}
-<div class="imagyn-ratings-section" data-imagyn-ratings-section>
+<div class="imagyn-ratings-section imagyn-block-spacing" data-imagyn-ratings-section style="{% render 'imagyn-spacing-style', s: block.settings %}">
   <div class="imagyn-ratings-section__inner">
     <h2 class="imagyn-ratings-section__heading">{{ block.settings.section_heading | default: "Ratings & Reviews" | escape }}</h2>
 
@@ -156,6 +156,20 @@
       "label": "Include reviews in search engine markup (JSON-LD)",
       "default": true,
       "info": "Helps search engines show star ratings on this product. Turn off if another installed app already adds product review markup, to avoid duplicates."
+    },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    {
+      "type": "select",
+      "id": "mobile_spacing",
+      "label": "Spacing on mobile",
+      "options": [
+        { "value": "same", "label": "Same as desktop" },
+        { "value": "reduced", "label": "Half" },
+        { "value": "none", "label": "None" }
+      ],
+      "default": "same"
     }
   ]
 }

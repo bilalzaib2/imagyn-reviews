@@ -1,0 +1,9 @@
+{%- comment -%}
+  The block's "Spacing" settings as CSS custom properties, for a style attribute. Only values
+  changed from 0 are written, so an untouched block renders exactly as before. Read by the
+  .imagyn-block-spacing rules in imagyn-tokens.css.
+  Usage: style="{% render 'imagyn-spacing-style', s: block.settings %}"
+{%- endcomment -%}
+{%- if s.space_above != 0 and s.space_above != blank -%}--imagyn-space-above: {{ s.space_above }}px;{%- endif -%}
+{%- if s.space_below != 0 and s.space_below != blank -%}--imagyn-space-below: {{ s.space_below }}px;{%- endif -%}
+{%- if s.mobile_spacing != blank and s.mobile_spacing != 'same' -%}--imagyn-space-mobile-scale: {% if s.mobile_spacing == 'reduced' %}0.5{% else %}0{% endif %};{%- endif -%}

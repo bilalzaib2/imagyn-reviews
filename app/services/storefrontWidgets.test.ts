@@ -135,9 +135,16 @@ describe("one Verified Buyer mark everywhere", () => {
     expect(read(ASSETS, "review-carousel.js")).toContain("window.ImagynShared.renderVerifiedBuyer()");
   });
 
-  it("the drawer and the video carousel say Verified Buyer with the same check disc", () => {
-    expect(read(ASSETS, "floating-reviews.js")).toContain('VERIFIED_ICON + "Verified Buyer</span>"');
-    expect(read(ASSETS, "video-reviews-carousel.js")).toContain('</svg>Verified Buyer</span>');
+  it("the drawer and the video carousel draw the same shared seal and say Verified Buyer", () => {
+    const floating = read(ASSETS, "floating-reviews.js");
+    const video = read(ASSETS, "video-reviews-carousel.js");
+    expect(floating).toContain('window.ImagynShared.verifiedIcon("imagyn-floating-reviews__verified-icon")');
+    expect(floating).toContain('verifiedIcon() + "Verified Buyer</span>"');
+    expect(video).toContain('window.ImagynShared.verifiedIcon("imagyn-vcarousel__verified-icon")');
+    expect(video).toContain('"Verified Buyer</span>"');
+    // No widget keeps a private copy of the mark.
+    expect(floating).not.toContain("<circle");
+    expect(video).not.toContain('<circle cx="10"');
   });
 
   it("Store Reviews no longer shows an unlabelled emblem or calls product reviews store reviews", () => {

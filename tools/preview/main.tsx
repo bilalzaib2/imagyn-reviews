@@ -858,6 +858,10 @@ async function harnessAction({ request }: { request: Request }) {
     return { ok: true, intent: "undo", message: "Undone — 388 reviews removed." };
   }
 
+  if (intent === "setPoweredBy") {
+    return { ok: true, intent, showing: String(formData.get("show")) === "true" };
+  }
+
   if (intent === "verifyImported") {
     const cursor = String(formData.get("cursor") ?? "") || null;
     return { ok: true, intent: "verifyImported", progress: importVerificationProgress(cursor) };

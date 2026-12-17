@@ -4,6 +4,7 @@ import { getPublicReviewSummaryBatch, getVideoReviews } from "../services/review
 import { getStoreBySlug } from "../services/store.server";
 import { getStorefrontAppearance } from "../services/appearance.server";
 import { getStorefrontWidgetCustomization } from "../services/widget.server";
+import { storefrontShowsPoweredBy } from "../services/storefrontBranding.server";
 import { getStorePermissions } from "../services/permissions";
 import { json, isPreflight, preflightResponse, storeSlugFromShop } from "./api.reviews";
 
@@ -131,6 +132,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     locked: false,
     appearance,
     customization: { videoCarousel: customization.videoCarousel },
+    branding: { poweredBy: storefrontShowsPoweredBy(store, customization.branding) },
     reviews: playable.map((review) => ({
       id: review.id,
       reviewerName: review.reviewerName,

@@ -100,8 +100,16 @@ export interface ProductQuestionsCustomization {
   enabled: boolean;
 }
 
+/** "Powered by Imagyn Reviews" under the storefront widgets. "default" follows the store's
+ *  install date (storefrontBranding.server.ts); "hide" needs a plan that can remove Imagyn's
+ *  branding. Set from Brand Studio, not from the widget editor that posts the rest of this. */
+export interface BrandingCustomization {
+  poweredBy: "default" | "show" | "hide";
+}
+
 export interface StorefrontWidgetCustomization {
   productQuestions: ProductQuestionsCustomization;
+  branding: BrandingCustomization;
   trustBadge: TrustBadgeCustomization;
   ratingBadge: RatingBadgeCustomization;
   collectionBadge: CollectionBadgeCustomization;
@@ -116,6 +124,7 @@ export const STOREFRONT_WIDGETS_TYPE = "storefront-widgets" as const;
 
 export const DEFAULT_STOREFRONT_WIDGETS: StorefrontWidgetCustomization = {
   productQuestions: { enabled: false },
+  branding: { poweredBy: "default" },
   trustBadge: {
     design: "pill",
     style: "outline",
@@ -212,6 +221,7 @@ export function normalizeStorefrontWidgets(raw: unknown): StorefrontWidgetCustom
 
   return {
     productQuestions: { enabled: flag(record(input.productQuestions).enabled, d.productQuestions.enabled) },
+    branding: { poweredBy: pick(record(input.branding).poweredBy, ["default", "show", "hide"] as const, d.branding.poweredBy) },
     trustBadge: {
       design: pick(trust.design, ["pill", "seal"] as const, d.trustBadge.design),
       style: pick(trust.style, ["outline", "filled"] as const, d.trustBadge.style),

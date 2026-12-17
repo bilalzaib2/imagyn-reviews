@@ -30,6 +30,18 @@
   padding-inline: var(--imagyn-space-px-lg, 24px);
 }
 
+/* On a phone the section sat 40px in from the screen edge (its own inset plus the widget's)
+   while the theme's content sits about 16px in. */
+@media (max-width: 749px) {
+  .imagyn-ratings-section__inner {
+    padding-inline: var(--imagyn-space-px-sm, 12px);
+  }
+
+  .imagyn-ratings-section__heading {
+    margin-bottom: var(--imagyn-space-px-lg, 24px);
+  }
+}
+
 /* Large and centered — the section's one hero moment (§4's --imagyn-font-size-2xl is
    reserved for exactly this). A light weight keeps the size itself doing the work of
    hierarchy rather than boldness, matching the editorial reference. */
@@ -42,16 +54,15 @@
   text-align: center;
 }
 
-/* Shared quiet eyebrow label used above named sub-sections (Customer Photos, Filters &
+/* Shared sub-section heading (Customer photos, AI review summary) in sentence case at body size:
+   tiny letter-spaced capitals read as decoration and are hard to scan. Used above named sub-sections (Customer Photos, Filters &
    Sorting) — one rule, several call sites, so the label treatment can't drift between them. */
 .imagyn-ratings-section__label {
   margin: 0 0 var(--imagyn-space-sm, 0.6em);
-  font-size: var(--imagyn-font-size-xs, 12px);
+  font-size: var(--imagyn-font-size-base, 15px);
   font-weight: var(--imagyn-font-weight-semibold, 600);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  line-height: 1.3;
   color: var(--imagyn-color-text, inherit);
-  opacity: var(--imagyn-color-text-muted-opacity, 0.6);
 }
 
 /* Subtle dividers between the section's major groups — deliberately not placed between

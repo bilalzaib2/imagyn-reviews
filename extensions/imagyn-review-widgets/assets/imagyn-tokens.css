@@ -137,3 +137,24 @@
     --imagyn-color-fill-subtle: color-mix(in srgb, var(--imagyn-color-text, #111111) 10%, transparent);
   }
 }
+
+/* Block spacing (each block's "Spacing" settings, snippets/imagyn-spacing-style.liquid). Space
+   above and below the block, negative down to -40px to pull it closer to the section before or
+   after; on a phone the same values, halved, or none. Zero unless a merchant changed them. */
+.imagyn-block-spacing {
+  margin-top: var(--imagyn-space-above, 0px);
+  margin-bottom: var(--imagyn-space-below, 0px);
+}
+
+@media (max-width: 749px) {
+  .imagyn-block-spacing {
+    margin-top: calc(var(--imagyn-space-above, 0px) * var(--imagyn-space-mobile-scale, 1));
+    margin-bottom: calc(var(--imagyn-space-below, 0px) * var(--imagyn-space-mobile-scale, 1));
+  }
+}
+
+/* A widget that hides itself (no reviews yet, nothing to show) takes its spacing with it. */
+.imagyn-block-spacing:has(> [hidden]:only-child) {
+  margin-top: 0;
+  margin-bottom: 0;
+}

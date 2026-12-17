@@ -29,7 +29,7 @@
   function renderAiSummary(aiSummary, look) {
     var html = '<div class="imagyn-ai-summary imagyn-ai-summary--align-' + look.alignment + '">';
     if (look.showHeading) {
-      html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+      html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI review summary</p>';
     }
     html += '<p class="imagyn-ai-summary__text">' + escapeHtml(aiSummary.summary) + "</p>";
     if (aiSummary.recommendation) {

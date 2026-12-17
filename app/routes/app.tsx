@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import {
   Outlet,
@@ -24,6 +24,7 @@ import { isRedesignEnabledForShop } from "../services/redesignFlag.server";
 import { AppNav } from "../components/ui/AppNav";
 import { appContextSearch } from "../components/ui/appContextSearch";
 import { FloatingHelp } from "../components/ui/FloatingHelp";
+import { routeErrorCopy, routeErrorRecovery } from "../components/ui/routeErrorRecovery";
 import styles from "../styles/app.shell.module.css";
 
 // The billing page must stay reachable even for a store with no access — otherwise a
@@ -81,8 +82,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
+// Set once the shell has rendered in the browser. The error boundary reads it to tell an error in
+// the first document render (Shopify's response is already in the HTML) from one that happened
+// during a later client-side navigation (it is not). Module state, so it survives the shell
+// unmounting when the boundary takes over.
+let shellHydrated = false;
+const LAST_RELOAD_KEY = "imagyn:error-reload";
+
 export default function App() {
   const { apiKey, storeName, redesign } = useLoaderData<typeof loader>();
+  useEffect(() => {
+    shellHydrated = true;
+  }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const navigation = useNavigation();
@@ -128,29 +139,62 @@ export default function App() {
 
 // Shopify needs React Router to catch some thrown responses, so that their headers are included
 // in the response — boundary.error handles exactly that case (a thrown Response, e.g. Shopify's
-// own re-auth redirect) and nothing else: for any other thrown value it just re-throws
-// (@shopify/shopify-app-react-router's error.js), which — with no ErrorBoundary above this one in
-// the tree (root.tsx has none) — is indistinguishable from a blank/broken embedded app to a
-// merchant. A transient Shopify Admin API hiccup, a Prisma blip, or any bug in any /app/* loader
-// all take this second path today. This renders a real, honest fallback for that case instead —
-// no fake data, no hidden failure, just an accurate "something went wrong" with a working reload.
+// own re-auth redirect) on the first document render, where its scripts are server-rendered and
+// run. A thrown Response during a later client-side navigation is different: written in with
+// innerHTML its scripts never run, which is what left merchants on a blank page. That case
+// reloads the URL as a real document instead (routeErrorRecovery.ts). Any other thrown value,
+// or a status a reload would not fix, gets an honest page with a working reload rather than a
+// blank screen or raw response text.
 export function ErrorBoundary() {
   const error = useRouteError();
+  const status = isRouteErrorResponse(error) ? error.status : null;
+  const [recovery] = useState(() => {
+    if (status === null) return "page" as const;
+    if (typeof window === "undefined") return "shopify" as const;
+    let lastReload: { url: string; at: number } | null = null;
+    try {
+      lastReload = JSON.parse(window.sessionStorage.getItem(LAST_RELOAD_KEY) ?? "null");
+    } catch {
+      lastReload = null;
+    }
+    return routeErrorRecovery({
+      status,
+      afterHydration: shellHydrated,
+      lastReload,
+      url: window.location.href,
+      now: Date.now(),
+    });
+  });
 
-  if (isRouteErrorResponse(error)) {
+  useEffect(() => {
+    if (recovery !== "reload") return;
+    try {
+      window.sessionStorage.setItem(LAST_RELOAD_KEY, JSON.stringify({ url: window.location.href, at: Date.now() }));
+    } catch {
+      // Without storage the loop guard is off; one reload still happens.
+    }
+    window.location.reload();
+  }, [recovery]);
+
+  if (recovery === "shopify" && isRouteErrorResponse(error)) {
     return boundary.error(error);
   }
 
+  const copy = routeErrorCopy(status);
   return (
     <div className={styles.errorPage}>
-      <div className={styles.errorCard}>
-        <h1 className={styles.errorTitle}>Something went wrong</h1>
-        <p className={styles.errorMessage}>
-          Imagyn Reviews hit an unexpected error loading this page. This is usually temporary.
-        </p>
-        <button type="button" className={styles.errorReload} onClick={() => window.location.reload()}>
-          Reload
-        </button>
+      <div className={styles.errorCard} role={recovery === "reload" ? "status" : undefined}>
+        {recovery === "reload" ? (
+          <p className={styles.errorMessage}>Reloading…</p>
+        ) : (
+          <>
+            <h1 className={styles.errorTitle}>{copy.title}</h1>
+            <p className={styles.errorMessage}>{copy.message}</p>
+            <button type="button" className={styles.errorReload} onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

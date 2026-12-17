@@ -334,6 +334,15 @@ export async function saveProductReviewsSettings(storeId: string, input: unknown
   return settings;
 }
 
+/** Saves the "Powered by Imagyn Reviews" choice, keeping every other saved widget setting. */
+export async function setPoweredByPreference(
+  storeId: string,
+  poweredBy: StorefrontWidgetCustomization["branding"]["poweredBy"],
+): Promise<StorefrontWidgetCustomization> {
+  const current = await getStorefrontWidgetCustomization(storeId);
+  return saveStorefrontWidgetCustomization(storeId, { ...current, branding: { poweredBy } });
+}
+
 /** Turns storefront Questions & Answers on or off, keeping every other saved widget setting. */
 export async function setProductQuestionsEnabled(storeId: string, enabled: boolean): Promise<StorefrontWidgetCustomization> {
   const current = await getStorefrontWidgetCustomization(storeId);
@@ -353,6 +362,10 @@ export async function saveStorefrontWidgetCustomization(
   const raw = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
   if (!("productQuestions" in raw)) {
     storefrontWidgets.productQuestions = normalizeStorefrontWidgets(existing?.settings.storefrontWidgets).productQuestions;
+  }
+  // The same for the "Powered by" choice, which Brand Studio sets.
+  if (!("branding" in raw)) {
+    storefrontWidgets.branding = normalizeStorefrontWidgets(existing?.settings.storefrontWidgets).branding;
   }
 
   if (existing) {

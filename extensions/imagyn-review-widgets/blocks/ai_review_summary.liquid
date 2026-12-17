@@ -3,12 +3,14 @@
 {{ 'imagyn-component-ratings-section.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-summary.css' | asset_url | stylesheet_tag }}
 
+<div class="imagyn-block-spacing" style="{% render 'imagyn-spacing-style', s: block.settings %}">
 <div
   class="imagyn-ai-summary-block"
   data-imagyn-ai-summary-block
   data-product-id="{{ product.id }}"
   hidden
 ></div>
+</div>
 
 {% comment %}
   `defer` (not the blocking script_tag filter) — theme-check flags parser-blocking
@@ -26,6 +28,20 @@
     {
       "type": "paragraph",
       "content": "Shows the AI-generated summary for THIS product, wherever you place this block on the product page — independent of the main Reviews widget and separate from the store-wide Store AI Summary block. Renders nothing until you've generated a summary for this product in Imagyn Reviews (Products > AI Summary)."
+    },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    {
+      "type": "select",
+      "id": "mobile_spacing",
+      "label": "Spacing on mobile",
+      "options": [
+        { "value": "same", "label": "Same as desktop" },
+        { "value": "reduced", "label": "Half" },
+        { "value": "none", "label": "None" }
+      ],
+      "default": "same"
     }
   ]
 }

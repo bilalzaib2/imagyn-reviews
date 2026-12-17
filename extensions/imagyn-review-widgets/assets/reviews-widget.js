@@ -264,7 +264,7 @@
     // distinction is made through this text label alone. Shares imagyn-ratings-section__label's
     // eyebrow treatment with "Customer photos"/"Filters & Sorting" rather than its own rule.
     var html = '<div class="imagyn-ai-summary">';
-    html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+    html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI review summary</p>';
     html += '<p class="imagyn-ai-summary__text">' + escapeHtml(aiSummary.summary) + "</p>";
     if (aiSummary.recommendation) {
       html +=
@@ -1090,6 +1090,9 @@
 
           applyStyle(root, s);
           applyHeading(root, s);
+          // "Powered by Imagyn Reviews", under the reviews (not the Questions tab), when this
+          // store shows it — the server decides (data.branding).
+          window.ImagynShared.syncPoweredBy(root.querySelector('[data-imagyn-qa-panel="reviews"]') || root, data);
 
           // An empty sort asked for the store's default (Widgets > Product Reviews); the server
           // says which one it used, and the control shows that.

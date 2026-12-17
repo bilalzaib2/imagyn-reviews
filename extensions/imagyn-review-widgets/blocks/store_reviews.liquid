@@ -6,6 +6,7 @@
 {{ 'imagyn-component-ratings-section.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-store-reviews.css' | asset_url | stylesheet_tag }}
 
+<div class="imagyn-block-spacing" style="{% render 'imagyn-spacing-style', s: block.settings %}">
 {% comment %}
   Store-wide (not per-product) — a rollup of this store's own real, approved product reviews
   (see app/services/review.server.ts's getPublicStoreReviewSummary) plus currently-earned
@@ -42,6 +43,7 @@
   {% if block.settings.show_cta != true %}data-show-cta="false"{% endif %}
   {% if block.settings.show_ai_summary != true %}data-show-ai-summary="false"{% endif %}
 ></div>
+</div>
 
 <script src="{{ 'imagyn-appearance.js' | asset_url }}" defer></script>
 <script src="{{ 'store-reviews.js' | asset_url }}" defer></script>
@@ -86,6 +88,20 @@
       "label": "Show AI Summary",
       "default": true,
       "info": "Your store's real AI-generated summary, when one has been generated and AI Review Summaries are enabled for this surface in Settings > Growth > Google, SEO & AI."
+    },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    {
+      "type": "select",
+      "id": "mobile_spacing",
+      "label": "Spacing on mobile",
+      "options": [
+        { "value": "same", "label": "Same as desktop" },
+        { "value": "reduced", "label": "Half" },
+        { "value": "none", "label": "None" }
+      ],
+      "default": "same"
     }
   ]
 }

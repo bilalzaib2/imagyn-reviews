@@ -8,17 +8,11 @@
   var renderStars = window.ImagynShared.renderStars;
   var escapeHtml = window.ImagynShared.escapeHtml;
 
-  // Imagyn's own small brand mark, same inlined emblem store-reviews.js uses for its verified
-  // indicator — currentColor so it follows the surrounding text color rather than painting a
-  // fixed dark circle regardless of the merchant's theme.
-  // The same check disc and label as every other Imagyn widget's Verified Buyer mark
-  // (ImagynShared.renderVerifiedBuyer), under this drawer's own class names because the drawer
-  // does not load the review-card stylesheet.
-  var VERIFIED_ICON =
-    '<svg class="imagyn-floating-reviews__verified-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' +
-    '<circle cx="10" cy="10" r="10" fill="currentColor"></circle>' +
-    '<path d="M6 10.4 8.7 13 14 7.5" stroke="var(--imagyn-color-surface, #fff)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
-    "</svg>";
+  // The shared Verified Buyer seal (ImagynShared.verifiedIcon), under this drawer's own class
+  // names because the drawer does not load the review-card stylesheet.
+  function verifiedIcon() {
+    return window.ImagynShared.verifiedIcon("imagyn-floating-reviews__verified-icon");
+  }
 
   // "true"/"false" arrive as literal strings from Liquid's {{ block.settings.x }} — a real
   // boolean setting always renders one of those two words, never blank, so an explicit string
@@ -43,7 +37,7 @@
   // ---------------------------------------------------------------- Rendering
 
   function renderVerified() {
-    return '<span class="imagyn-floating-reviews__verified">' + VERIFIED_ICON + "Verified Buyer</span>";
+    return '<span class="imagyn-floating-reviews__verified">' + verifiedIcon() + "Verified Buyer</span>";
   }
 
   // Only real ReviewMedia rows of type "image" are rendered. Videos are deliberately skipped

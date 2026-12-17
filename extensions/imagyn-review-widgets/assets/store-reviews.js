@@ -19,7 +19,7 @@
     }
 
     var html = '<div class="imagyn-ai-summary imagyn-store-reviews__ai-summary">';
-    html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI Review Summary</p>';
+    html += '<p class="imagyn-ratings-section__label imagyn-ai-summary__heading">AI review summary</p>';
     html += '<p class="imagyn-ai-summary__text">' + escapeHtml(aiSummary.summary) + "</p>";
     html +=
       '<p class="imagyn-ai-summary__recommendation">Based on ' +
@@ -122,6 +122,7 @@
 
     container.innerHTML = html;
     window.ImagynShared.animateHistogramFills(container);
+    window.ImagynShared.syncPoweredBy(container, data);
   }
 
   function initWidget(container) {

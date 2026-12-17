@@ -141,6 +141,28 @@ test.describe("Pro", () => {
     await expect(page.getByRole("button", { name: "Suggest one" })).toHaveCount(0);
   });
 
+  test("Powered by Imagyn Reviews: Free keeps it on and is pointed at Pro", async ({ page }) => {
+    await page.goto(FREE);
+    const section = page.getByRole("region", { name: "Powered by Imagyn Reviews" });
+    const box = section.getByRole("checkbox", { name: "Show “Powered by Imagyn Reviews” on my storefront" });
+
+    await expect(box).toBeChecked();
+    await expect(box).toBeDisabled();
+    await expect(section.getByRole("link", { name: "Compare plans" })).toHaveAttribute("href", /\/app\/billing/);
+  });
+
+  test("Powered by Imagyn Reviews: Pro switches it off at once, without the save bar", async ({ page }) => {
+    await page.goto(BRAND);
+    const section = page.getByRole("region", { name: "Powered by Imagyn Reviews" });
+    const box = section.getByRole("checkbox", { name: "Show “Powered by Imagyn Reviews” on my storefront" });
+
+    await box.click();
+    await expect(box).not.toBeChecked();
+    // Saved by its own action, not held as an unsaved brand change.
+    await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+    await expect(section.getByRole("link", { name: "Compare plans" })).toHaveCount(0);
+  });
+
   test("a Pro store sees its saved themes and which one is in use", async ({ page }) => {
     await page.goto(BRAND);
 

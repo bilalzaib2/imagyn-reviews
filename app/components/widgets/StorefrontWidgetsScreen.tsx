@@ -53,7 +53,7 @@ const ALIGN_OPTIONS: Array<[string, string]> = [
 ];
 
 const SUMMARY_CONTROLS: Control[] = [
-  { key: "showHeading", label: "Show the “AI Review Summary” heading", kind: "switch" },
+  { key: "showHeading", label: "Show the “AI review summary” heading", kind: "switch" },
   { key: "alignment", label: "Alignment", kind: "select", options: [["center", "Centre"], ["left", "Left"]] },
   {
     key: "showInsights",

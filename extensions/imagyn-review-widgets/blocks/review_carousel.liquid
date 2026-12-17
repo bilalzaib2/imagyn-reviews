@@ -7,6 +7,7 @@
 {{ 'imagyn-component-summary.css' | asset_url | stylesheet_tag }}
 {{ 'imagyn-component-carousel.css' | asset_url | stylesheet_tag }}
 
+<div class="imagyn-block-spacing" style="{% render 'imagyn-spacing-style', s: block.settings %}">
 {% comment %}
   Store-wide (not per-product) — real approved reviews across the whole catalog, sourced
   from app/routes/api.reviews.featured.tsx (never fabricated). Colors/typography/card style
@@ -65,6 +66,7 @@
   </div>
   <div class="imagyn-carousel__controls" data-imagyn-carousel-controls></div>
   <div class="imagyn-carousel__dots" data-imagyn-carousel-dots></div>
+</div>
 </div>
 
 <script src="{{ 'imagyn-appearance.js' | asset_url }}" defer></script>
@@ -168,7 +170,21 @@
     { "type": "checkbox", "id": "show_arrows", "label": "Show navigation arrows", "default": true },
     { "type": "checkbox", "id": "show_dots", "label": "Show pagination dots", "default": false },
     { "type": "checkbox", "id": "autoplay", "label": "Autoplay", "default": true },
-    { "type": "range", "id": "autoplay_speed", "label": "Autoplay speed (seconds)", "min": 3, "max": 10, "step": 1, "default": 5 }
+    { "type": "range", "id": "autoplay_speed", "label": "Autoplay speed (seconds)", "min": 3, "max": 10, "step": 1, "default": 5 },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": -40, "max": 120, "step": 4, "unit": "px", "default": 0 },
+    {
+      "type": "select",
+      "id": "mobile_spacing",
+      "label": "Spacing on mobile",
+      "options": [
+        { "value": "same", "label": "Same as desktop" },
+        { "value": "reduced", "label": "Half" },
+        { "value": "none", "label": "None" }
+      ],
+      "default": "same"
+    }
   ]
 }
 {% endschema %}
