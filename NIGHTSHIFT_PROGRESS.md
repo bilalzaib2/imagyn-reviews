@@ -4,9 +4,12 @@ Resume here. Every entry gives its evidence type: **unit** (mocked tests), **har
 (Playwright on fixtures), **Verve** (real admin or storefront) or **prod** (production logs and
 data).
 
-## Live state
+## Live state (updated after the 2026-12-17 deploy)
 
-- Railway `exemplary-clarity` / `imagyn-reviews`, deployment `2e842497` (commit `566e8d3`).
+- Railway `exemplary-clarity` / `imagyn-reviews`, deployment **`c1875846`** (commit **`11bdce5`**).
+  The previous deployment was `2e842497` (commit `566e8d3`).
+- Rollback for the code: redeploy commit `566e8d3` (`git push origin 566e8d3:main --force-with-lease`
+  needs owner approval). Alternatively, revert `11bdce5` and push.
 - `REDESIGN_SHOPS=*`.
 - Theme extension `imagyn-reviews-119`.
 - Rollback for the redesign: set `REDESIGN_SHOPS=verveonline.myshopify.com`.
@@ -86,21 +89,61 @@ data).
   `read_all_orders` (an owner decision: Shopify approval plus merchant re-consent).
 - **No Katranonline record was written.**
 
-## Pending
+## Deploy and verification (2026-12-17)
 
-- [ ] Deploy (one push), then verify on Verve:
-  - first click works;
-  - delete the coupon draft through the UI;
-  - hide the test question.
-- [ ] Monitor production logs after the deploy.
-- [ ] Canvas: test a Canvas duplicate of a Verve theme in preview, if one can be made without
-  publishing.
-- [ ] Owner decisions:
-  - `read_all_orders`;
-  - whether a Katranonline backfill runs once the merchant reinstalls (the merchant can run it
-    from the import page).
-- [ ] Larger widget, Brand Studio and onboarding programme: not started. It is out of scope for
-  tonight's verified changes.
+- **Gates before the push:**
+  - unit tests: 3,306 passed;
+  - Playwright: 518 passed;
+  - typecheck, lint and build clean;
+  - Prisma file-to-file diff empty (comment-only schema change).
+- **One push, `11bdce5` → `main`**, deployed as `c1875846`.
+  - Boot log: "No pending migrations to apply".
+  - Scheduler started.
+  - `REDESIGN_SHOPS=*` kept.
+- **Verve, real admin:**
+  - The first click on Reviews, about 5 s after navigation, opened the review straight away;
+    before the fix the same probe failed.
+  - Coupons: the "QA rollout test (delete)" draft was deleted through **Delete draft**. The
+    modal read "Delete this draft? … nothing exists in Shopify".
+  - Questions: the QA test question was hidden, with the reason "Other".
+- **Import verification on Verve:**
+  - Created a test order, **#1001**: Brown Ceramic Plate, payment pending (COD-style), new test
+    customer `imagyn-qa-verify@example.com`. Shopify sent its order confirmation to that
+    non-deliverable address.
+  - The production order query by email returned the order, and the matching rules selected it.
+    The no-order address got no match. (Read-only run inside the container.)
+  - The CSV upload itself could not be driven: the file input sits inside the cross-origin app
+    iframe.
+  - The database write path is covered by unit tests only.
+  - Order #1001 and its customer are left in place for a UI retest. Delete them when no longer
+    needed.
+- **Canvas:**
+  - Created an unpublished **"Copy of Dawn" (Canvas)**, theme 195030548779, using Duplicate in
+    Canvas. The live theme was not changed.
+  - The Canvas editor renders the product page **without** the Imagyn blocks, as Shopify
+    documents.
+  - Storefront preview of the copy is behind Verve's storefront password, which was not entered,
+    so storefront rendering in a Canvas theme is **unverified**.
+  - The copy is left for the owner to preview or delete.
+- **Production logs:** polled for about 10 minutes after the deploy.
+  - 0 error, exception or 5xx lines.
+  - Storefront traffic served for gracestoreofficial, purenutritiononline, qz1ykx-ak and
+    verveonline.
+  - `GET /app/reviews` was **no longer followed by a `.data` reload**.
+
+## Pending / owner decisions
+
+- [ ] **`read_all_orders`.** Needed to verify imports older than 60 days. It requires Shopify
+  approval and every merchant to re-consent.
+- [ ] **Katranonline.** The app currently has no session there, which suggests it was
+  uninstalled. Once the merchant opens the app, they can run Verify imported reviews; expect at
+  most about 16 matches.
+- [ ] **Canvas storefront check.** Enter Verve's storefront password yourself, or approve its
+  use, and preview theme 195030548779.
+- [ ] **Marketing site copy** (other repo): remove the shipping-policy requirement from the
+  certification wording.
+- [ ] **Larger programme, not started:** widget overhaul, Brand Studio inheritance, one-click
+  install and onboarding, premium video carousel.
 
 ## Canvas research (2026-12-17, primary sources)
 
