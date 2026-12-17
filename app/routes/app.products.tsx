@@ -36,6 +36,7 @@ import { ProductsScreen } from "../components/products/ProductsScreen";
 import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import shellStyles from "../styles/app.shell.module.css";
 import styles from "../styles/app.products.module.css";
+import { searchParamsForSearch } from "../components/ui/searchParamsForSearch";
 
 // Same page size as the Reviews list — see cursorPagination.shared.ts for the pagination
 // architecture this reuses wholesale.
@@ -258,18 +259,8 @@ function LegacyProductsPage() {
   // underlying router, so omitting it here is safe.
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParamsRef.current);
-      const trimmedSearch = searchInput.trim();
-
-      if (trimmedSearch) {
-        next.set("search", trimmedSearch);
-      } else {
-        next.delete("search");
-      }
-
-      next.delete("cursor");
-      next.delete("history");
-      setSearchParams(next);
+      const next = searchParamsForSearch(searchParamsRef.current, searchInput);
+      if (next) setSearchParams(next);
     }, 280);
 
     return () => window.clearTimeout(timeoutId);

@@ -85,9 +85,15 @@ vi.mock("../shopify.server", () => ({
 vi.mock("../db.server", () => ({
   default: {
     coupon: {
-      findFirst: vi.fn(async ({ where }: { where: { id: string; storeId: string } }) =>
-        coupons.find((c) => c.id === where.id && c.storeId === where.storeId) ?? null,
-      ),
+      findFirst: vi.fn(async ({ where }: { where: { id: string; storeId: string } }) => {
+        const coupon = coupons.find((c) => c.id === where.id && c.storeId === where.storeId);
+        return coupon
+          ? { ...coupon, _count: { redemptions: redemptions.filter((r) => r.couponId === coupon.id).length } }
+          : null;
+      }),
+      delete: vi.fn(async ({ where }: { where: { id: string } }) => {
+        coupons = coupons.filter((c) => c.id !== where.id);
+      }),
       update: vi.fn(async ({ where, data }: { where: { id: string }; data: Partial<FakeCoupon> }) => {
         const coupon = coupons.find((c) => c.id === where.id);
         if (!coupon) throw new Error("Coupon not found");
@@ -386,5 +392,31 @@ describe("pauseCoupon / endCoupon — real Shopify deactivation (Phase 5 regress
     const result = await couponsService.endCoupon("store_1", "shop.myshopify.com", "coupon_1");
     expect(result.status).toBe("ended");
     expect(graphqlMock.mock.calls[0][0]).toContain("DiscountCodeDeactivate");
+  });
+});
+
+describe("deleteDraftCoupon", () => {
+  it("deletes a campaign that never reached Shopify", async () => {
+    coupons.push(baseCoupon({ status: "draft", shopifyDiscountId: null }));
+    await couponsService.deleteDraftCoupon("store_1", "coupon_1");
+    expect(coupons).toHaveLength(0);
+  });
+
+  it("also deletes a never-activated draft that was ended", async () => {
+    coupons.push(baseCoupon({ status: "ended", shopifyDiscountId: null }));
+    await couponsService.deleteDraftCoupon("store_1", "coupon_1");
+    expect(coupons).toHaveLength(0);
+  });
+
+  it("refuses a campaign that was activated in Shopify, which can only be ended", async () => {
+    coupons.push(baseCoupon({ status: "ended", shopifyDiscountId: "gid://shopify/DiscountCodeNode/1" }));
+    await expect(couponsService.deleteDraftCoupon("store_1", "coupon_1")).rejects.toThrow(/only be ended/);
+    expect(coupons).toHaveLength(1);
+  });
+
+  it("refuses another store's campaign", async () => {
+    coupons.push(baseCoupon({ status: "draft", shopifyDiscountId: null }));
+    await expect(couponsService.deleteDraftCoupon("store_2", "coupon_1")).rejects.toThrow(/not found/);
+    expect(coupons).toHaveLength(1);
   });
 });

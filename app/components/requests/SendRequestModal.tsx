@@ -142,6 +142,10 @@ interface Props {
   customers: Array<{ name: string | null; email: string | null }>;
   delayOptions: Array<{ label: string; value: string }>;
   isMutating: boolean;
+  /** False until the merchant first opens the modal. It is always mounted (Polaris overlays
+   *  own their open state), and without this it fetched Shopify orders on every Requests page
+   *  load, for a picker nobody had opened. */
+  opened: boolean;
   csvResult?: CsvResult;
   onSubmit: (fields: Record<string, string | string[] | undefined>) => void;
 }
@@ -156,7 +160,7 @@ interface Props {
  * Customer Segment are now filters over the same real orders table, not a way around it. CSV is
  * its own already-understood trust model — merchant-supplied rows, never marked verified.
  */
-export function SendRequestModal({ id, products, customers, delayOptions, isMutating, csvResult, onSubmit }: Props) {
+export function SendRequestModal({ id, products, customers, delayOptions, isMutating, opened, csvResult, onSubmit }: Props) {
   const ordersFetcher = useFetcher<OrdersResponse>();
   const modal = useOverlay(id);
 
@@ -195,17 +199,18 @@ export function SendRequestModal({ id, products, customers, delayOptions, isMuta
     return `/app/requests/orders?${params.toString()}`;
   };
 
-  // Loads real orders once the tab is showing, debounced as the merchant types. Skipped while
-  // the picker is not visible, so switching to CSV never costs a Shopify Admin API call.
+  // Loads real orders once the modal has been opened on that tab, debounced as the merchant
+  // types. Skipped until then, and while the picker is not visible, so neither loading the
+  // Requests page nor switching to CSV costs a Shopify Admin API call.
   useEffect(() => {
-    if (!ordersTabActive) return;
+    if (!opened || !ordersTabActive) return;
     const timer = window.setTimeout(() => {
       cursorRef.current = null;
       ordersFetcher.load(buildOrdersUrl());
     }, 250);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ordersTabActive, search, filters]);
+  }, [opened, ordersTabActive, search, filters]);
 
   // Replaces the accumulated list on a fresh fetch, appends on a "Load more" one — cursorRef is
   // how those two cases are told apart.

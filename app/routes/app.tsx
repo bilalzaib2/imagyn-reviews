@@ -47,7 +47,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // degrade internally, and neither may delay or break a page load. This one is what gives a
   // merchant's emails their real logo without them uploading anything — see
   // shopBrandLogo.server.ts.
-  void ensureShopBrandLogo(admin, store).catch(() => {
+  void ensureShopBrandLogo({ ...store, domain: store.domain || session.shop }).catch(() => {
     // ensureShopBrandLogo already degrades internally; this guards the floating promise.
   });
 

@@ -74,6 +74,7 @@ import {
 } from "../services/cursorPagination.shared";
 import styles from "../styles/app.reviews.module.css";
 import shellStyles from "../styles/app.shell.module.css";
+import { searchParamsForSearch } from "../components/ui/searchParamsForSearch";
 
 type ActionData = {
   ok: boolean;
@@ -759,18 +760,8 @@ function LegacyReviewsPage() {
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParamsRef.current);
-      const trimmedSearch = searchInput.trim();
-
-      if (trimmedSearch) {
-        next.set("search", trimmedSearch);
-      } else {
-        next.delete("search");
-      }
-
-      next.delete("cursor");
-      next.delete("history");
-      setSearchParams(next);
+      const next = searchParamsForSearch(searchParamsRef.current, searchInput);
+      if (next) setSearchParams(next);
     }, 280);
 
     return () => window.clearTimeout(timeoutId);

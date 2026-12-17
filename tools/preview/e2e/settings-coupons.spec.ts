@@ -103,7 +103,23 @@ test.describe("ending a campaign", () => {
     const modal = page.locator("#coupons-end-modal");
     await expect(modal).toContainText("cannot be reactivated");
     await expect(modal).toContainText("use Pause instead");
-    await expect(modal.getByRole("button", { name: "Leave it running" })).toBeVisible();
+    await expect(modal.getByRole("button", { name: "Keep campaign" })).toBeVisible();
+  });
+
+  // A draft never reached Shopify, so there is nothing there to end: it offers Delete draft,
+  // and the prompt says so rather than talking about a campaign that is "running".
+  test("a draft is deleted rather than ended, and the prompt says why", async ({ page }) => {
+    await page.goto(COUPONS);
+    const row = page.getByRole("listitem").filter({ hasText: "Draft — spring campaign" });
+    await expect(row.getByRole("button", { name: "End" })).toHaveCount(0);
+    await row.getByRole("button", { name: "Delete draft" }).click();
+
+    const modal = page.locator("#coupons-end-modal");
+    await expect(modal).toHaveAttribute("heading", "Delete this draft?");
+    await expect(modal).toContainText("nothing exists in Shopify");
+    await expect(modal).not.toContainText("running");
+    await expect(modal.getByRole("button", { name: "Keep draft" })).toBeVisible();
+    await expect(modal.getByRole("button", { name: "Delete draft" })).toBeVisible();
   });
 
   // Pause is reversible, so it is deliberately not confirmed.

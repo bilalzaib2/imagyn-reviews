@@ -16,7 +16,8 @@
 //
 // WHAT DID NOT CHANGE
 //
-// Five intents — create, setStatus, issue, revokeRedemption, checkUsage — with the same field
+// Five intents — create, setStatus, issue, revokeRedemption, checkUsage — plus deleteDraft for a
+// campaign that never reached Shopify (it used to offer only "End"), with the same field
 // names, and the same honest handling of a usage check Shopify cannot answer: it is reported
 // as a failure rather than as "0 uses", which would be a fabricated fact about revenue.
 import { useEffect, useState } from "react";
@@ -125,7 +126,7 @@ export function CouponsScreen() {
     if (!endFetcher.data) return;
 
     if (endFetcher.data.ok) {
-      showToast(endFetcher.data.message || "Campaign ended.");
+      showToast(endFetcher.data.message || "Done.");
       endModal.hide();
       setEndTarget(null);
     } else {
@@ -146,12 +147,20 @@ export function CouponsScreen() {
     createFetcher.submit(formData, { method: "post" });
   };
 
+  // A campaign that never reached Shopify has nothing to switch off there, so the same prompt
+  // deletes it instead of ending it.
+  const targetIsDraft = endTarget !== null && !endTarget.shopifyDiscountId;
+
   const confirmEnd = () => {
     if (!endTarget) return;
     const formData = new FormData();
-    formData.set("intent", "setStatus");
     formData.set("id", endTarget.id);
-    formData.set("status", "ended");
+    if (targetIsDraft) {
+      formData.set("intent", "deleteDraft");
+    } else {
+      formData.set("intent", "setStatus");
+      formData.set("status", "ended");
+    }
     endFetcher.submit(formData, { method: "post" });
   };
 
@@ -303,22 +312,31 @@ export function CouponsScreen() {
         </div>
       </s-section>
 
-      {/* Ending is the one irreversible action here: it deactivates the real Shopify discount
-          and there is no path back to active. Pause is the reversible one, and is deliberately
-          left unconfirmed. */}
-      <s-modal id={END_MODAL} heading="End this campaign?">
-        <s-paragraph>
-          {endTarget
-            ? `“${endTarget.name}” is switched off in Shopify and cannot be reactivated. Any codes already issued from it stop working.`
-            : ""}
-        </s-paragraph>
-        <s-paragraph>To stop it for now and bring it back later, use Pause instead.</s-paragraph>
+      {/* Ending is the one irreversible action on a campaign that reached Shopify: it deactivates
+          the real discount and there is no path back to active. Pause is the reversible one, and
+          is deliberately left unconfirmed. A draft never reached Shopify, so it is deleted
+          instead, and the prompt says so. */}
+      <s-modal id={END_MODAL} heading={targetIsDraft ? "Delete this draft?" : "End this campaign?"}>
+        {targetIsDraft ? (
+          <s-paragraph>
+            {endTarget ? `“${endTarget.name}” was never activated, so nothing exists in Shopify. Deleting it removes it from this list.` : ""}
+          </s-paragraph>
+        ) : (
+          <>
+            <s-paragraph>
+              {endTarget
+                ? `“${endTarget.name}” is switched off in Shopify and cannot be reactivated. Any codes already issued from it stop working.`
+                : ""}
+            </s-paragraph>
+            <s-paragraph>To stop it for now and bring it back later, use Pause instead.</s-paragraph>
+          </>
+        )}
         <div className={styles.modalActions}>
           <s-button variant="secondary" onClick={() => endModal.hide()}>
-            Leave it running
+            {targetIsDraft ? "Keep draft" : "Keep campaign"}
           </s-button>
           <s-button variant="primary" tone="critical" {...(ending ? { disabled: true } : {})} onClick={confirmEnd}>
-            {ending ? "Ending…" : "End it for good"}
+            {targetIsDraft ? (ending ? "Deleting…" : "Delete draft") : ending ? "Ending…" : "End it for good"}
           </s-button>
         </div>
       </s-modal>
@@ -467,7 +485,17 @@ function CouponCard({
               Pause
             </s-button>
           ) : null}
-          {coupon.status !== "ended" ? (
+          {/* Never activated: nothing in Shopify to end, so it can simply be deleted. */}
+          {!coupon.shopifyDiscountId && coupon.issuedCount === 0 ? (
+            <s-button
+              variant="secondary"
+              tone="critical"
+              onClick={onRequestEnd}
+              {...(statusBusy ? { disabled: true } : {})}
+            >
+              Delete draft
+            </s-button>
+          ) : coupon.status !== "ended" ? (
             <s-button
               variant="secondary"
               tone="critical"

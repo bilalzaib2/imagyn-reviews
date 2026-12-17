@@ -242,3 +242,23 @@ test("the screen that shipped is untouched by all of this", async ({ page }) => 
 
   expect(problems, problems.join("\n")).toEqual([]);
 });
+
+// The first click after a page load used to do nothing. The debounced search effect ran on
+// mount and navigated to the URL the page was already on; the loader ran again and the table
+// swapped to skeleton rows for the round trip, so the click landed on a skeleton. Nothing should
+// navigate until the merchant changes the search.
+test("loading the queue does not reload it, so the first click opens a review", async ({ page }) => {
+  await page.goto(REVIEWS);
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
+  // Past the 280ms debounce that used to fire the navigation.
+  await page.waitForTimeout(800);
+
+  expect(await page.evaluate(() => (window as unknown as { __harnessLoaderRuns?: number }).__harnessLoaderRuns)).toBe(1);
+});
+
+test("loading Products does not reload it either", async ({ page }) => {
+  await page.goto("/?screen=products-next");
+  await page.waitForTimeout(800);
+
+  expect(await page.evaluate(() => (window as unknown as { __harnessLoaderRuns?: number }).__harnessLoaderRuns)).toBe(1);
+});

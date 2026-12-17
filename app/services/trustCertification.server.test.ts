@@ -197,13 +197,15 @@ describe("calculatePolicyPillar", () => {
     expect(result.detail).toContain("Refund policy not published");
   });
 
-  it("is not_met when the shipping policy is missing entirely", () => {
+  // Owner decision, 2026-12-17: the shipping policy is no longer a requirement. A store that
+  // states delivery terms elsewhere (common for cash-on-delivery stores) is not penalised.
+  it("is met with a real refund policy even when no shipping policy is published", () => {
     const result = calculatePolicyPillar({
-      refundPolicyBody: "Returns accepted within 30 days for a full refund.",
+      refundPolicyBody: "You may request a refund or exchange within 30 days of delivery if the item is unused and in its original packaging.",
       shippingPolicyBody: null,
     });
-    expect(result.status).toBe("not_met");
-    expect(result.detail).toContain("Shipping policy not published");
+    expect(result.status).toBe("met");
+    expect(result.detail).not.toMatch(/shipping/i);
   });
 
   it("is not_met when a policy exists but states no timeframe (not a simplistic exists-check)", () => {
@@ -223,7 +225,7 @@ describe("calculatePolicyPillar", () => {
     expect(result.status).toBe("not_met");
   });
 
-  it("is met when both policies state real terms and a timeframe", () => {
+  it("is met when the refund policy states real terms and a timeframe", () => {
     const result = calculatePolicyPillar({
       refundPolicyBody:
         "You may request a refund or exchange within 30 days of delivery if the item is unused and in its original packaging.",
@@ -322,10 +324,10 @@ describe("deriveOverallStatus", () => {
     expect(deriveOverallStatus(pillars({ paymentMethods: codPaymentPillar }), false, false)).toBe("certified");
   });
 
-  // 8. The Shipping & Refund Policy pillar stays fully independent of the payment pillar —
-  // a COD store with a genuinely missing/incomplete shipping policy must NOT be certified
-  // just because payment is now met.
-  it("8. Shipping policy can independently remain NOT MET even when payment is MET (COD store)", () => {
+  // 8. The Refund Policy pillar stays fully independent of the payment pillar — a COD store
+  // with a genuinely missing/incomplete refund policy must NOT be certified just because
+  // payment is now met.
+  it("8. Refund policy can independently remain NOT MET even when payment is MET (COD store)", () => {
     const codPaymentPillar = calculatePaymentMethodsPillar([["cod"]]);
     const result = deriveOverallStatus(pillars({ paymentMethods: codPaymentPillar, policy: notMet }), false, false);
     expect(result).toBe("not_certified");

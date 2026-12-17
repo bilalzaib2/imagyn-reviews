@@ -35,6 +35,27 @@ detail panel shows "Imported from Judge.me · source claimed verified purchase (
 IMAGYN-verified)" or the equivalent for `null`/`false`) but it is never rendered as, or near, the
 real `VerifiedBadge` component, and never contributes to any verified-review count.
 
+**Earning the mark after import (2026-12-17).** An imported review becomes Verified Buyer only
+through `app/services/importVerification.server.ts`, which checks it against the store's own
+Shopify orders. It needs all of the following:
+- the reviewer's email has an order in this store;
+- the order is neither cancelled nor voided;
+- the order was placed before the review was written, with one day of grace;
+- the order contains the reviewed product or a product grouped with it;
+- the order does not already verify another review of that product.
+
+Cash-on-delivery orders count like any other order. The run writes `verificationSource:
+"imported_verified"` and `verifiedOrderId`, and leaves `sourceVerified` untouched. It starts by
+itself after an import and can be re-run from Settings → Import reviews. It only reads reviews
+that are still unverified, and every write is guarded on `verifiedPurchase: false`, so running
+it again cannot double-verify anything.
+
+Its limit is the order history it can see. Shopify shows this app only the last 60 days of
+orders (`read_orders` without `read_all_orders`), so a review whose purchase is older stays
+unverified. The results screen reports how many reviews were affected. Seeing older orders would
+mean requesting `read_all_orders`, which is an owner decision because it needs Shopify's approval
+and every merchant would have to re-consent.
+
 **Explicitly prohibited, permanently:** displaying "Verified Buyer" on a storefront review, or
 counting a review toward Trust Certification's verified total, merely because
 `importSource` is set and the source claimed verification. If a future feature wants to let a

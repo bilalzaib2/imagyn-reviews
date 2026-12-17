@@ -339,6 +339,24 @@ export const couponsService = {
     return mapCoupon(updated);
   },
 
+  // Removes a campaign that never reached Shopify: no discount was ever created and no code
+  // was ever issued from it, so there is nothing anywhere else for this deletion to orphan.
+  // Anything that did reach Shopify can only be ended, which keeps its record.
+  async deleteDraftCoupon(storeId: string, id: string): Promise<void> {
+    const existing = await prisma.coupon.findFirst({
+      where: { id, storeId },
+      include: { _count: { select: { redemptions: true } } },
+    });
+    if (!existing) {
+      throw new Error("Coupon not found.");
+    }
+    if (existing.shopifyDiscountId || existing._count.redemptions > 0) {
+      throw new Error("This campaign was activated in Shopify, so it can only be ended, not deleted.");
+    }
+
+    await prisma.coupon.delete({ where: { id: existing.id } });
+  },
+
   // The one operation that talks to Shopify. Real duplicate/limit protection happens here,
   // before ever calling Shopify — the same check-then-create pattern
   // review-request.server.ts's createFromOrder already uses for its own duplicate

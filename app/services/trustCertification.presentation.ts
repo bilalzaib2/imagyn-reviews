@@ -69,7 +69,7 @@ export const OVERALL_STATUS_SUMMARY: Record<OverallStatus, string> = {
 export const SHOPPER_PILLAR_CRITERIA: Record<string, string> = {
   reviewPractices: `At least ${REVIEW_PRACTICES_THRESHOLD}% of verified reviews are published, once ${MIN_VERIFIED_REVIEWS} or more are collected`,
   paymentMethods: "Real orders complete through the store's checkout, Cash on Delivery included",
-  policy: "Shipping and refund policies state real terms and a timeframe",
+  policy: "The refund policy states real terms and a timeframe",
   storeHistory: `The store has been active for ${MIN_STORE_AGE_DAYS} days or more`,
 };
 
@@ -126,10 +126,10 @@ export function buildPillarViews(trust: TrustCertificationSnapshot, storeDomain:
     },
     {
       key: "policy",
-      title: "Clear shipping and refund policies",
+      title: "Clear refund policy",
       status: policy.status,
       detail: policy.detail ?? "Waiting on policy data.",
-      actionLabel: policy.status !== "met" && legalPolicyHref ? "Edit shipping & refund policy" : undefined,
+      actionLabel: policy.status !== "met" && legalPolicyHref ? "Edit refund policy" : undefined,
       actionHref: policy.status !== "met" ? legalPolicyHref : undefined,
       external: true,
     },

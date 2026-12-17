@@ -42,6 +42,7 @@ import {
 } from "../../services/importers/types";
 import type { ImportResult } from "../../services/reviewImportExport.server";
 import styles from "../../styles/app.import.next.module.css";
+import { ImportVerificationSection } from "./ImportVerificationSection";
 
 const UNDO_MODAL = "import-undo-modal";
 
@@ -60,6 +61,7 @@ type ImportBatch = {
 export interface ImportScreenData {
   sources: Array<{ value: ImportSource; label: string; available: boolean }>;
   batches: ImportBatch[];
+  unverifiedImported: number;
 }
 
 type ImportActionData =
@@ -137,7 +139,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export function ImportScreen() {
-  const { sources, batches } = useLoaderData() as ImportScreenData;
+  const { sources, batches, unverifiedImported } = useLoaderData() as ImportScreenData;
 
   const detectFetcher = useFetcher<ImportActionData>();
   const previewFetcher = useFetcher<ImportActionData>();
@@ -565,6 +567,13 @@ export function ImportScreen() {
           </div>
         </s-section>
       ) : null}
+
+      {/* Imported reviews start unverified; this checks them against the store's orders, and
+          starts by itself once an import completes. */}
+      <ImportVerificationSection
+        unverifiedImported={unverifiedImported}
+        autoStartKey={importResult && importResult.expectedImportedCount > 0 ? String(importResult.importBatchId ?? importResult.expectedImportedCount) : null}
+      />
 
       {/* ------------------------------------------------------------- History */}
       <s-section heading="Past imports">

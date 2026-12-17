@@ -26,6 +26,7 @@ import {
   type ImportResult,
 } from "../services/reviewImportExport.server";
 import { ImportScreen } from "../components/settings/ImportScreen";
+import { countUnverifiedImportedReviews, verifyImportedReviews, type ImportVerificationProgress } from "../services/importVerification.server";
 import { useRedesignEnabled } from "../components/ui/useRedesignEnabled";
 import styles from "../styles/app.import.module.css";
 import managementStyles from "../styles/app.management.module.css";
@@ -84,20 +85,23 @@ type ImportBatchSummary = Awaited<ReturnType<typeof listImportBatches>>[number];
 type LoaderData = {
   sources: typeof IMPORT_SOURCES;
   batches: ImportBatchSummary[];
+  /** Imported reviews with an email, not yet verified against an order. */
+  unverifiedImported: number;
 };
 
 type ActionData =
   | { ok: true; intent: "detect"; detection: ColumnDetectionResult }
   | { ok: true; intent: "preview" | "import"; result: ImportResult }
   | { ok: true; intent: "undo"; message: string }
+  | { ok: true; intent: "verifyImported"; progress: ImportVerificationProgress }
   | { ok: false; intent: string; error: string };
 
 export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderData> => {
   const { session } = await authenticateAdminDeduped(request);
   const store = await getOrCreateStore(session.shop);
-  const batches = await listImportBatches(store.id, 20);
+  const [batches, unverifiedImported] = await Promise.all([listImportBatches(store.id, 20), countUnverifiedImportedReviews(store.id)]);
 
-  return { sources: IMPORT_SOURCES, batches };
+  return { sources: IMPORT_SOURCES, batches, unverifiedImported };
 };
 
 export const action = async ({ request }: ActionFunctionArgs): Promise<ActionData> => {
@@ -140,6 +144,14 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
 
       const result = await importReviews(store.id, source, fileContent, admin, intent === "preview", filename, overrides, publicationMode);
       return { ok: true, intent, result };
+    }
+
+    // One chunk of reviewer emails per request; the screen posts the returned cursor back
+    // until it is null. See importVerification.server.ts for the evidence rules.
+    if (intent === "verifyImported") {
+      const cursor = String(formData.get("cursor") || "") || null;
+      const progress = await verifyImportedReviews(admin, store.id, { cursor });
+      return { ok: true, intent: "verifyImported", progress };
     }
 
     if (intent === "undo") {

@@ -31,6 +31,7 @@ describe("every coupon operation is reachable", () => {
     ["listRedemptions", "seeing which codes went out"],
     ["revokeRedemption", "withdrawing a code already issued"],
     ["checkRedemptionUsage", "asking Shopify whether a code was actually used"],
+    ["deleteDraftCoupon", "deleting a draft that never reached Shopify"],
   ])("%s is wired to the UI (%s)", (method) => {
     expect(ROUTE).toContain(`couponsService.${method}(`);
   });

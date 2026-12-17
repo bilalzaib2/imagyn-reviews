@@ -211,7 +211,7 @@ ${styles}
             ? Object.keys(FIXTURE.criteria).map(function (key, index) {
                 return {
                   key: key,
-                  title: ["Transparent review practices", "Real completed orders", "Clear shipping and refund policies", "Established store"][index],
+                  title: ["Transparent review practices", "Real completed orders", "Clear refund policy", "Established store"][index],
                   status: "met",
                   statusLabel: "Met",
                   criterion: FIXTURE.criteria[key],

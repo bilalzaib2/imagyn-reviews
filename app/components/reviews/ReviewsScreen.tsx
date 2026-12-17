@@ -51,6 +51,7 @@ import {
 } from "../../services/cursorPagination.shared";
 import styles from "../../styles/app.reviews.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
+import { searchParamsForSearch } from "../ui/searchParamsForSearch";
 
 const HIDE_MODAL = "reviews-hide-modal";
 const DELETE_MODAL = "reviews-delete-modal";
@@ -248,13 +249,8 @@ export function ReviewsScreen() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParamsRef.current);
-      const trimmed = searchInput.trim();
-      if (trimmed) next.set("search", trimmed);
-      else next.delete("search");
-      next.delete("cursor");
-      next.delete("history");
-      setSearchParams(next);
+      const next = searchParamsForSearch(searchParamsRef.current, searchInput);
+      if (next) setSearchParams(next);
     }, 280);
 
     return () => window.clearTimeout(timer);

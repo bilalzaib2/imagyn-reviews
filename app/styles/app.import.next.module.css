@@ -523,3 +523,28 @@
     gap: var(--space-1);
   }
 }
+
+/* ------------------------------------------------------------------ Order verification */
+
+.verifyResult {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.verifyList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.verifyList strong {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}

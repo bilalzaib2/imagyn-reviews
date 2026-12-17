@@ -146,7 +146,6 @@ const TIMEFRAME_PATTERN = /\b\d+\s*(day|days|business day|business days|week|wee
 // never matches inside "Refunds"/"Returns" since there's no boundary between "d"/"n" and a
 // trailing "s". Caught by this file's own regression test.
 const REFUND_KEYWORD_PATTERN = /\b(refunds?|returns?|exchanges?)\b/i;
-const SHIPPING_KEYWORD_PATTERN = /\b(ships?|shipping|delivers?|delivery|deliveries)\b/i;
 const MIN_POLICY_BODY_LENGTH = 80; // strips out a placeholder one-liner, not a real policy
 
 function stripHtml(body: string): string {
@@ -162,13 +161,20 @@ function isMeaningfulPolicy(body: string | null | undefined, keywordPattern: Reg
   return { ok: true, reason: "" };
 }
 
-// Pillar 3 — Transparent Shipping & Refund Policy. Requires shop.shopPolicies, which requires
+// Pillar 3 — Transparent Refund Policy. Requires shop.shopPolicies, which requires
 // the `read_legal_policies` Admin API scope — confirmed via live GraphQL introspection against
 // this app's real, currently-granted scopes that the field is ACCESS_DENIED without it. Until
 // that scope is added and merchants re-consent, this pillar is honestly "needs_permission",
 // never silently skipped or assumed passing. Once readable, a policy only counts as meaningful
 // if it actually states a timeframe — "policy exists" alone is explicitly not sufficient
 // (matches the requirement to not use a simplistic exists-check).
+//
+// The shipping policy is deliberately not part of it (owner decision, 2026-12-17). Many
+// legitimate stores — cash-on-delivery stores in particular — state delivery terms at checkout
+// or on a contact page rather than in Shopify's shipping-policy field, and certification is about
+// review authenticity and honest selling, not about which policy page a store filled in. The
+// refund policy stays: it is the buyer's recourse. shippingPolicyBody is still fetched and
+// passed in, and ignored here.
 export function calculatePolicyPillar(
   policies: { refundPolicyBody: string | null; shippingPolicyBody: string | null } | null,
 ): PolicyResult {
@@ -177,17 +183,12 @@ export function calculatePolicyPillar(
   }
 
   const refund = isMeaningfulPolicy(policies.refundPolicyBody, REFUND_KEYWORD_PATTERN);
-  const shipping = isMeaningfulPolicy(policies.shippingPolicyBody, SHIPPING_KEYWORD_PATTERN);
 
-  if (refund.ok && shipping.ok) {
-    return { status: "met", detail: "Both refund and shipping policies state real terms and a timeframe." };
+  if (refund.ok) {
+    return { status: "met", detail: "The refund policy states real terms and a timeframe." };
   }
 
-  const problems: string[] = [];
-  if (!refund.ok) problems.push(`Refund policy ${refund.reason}`);
-  if (!shipping.ok) problems.push(`Shipping policy ${shipping.reason}`);
-
-  return { status: "not_met", detail: problems.join("; ") + "." };
+  return { status: "not_met", detail: `Refund policy ${refund.reason}.` };
 }
 
 export interface StoreHistoryResult {
@@ -834,7 +835,7 @@ function formatNoticeDate(date: Date): string {
 const PILLAR_NAMES: Record<keyof TrustPillars, string> = {
   reviewPractices: "Transparent review practices",
   paymentMethods: "Real completed orders",
-  policy: "Clear shipping and refund policies",
+  policy: "Clear refund policy",
   storeHistory: "Established store",
 };
 

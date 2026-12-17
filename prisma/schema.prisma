@@ -551,15 +551,17 @@ model Review {
   ///   order_backed      submitted from a review request created for a real Shopify order
   ///   email_confirmed   a storefront review whose author confirmed their email address, and
   ///                     that address has an order containing this product
-  ///   imported_verified reserved: an imported review matched to a Shopify order. Not
-  ///                     assigned by any code path yet; imports remain unverified.
+  ///   imported_verified an imported review whose reviewer email has an uncancelled order in
+  ///                     this store, placed before the review, for the product
+  ///                     (importVerification.server.ts, from 2026-12-17)
   ///   manually_verified reserved: never assigned by the app. Merchants cannot verify reviews.
   ///   legacy_seeded     marked verified before evidence was recorded (seeded data, or the
   ///                     admin checkbox that existed until 2026-12-12). Preserved as-is.
   /// Null on a review that is not verified, and on verified reviews until the backfill
   /// (scripts/backfill-verification-source.mjs) labels them.
   verificationSource String?
-  /// The Shopify order (legacy numeric id) behind an order_backed or email_confirmed review.
+  /// The Shopify order (legacy numeric id) behind an order_backed, email_confirmed or
+  /// imported_verified review.
   verifiedOrderId    String?
   verifiedAt         DateTime?
   /// When a storefront reviewer confirmed their email address from the confirmation email.

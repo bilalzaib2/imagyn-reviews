@@ -44,6 +44,7 @@ import {
 } from "../../services/cursorPagination.shared";
 import styles from "../../styles/app.products.next.module.css";
 import { appContextSearch } from "../ui/appContextSearch";
+import { searchParamsForSearch } from "../ui/searchParamsForSearch";
 
 /** Matches app.products.tsx's PRODUCTS_PAGE_SIZE. Imported rather than restated would be
  *  better, but the route imports this module, so the constant would be a cycle. The page-count
@@ -141,13 +142,8 @@ export function ProductsScreen() {
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParamsRef.current);
-      const trimmed = searchInput.trim();
-      if (trimmed) next.set("search", trimmed);
-      else next.delete("search");
-      next.delete("cursor");
-      next.delete("history");
-      setSearchParams(next);
+      const next = searchParamsForSearch(searchParamsRef.current, searchInput);
+      if (next) setSearchParams(next);
     }, 280);
 
     return () => window.clearTimeout(timeoutId);

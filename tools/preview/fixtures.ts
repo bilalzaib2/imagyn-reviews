@@ -989,7 +989,18 @@ export function settingsImportLoaderData({ empty = false } = {}) {
             updatedAt: new Date("2026-11-03").toISOString(),
           },
         ],
+    // Imported reviews not yet checked against orders; zero on an empty store.
+    unverifiedImported: empty ? 0 : 172,
   };
+}
+
+/** One chunk of the import page's order verification, as the action returns it. */
+export function importVerificationProgress(cursor: string | null) {
+  // Two chunks, so the screen's cursor loop is exercised: the first returns a cursor, the
+  // second finishes.
+  return cursor
+    ? { totalEmails: 1, emailsChecked: 1, reviewsChecked: 2, verified: 1, noMatchingOrder: 1, beyondOrderWindow: 1, orderAlreadyUsed: 0, lookupFailed: 0, nextCursor: null }
+    : { totalEmails: 3, emailsChecked: 2, reviewsChecked: 3, verified: 2, noMatchingOrder: 1, beyondOrderWindow: 0, orderAlreadyUsed: 0, lookupFailed: 0, nextCursor: "b@example.com" };
 }
 
 // ---------------------------------------------------------------------------------------------

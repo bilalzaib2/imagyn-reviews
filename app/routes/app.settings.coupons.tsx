@@ -144,6 +144,12 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
       return { ok: false, error: "Invalid status." };
     }
 
+    if (intent === "deleteDraft") {
+      const id = String(formData.get("id") || "");
+      await couponsService.deleteDraftCoupon(store.id, id);
+      return { ok: true, message: "Draft deleted." };
+    }
+
     if (intent === "issue") {
       const id = String(formData.get("id") || "");
       const email = String(formData.get("customerEmail") || "").trim();

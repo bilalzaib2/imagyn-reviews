@@ -89,7 +89,18 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
     csvResult?: CsvResult;
   }>();
 
-  const sendModal = useOverlay("requests-send-modal");
+  const sendOverlay = useOverlay("requests-send-modal");
+  const [sendOpened, setSendOpened] = useState(false);
+  const sendModal = useMemo(
+    () => ({
+      show: () => {
+        setSendOpened(true);
+        sendOverlay.show();
+      },
+      hide: sendOverlay.hide,
+    }),
+    [sendOverlay],
+  );
   const confirmModal = useOverlay("requests-confirm-modal");
   // The edit form is drawn by the detail panel, but the result of submitting it arrives here.
   // Without this the modal stayed open over its own success banner after a save, and the
@@ -630,6 +641,7 @@ export function RequestsScreen({ data }: { data: RequestsScreenData }) {
         customers={customers}
         delayOptions={DELAY_OPTIONS}
         isMutating={isMutating}
+        opened={sendOpened}
         csvResult={fetcher.data?.csvResult}
         onSubmit={submitAction}
       />

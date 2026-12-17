@@ -6,7 +6,6 @@
 //     though Shopify is a trusted source. "Trusted" is not "skip validation".
 //  2. A Shopify API failure must degrade to the stored value and never break a page load — the
 //     sync is fire-and-forget from app.tsx's loader, which every /app/* screen goes through.
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const setShopBrandLogo = vi.fn(async (id: string, url: string | null, syncedAt: Date) => ({ id, url, syncedAt }));
@@ -21,13 +20,8 @@ const {
   isUsableLogoUrl,
   SHOP_BRAND_LOGO_AVAILABLE,
   SHOP_BRAND_LOGO_TTL_MS,
+  StorefrontLockedError,
 } = await import("./shopBrandLogo.server");
-
-function admin(payload: unknown) {
-  return {
-    graphql: vi.fn(async () => ({ json: async () => payload })),
-  } as unknown as Parameters<typeof fetchShopBrandLogo>[0];
-}
 
 const NOW = new Date("2026-11-05T12:00:00Z");
 
@@ -77,101 +71,101 @@ describe("isUsableLogoUrl — this value becomes an email img src", () => {
   });
 });
 
-// VERIFIED 2026-11-08: the Admin GraphQL API's Shop object has no `brand` field. It exists on
-// the STOREFRONT API only. Both halves of the Admin field list were read and `brand` is absent;
-// the Storefront Shop page lists it as "The shop's branding configuration".
-//
-// So this module can no longer parse a brand response, because one can never arrive. What used
-// to be tested here — primary logo, square-logo fallback, malformed payloads — was a parser for
-// a reply Shopify has no field to produce. Those tests passed for three days against a mocked
-// response while the real call returned an error every time, for every merchant.
-//
-// What is pinned now is the honest contract, plus the thing that actually matters: the logo
-// chain still ends somewhere sensible.
-describe("the Shopify brand logo source is unavailable, and says so", () => {
-  it("reports itself unavailable", () => {
-    expect(SHOP_BRAND_LOGO_AVAILABLE).toBe(false);
+// The logo comes from the STOREFRONT API's shop.brand, read tokenless (verified live
+// 2026-12-17: a published store answers it with no token; a store behind its launch password
+// answers "Online Store channel is locked"). The Admin API has no brand field at all.
+function storefront(body: unknown) {
+  return vi.fn(async () => new Response(JSON.stringify(body))) as unknown as typeof fetch;
+}
+
+const STORE = { id: "store_1", domain: "shop.myshopify.com", shopBrandLogoUrl: null, shopBrandLogoSyncedAt: null };
+
+describe("fetchShopBrandLogo — Shopify's brand settings, read from the Storefront API", () => {
+  it("is available", () => {
+    expect(SHOP_BRAND_LOGO_AVAILABLE).toBe(true);
   });
 
-  it("returns null without asking Shopify anything", async () => {
-    const api = admin({ data: { shop: { brand: { logo: { image: { url: "https://cdn.shopify.com/x.png" } } } } } });
+  it("asks the store's own Storefront endpoint, with no token", async () => {
+    const fetchImpl = storefront({ data: { shop: { brand: { logo: { image: { url: "https://cdn.shopify.com/logo.png" } } } } } });
 
-    expect(await fetchShopBrandLogo(api)).toBeNull();
-    // The point of the change: no doomed round trip on every app load.
-    expect((api as unknown as { graphql: { mock: { calls: unknown[] } } }).graphql.mock.calls).toHaveLength(0);
+    expect(await fetchShopBrandLogo("shop.myshopify.com", fetchImpl)).toBe("https://cdn.shopify.com/logo.png");
+    const [url, init] = (fetchImpl as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0];
+    expect(url).toMatch(/^https:\/\/shop\.myshopify\.com\/api\/\d{4}-\d{2}\/graphql\.json$/);
+    expect(JSON.stringify(init.headers)).not.toMatch(/Access-Token/i);
   });
 
-  it("sends no query, so there is no non-existent field left to request", () => {
-    // Comments are stripped first: the module's own note quotes the dead query at length to
-    // explain why it is gone, and that explanation is the opposite of a breach.
-    const code = readFileSync("app/services/shopBrandLogo.server.ts", "utf8")
-      .split("\n")
-      .filter((line) => {
-        const trimmed = line.trim();
-        return trimmed && !trimmed.startsWith("//") && !trimmed.startsWith("*") && !trimmed.startsWith("/*");
-      })
-      .join("\n");
+  it("falls back to the square logo, and to null when the store set neither", async () => {
+    expect(
+      await fetchShopBrandLogo("shop.myshopify.com", storefront({ data: { shop: { brand: { logo: null, squareLogo: { image: { url: "https://cdn.shopify.com/sq.png" } } } } } })),
+    ).toBe("https://cdn.shopify.com/sq.png");
+    expect(await fetchShopBrandLogo("shop.myshopify.com", storefront({ data: { shop: { brand: { logo: null, squareLogo: null } } } }))).toBeNull();
+  });
 
-    expect(code).not.toMatch(/#graphql/);
-    expect(code).not.toMatch(/brand\s*\{/);
+  it("never returns a URL that is not a usable image src", async () => {
+    expect(await fetchShopBrandLogo("shop.myshopify.com", storefront({ data: { shop: { brand: { logo: { image: { url: "javascript:alert(1)" } } } } } }))).toBeNull();
+  });
+
+  it("tells a password-locked store apart from one with no logo", async () => {
+    await expect(
+      fetchShopBrandLogo("shop.myshopify.com", storefront({ errors: [{ message: "Online Store channel is locked." }] })),
+    ).rejects.toBeInstanceOf(StorefrontLockedError);
   });
 });
 
-describe("ensureShopBrandLogo while the source is unavailable", () => {
-  it("does no network call and no write", async () => {
-    const api = admin({});
-    const result = await ensureShopBrandLogo(api, {
-      id: "store_1",
-      shopBrandLogoUrl: null,
-      shopBrandLogoSyncedAt: null,
-    });
+describe("ensureShopBrandLogo", () => {
+  it("fetches and stores the logo when nothing fresh is cached", async () => {
+    const result = await ensureShopBrandLogo(STORE, NOW, storefront({ data: { shop: { brand: { logo: { image: { url: "https://cdn.shopify.com/logo.png" } } } } } }));
 
-    expect(result).toBeNull();
-    expect((api as unknown as { graphql: { mock: { calls: unknown[] } } }).graphql.mock.calls).toHaveLength(0);
+    expect(result).toBe("https://cdn.shopify.com/logo.png");
+    expect(setShopBrandLogo).toHaveBeenCalledWith("store_1", "https://cdn.shopify.com/logo.png", NOW);
   });
 
-  it("still returns a logo a previous version cached", async () => {
-    // Removing the broken fetch must not throw away a value already in the column.
-    const result = await ensureShopBrandLogo(admin({}), {
-      id: "store_1",
-      shopBrandLogoUrl: "https://cdn.shopify.com/cached.png",
-      shopBrandLogoSyncedAt: new Date("2026-11-05T00:00:00Z"),
-    });
+  it("uses a fresh cached value without asking Shopify", async () => {
+    const fetchImpl = storefront({});
+    const result = await ensureShopBrandLogo(
+      { ...STORE, shopBrandLogoUrl: "https://cdn.shopify.com/cached.png", shopBrandLogoSyncedAt: new Date(NOW.getTime() - 1000) },
+      NOW,
+      fetchImpl,
+    );
 
     expect(result).toBe("https://cdn.shopify.com/cached.png");
+    expect((fetchImpl as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(0);
+  });
+
+  it("keeps a cached logo for a locked store, and waits a day before asking again", async () => {
+    const result = await ensureShopBrandLogo(
+      { ...STORE, shopBrandLogoUrl: "https://cdn.shopify.com/cached.png", shopBrandLogoSyncedAt: null },
+      NOW,
+      storefront({ errors: [{ message: "Online Store channel is locked." }] }),
+    );
+
+    expect(result).toBe("https://cdn.shopify.com/cached.png");
+    expect(setShopBrandLogo).toHaveBeenCalledWith("store_1", "https://cdn.shopify.com/cached.png", NOW);
   });
 
   it("ignores a cached value that is not a usable image src", async () => {
-    const result = await ensureShopBrandLogo(admin({}), {
-      id: "store_1",
-      shopBrandLogoUrl: "javascript:alert(1)",
-      shopBrandLogoSyncedAt: new Date("2026-11-05T00:00:00Z"),
-    });
+    const result = await ensureShopBrandLogo(
+      { ...STORE, shopBrandLogoUrl: "javascript:alert(1)", shopBrandLogoSyncedAt: new Date(NOW.getTime() - 1000) },
+      NOW,
+      storefront({}),
+    );
 
     expect(result).toBeNull();
   });
 });
 
 describe("ensureShopBrandLogo — failure posture", () => {
-  function failingAdmin() {
-    return {
-      graphql: vi.fn(async () => {
-        throw new Error("Shopify is throttling");
-      }),
-    } as unknown as Parameters<typeof fetchShopBrandLogo>[0];
-  }
+  const failing = vi.fn(async () => {
+    throw new Error("network down");
+  }) as unknown as typeof fetch;
 
   // The sync runs on every /app/* page load. A Shopify hiccup must never surface to the
   // merchant — an email with a text header beats an app that will not open.
   it("never throws, and degrades to the stored value", async () => {
     const url = await ensureShopBrandLogo(
-      failingAdmin(),
-      {
-        id: "store_1",
-        shopBrandLogoUrl: "https://cdn.shopify.com/cached.png",
-        shopBrandLogoSyncedAt: new Date(NOW.getTime() - SHOP_BRAND_LOGO_TTL_MS - 1),
-      },
+      { ...STORE, shopBrandLogoUrl: "https://cdn.shopify.com/cached.png", shopBrandLogoSyncedAt: new Date(NOW.getTime() - SHOP_BRAND_LOGO_TTL_MS - 1) },
       NOW,
+      failing,
     );
 
     expect(url).toBe("https://cdn.shopify.com/cached.png");
@@ -179,19 +173,8 @@ describe("ensureShopBrandLogo — failure posture", () => {
 
   // Deliberately not persisted on failure, so the next load retries instead of waiting a day.
   it("does not persist anything on a transient failure", async () => {
-    await ensureShopBrandLogo(
-      failingAdmin(),
-      { id: "store_1", shopBrandLogoUrl: null, shopBrandLogoSyncedAt: null },
-      NOW,
-    );
+    await ensureShopBrandLogo(STORE, NOW, failing);
 
     expect(setShopBrandLogo).not.toHaveBeenCalled();
   });
 });
-
-// Whether the Admin API exposes shop.brand at all is unverified against a live shop as of
-// 2026-11-08 — the documentation places Brand on the STOREFRONT API. If it is absent here,
-// every call returns null, which looks exactly like a merchant who never set a logo, and the
-// feature would appear to work while doing nothing forever.
-//
-// These pin the distinction so the first real install answers the question in one grep.

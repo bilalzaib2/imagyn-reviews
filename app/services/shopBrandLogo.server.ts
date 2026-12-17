@@ -30,41 +30,24 @@
 // must be persisted to be usable there. Unlike isDevelopmentStore, which never changes, a
 // merchant can replace their logo at any time, so a stored copy goes stale and is re-synced on
 // an authenticated page load once older than the TTL.
-import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { setShopBrandLogo } from "./store.server";
 
 /** How long a synced brand logo is trusted before being re-fetched. Matches the contact-email
  *  TTL — both are merchant-editable Shopify settings with the same staleness profile. */
 export const SHOP_BRAND_LOGO_TTL_MS = 24 * 60 * 60 * 1000;
 
-// WHY THERE IS NO QUERY HERE ANY MORE — VERIFIED 2026-11-08
+// WHERE THE LOGO COMES FROM — VERIFIED 2026-12-17
 //
-// This module used to send `{ shop { brand { logo { image { url } } ... } } }` to the ADMIN
-// GraphQL API. That field does not exist there.
+// Shopify's ADMIN GraphQL API has no `shop.brand` field (checked 2026-11-08, which is why this
+// sync was switched off). The STOREFRONT API has it, and Shopify serves it without any access
+// token at all — tokenless Storefront access — so reading it needs no new scope and no
+// re-authorization. Checked live: a published store answers `shop { brand { logo } }`; a store
+// still behind its launch password answers "Online Store channel is locked", which is treated
+// as "nothing to read yet", never as "the merchant removed their logo".
 //
-//   Admin API      shopify.dev/docs/api/admin-graphql/latest/objects/Shop  — no `brand` field
-//                  (both halves of the field list read; `brand` would sort near the top).
-//   Storefront API shopify.dev/docs/api/storefront/latest/objects/Shop     — HAS `brand`,
-//                  "The shop's branding configuration", typed Brand (logo, squareLogo,
-//                  colors, coverImage).
-//
-// So every call errored and returned null, for every merchant, since the feature shipped on
-// 2026-11-05 — and null is exactly what "this merchant has no logo" looks like, so nothing
-// ever surfaced it. It also meant a doomed GraphQL round trip on every single app load, since
-// app.tsx calls this fire-and-forget on each request.
-//
-// WHAT WOULD RE-ENABLE IT
-//
-// The Storefront API, reached with a storefront access token (Admin's
-// `storefrontAccessTokenCreate`) plus unauthenticated read scopes. That is a new scope, which
-// forces every existing merchant to re-authorize — an owner decision, not a quiet change. Or
-// the Admin `CheckoutBranding` object, which needs `read_checkout_branding_settings` AND a
-// Plus or Development store plan, so it cannot serve ordinary merchants.
-//
-// Until one of those is chosen, tier 3 of the logo chain below is simply unavailable, and the
-// honest behaviour is to say so once rather than to keep asking Shopify a question it has no
-// field to answer. The merchant-facing experience is unchanged in practice: tiers 1, 2 and 4
-// are what has actually been serving every store all along.
+// The logo is the one merchants set in Settings → Brand. A logo uploaded only to a theme's
+// header lives in the theme's settings, which this app cannot read without read_themes; such a
+// store keeps the text header until it uploads a logo in Email Studio.
 
 /**
  * Validates a URL for use as an email `<img src>`.
@@ -91,20 +74,53 @@ export function isUsableLogoUrl(value: string | null | undefined): value is stri
   return parsed.protocol === "https:" && !/["'<>\s]/.test(trimmed);
 }
 
+const STOREFRONT_API_VERSION = "2026-10";
+
+const BRAND_LOGO_QUERY = `#graphql
+  query ShopBrandLogo {
+    shop {
+      brand {
+        logo { image { url } }
+        squareLogo { image { url } }
+      }
+    }
+  }`;
+
+type BrandLogoResponse = {
+  data?: { shop?: { brand?: { logo?: { image?: { url?: string } | null } | null; squareLogo?: { image?: { url?: string } | null } | null } | null } };
+  errors?: Array<{ message?: string }>;
+};
+
+/** The store is still behind its launch password, so its storefront answers nothing yet. */
+export class StorefrontLockedError extends Error {}
+
 /**
- * Always null: Shopify's Admin API has no `shop.brand` field to read (see the note above).
+ * The store's brand logo from Shopify (Settings → Brand), or null when it has none.
  *
- * Kept as the single named seam for this capability rather than deleted, so that if the
- * Storefront path is ever authorized there is one obvious place to implement it and one
- * obvious place already covered by tests. `admin` stays in the signature for the same reason.
+ * Throws when Shopify could not be asked, including StorefrontLockedError for a store still
+ * behind its password, so the caller can tell "no logo" from "could not find out".
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the seam is deliberate, see above
-export async function fetchShopBrandLogo(_admin: AdminApiContext): Promise<string | null> {
-  return null;
+export async function fetchShopBrandLogo(shopDomain: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const response = await fetchImpl(`https://${shopDomain}/api/${STOREFRONT_API_VERSION}/graphql.json`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query: BRAND_LOGO_QUERY }),
+  });
+  const body = (await response.json()) as BrandLogoResponse;
+
+  if (body.errors?.length) {
+    const message = body.errors.map((error) => error.message ?? "").join(" ");
+    if (/locked/i.test(message)) throw new StorefrontLockedError(message);
+    throw new Error(message || "Shopify returned an error for the brand logo.");
+  }
+
+  const brand = body.data?.shop?.brand;
+  const url = brand?.logo?.image?.url ?? brand?.squareLogo?.image?.url ?? null;
+  return isUsableLogoUrl(url) ? url : null;
 }
 
-/** Whether a Shopify-sourced brand logo can be read at all on the current scopes. */
-export const SHOP_BRAND_LOGO_AVAILABLE = false;
+/** Whether a Shopify-sourced brand logo can be read at all. */
+export const SHOP_BRAND_LOGO_AVAILABLE = true;
 
 /**
  * Ensures the store's cached brand logo is present and fresh, returning the usable value.
@@ -115,32 +131,32 @@ export const SHOP_BRAND_LOGO_AVAILABLE = false;
  * because Shopify was throttling.
  */
 export async function ensureShopBrandLogo(
-  admin: AdminApiContext,
-  store: { id: string; shopBrandLogoUrl: string | null; shopBrandLogoSyncedAt: Date | null },
+  store: { id: string; domain: string | null; shopBrandLogoUrl: string | null; shopBrandLogoSyncedAt: Date | null },
   now: Date = new Date(),
+  fetchImpl: typeof fetch = fetch,
 ): Promise<string | null> {
-  // Nothing to sync from while the source is unavailable. Returning the stored value keeps
-  // any logo a previous version cached, and skips both the network call and the write — this
-  // runs on every app load, so "do nothing" has to actually do nothing.
-  if (!SHOP_BRAND_LOGO_AVAILABLE) {
-    return isUsableLogoUrl(store.shopBrandLogoUrl) ? store.shopBrandLogoUrl : null;
-  }
+  const stored = isUsableLogoUrl(store.shopBrandLogoUrl) ? store.shopBrandLogoUrl : null;
+  if (!store.domain) return stored;
 
   const isFresh =
     store.shopBrandLogoSyncedAt !== null &&
     now.getTime() - store.shopBrandLogoSyncedAt.getTime() < SHOP_BRAND_LOGO_TTL_MS;
 
-  if (isFresh) {
-    return isUsableLogoUrl(store.shopBrandLogoUrl) ? store.shopBrandLogoUrl : null;
-  }
+  if (isFresh) return stored;
 
   let fetched: string | null;
   try {
-    fetched = await fetchShopBrandLogo(admin);
-  } catch {
+    fetched = await fetchShopBrandLogo(store.domain, fetchImpl);
+  } catch (error) {
+    // A store behind its launch password has nothing to read yet. Its stored value is kept and
+    // the TTL advanced, so it is asked again tomorrow rather than on every page load.
+    if (error instanceof StorefrontLockedError) {
+      await setShopBrandLogo(store.id, stored, now);
+      return stored;
+    }
     // Degrade to whatever is stored rather than clearing a good value on a transient failure.
     // Deliberately not persisted, so the next load retries instead of waiting out the TTL.
-    return isUsableLogoUrl(store.shopBrandLogoUrl) ? store.shopBrandLogoUrl : null;
+    return stored;
   }
 
   // Persisted even when null, so a merchant who removed their Shopify logo stops having the

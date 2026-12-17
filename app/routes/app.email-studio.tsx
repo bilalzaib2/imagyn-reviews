@@ -19,6 +19,7 @@ import {
 import { TemplateGallery } from "../components/email/TemplateGallery";
 import { authenticateAdminDeduped } from "../services/auth-dedupe.server";
 import { getOrCreateStore, updateEmailBrandingLogos, updateEmailSenderName } from "../services/store.server";
+import { ensureShopBrandLogo } from "../services/shopBrandLogo.server";
 import { getStorePermissions } from "../services/permissions";
 import { resolveSenderIdentity } from "../services/emailSenderIdentity.server";
 import {
@@ -215,7 +216,13 @@ const readTypeFromForm = (formData: FormData): EmailTemplateType => {
 export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderData> => {
   const { session } = await authenticateAdminDeduped(request);
   const store = await getOrCreateStore(session.shop);
-  const permissions = await getStorePermissions(store.id);
+  // Awaited here rather than left to app.tsx's background sync, so a merchant opening Email
+  // Studio for the first time sees their Shopify logo in the preview straight away. Cached for
+  // a day, and never throws (see shopBrandLogo.server.ts).
+  const [permissions, shopBrandLogoUrl] = await Promise.all([
+    getStorePermissions(store.id),
+    ensureShopBrandLogo({ ...store, domain: store.domain || session.shop }),
+  ]);
 
   const requested = new URL(request.url).searchParams.get("type");
   // Every template type is editable on every plan, so the only check here is that the
@@ -243,7 +250,7 @@ export const loader = async ({ request }: LoaderFunctionArgs): Promise<LoaderDat
     sharedBranding: {
       emailLogoUrl: store.emailLogoUrl,
       emailLogoDarkUrl: store.emailLogoDarkUrl,
-      shopBrandLogoUrl: store.shopBrandLogoUrl,
+      shopBrandLogoUrl,
     },
   };
 };

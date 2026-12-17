@@ -54,6 +54,7 @@ import {
   importDetection,
   emailPreviewHtml,
   importRunResult,
+  importVerificationProgress,
   reviewsLoaderData,
   questionsLoaderData,
   newReviewLoaderData,
@@ -857,6 +858,11 @@ async function harnessAction({ request }: { request: Request }) {
     return { ok: true, intent: "undo", message: "Undone — 388 reviews removed." };
   }
 
+  if (intent === "verifyImported") {
+    const cursor = String(formData.get("cursor") ?? "") || null;
+    return { ok: true, intent: "verifyImported", progress: importVerificationProgress(cursor) };
+  }
+
   return { ok: true };
 }
 
@@ -878,6 +884,10 @@ const router = createMemoryRouter(
           path: screen.path,
           element: screen.element,
           loader: async () => {
+            // Counted so a browser test can tell a screen that re-runs its loader on mount — a
+            // navigation nobody asked for — from one that loads once.
+            const counter = window as unknown as { __harnessLoaderRuns?: number };
+            counter.__harnessLoaderRuns = (counter.__harnessLoaderRuns ?? 0) + 1;
             if (screen.loaderDelayMs) {
               await new Promise((resolve) => setTimeout(resolve, screen.loaderDelayMs));
             }

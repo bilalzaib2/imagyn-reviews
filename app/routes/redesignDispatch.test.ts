@@ -112,6 +112,12 @@ const FLAGGED: FlaggedRoute[] = [
     route: "app/routes/app.settings.coupons.tsx",
     screen: "app/components/settings/CouponsScreen.tsx",
     legacyComponent: "LegacySettingsCouponsPage",
+    addedIntents: {
+      deleteDraft:
+        "A campaign that never reached Shopify could only be ended, so a test or mistaken draft " +
+        "stayed listed forever. deleteDraftCoupon refuses anything with a Shopify discount or a " +
+        "redemption, so nothing that exists outside this app can be orphaned.",
+    },
   },
   {
     route: "app/routes/app.settings.referrals.tsx",

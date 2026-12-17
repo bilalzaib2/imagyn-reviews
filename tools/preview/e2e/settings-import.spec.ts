@@ -299,6 +299,34 @@ test.describe("responsive", () => {
   });
 });
 
+// Imported reviews start unverified. The verification step checks them against the store's
+// orders in chunks; the harness answers with two, so the screen's cursor loop is exercised.
+test.describe("verifying imported reviews", () => {
+  test("says how many imported reviews are still unchecked", async ({ page }) => {
+    await page.goto(IMPORT);
+    const section = page.locator("s-section").filter({ hasText: "Verify imported reviews" });
+    await expect(section).toContainText("172 imported reviews with an email have not been checked");
+    await expect(section).toContainText("never enough on its own");
+  });
+
+  test("runs every chunk and adds them up into one honest result", async ({ page }) => {
+    await page.goto(IMPORT);
+    const section = page.locator("s-section").filter({ hasText: "Verify imported reviews" });
+    await section.getByRole("button", { name: "Check against orders" }).click();
+
+    await expect(section.locator("s-banner")).toHaveAttribute("heading", "3 reviews verified");
+    await expect(section).toContainText("5 imported reviews checked");
+    await expect(section).toContainText("2 without a matching order");
+    await expect(section).toContainText("1 of these were written more than 60 days ago");
+    await expect(section.getByRole("button", { name: "Check again" })).toBeVisible();
+  });
+
+  test("is not shown on a store with nothing imported", async ({ page }) => {
+    await page.goto(EMPTY);
+    await expect(page.locator("s-section").filter({ hasText: "Verify imported reviews" })).toHaveCount(0);
+  });
+});
+
 test("has no serious or critical accessibility violations, mapping step included", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(IMPORT);
